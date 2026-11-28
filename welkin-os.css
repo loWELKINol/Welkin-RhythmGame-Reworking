@@ -1866,12 +1866,11 @@ body.perf-lite .sel-loading .sl2-grid{animation-duration:10s}
 .pro-scanlines{position:absolute;inset:0;pointer-events:none;opacity:.5;background:repeating-linear-gradient(0deg,rgba(3,2,9,.22) 0 1px,transparent 1px 4px);mix-blend-mode:multiply}
 .pro-wrap{position:absolute;inset:0;z-index:6;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(320px,.8fr);gap:clamp(28px,4vw,80px);align-items:center;padding:clamp(80px,11vh,124px) clamp(24px,6vw,110px) clamp(62px,9vh,100px)}
 .pro-core{position:relative;width:100%;aspect-ratio:16/9;max-height:56vh;overflow:hidden;border:1px solid rgba(168,85,247,.28);background:#020106;box-shadow:0 0 46px rgba(76,29,149,.32),inset 0 0 44px rgba(76,29,149,.16)}
-/* 序章 / EX 的曲绘是纯 CSS 背景，拿不到 onerror 兜底，所以按 <html data-img> 选格式：
-   值由 welkin-os.js 的 IMG_PROBE 写入（avif 解码失败就是 webp）。两个都还没定之前
-   用 none，免得老机器先白请求一遍 AVIF 再换。 */
 html{--cover-wel:none;--cover-still:none}
-html[data-img="avif"]{--cover-wel:url("wel.avif");--cover-still:url("Still.avif")}
-html[data-img="webp"]{--cover-wel:url("wel.webp");--cover-still:url("Still.webp")}
+/* 序章 / EX 这两张纯 CSS 曲绘的地址改由 welkin-os.js 的 coverApplyCss() 写进 <html style>：
+   曲绘永久缓存命中时是 blob:，本机不支持缓存（file:// 等）时才退回同名 avif|webp。
+   以前这里按 <html data-img> 直接写 url()，页面一解析就先把两张图各请求一遍，
+   那两张就绕过了缓存 —— 所以不再在 CSS 里写死地址。 */
 /* 序章曲绘不再是 <img>，改成 .pro-art 的背景图（跟主线章节一样）：
    长按拿不到源文件，也就不会弹存图/拖图；视觉参数与原来的 img 一致。 */
 .pro-core .pro-art{position:absolute;inset:0;background-color:#020106;background-image:var(--cover-wel,none);background-repeat:no-repeat;background-position:50% 32%;background-size:cover;filter:saturate(.84) contrast(1.06) brightness(.82);transform:scale(1.015);pointer-events:none}
@@ -2046,6 +2045,94 @@ html[data-img="webp"]{--cover-wel:url("wel.webp");--cover-still:url("Still.webp"
 .ch-preview .ch-art.img{background-size:cover;background-position:50% 38%;background-repeat:no-repeat;filter:saturate(.9) brightness(.76)}
 .ch-preview .ch-art.img:before{display:none}
 .ch-veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(2,8,14,.12) 0%,rgba(2,8,14,.34) 46%,rgba(2,8,14,.82) 78%,rgba(2,8,14,.95) 100%)}
+/* ---------- 选章预览：曲绘两侧的空档做成科技风 HUD（2026-11-28） ----------
+   ch1 / ch2 的预览曲绘按 artZoom .65 摆在正中间，左右各留一条 ~17% 的空档；
+   以前那儿就是 .ch-preview 的底色，看起来像图被硬裁了两条黑边。
+   现在把空档当「档案窗口」来做：细坐标格 + 两条信号导轨 + 取景框 + 竖排小字。
+   几何由 paintChapterArt 写进 --art-x / -y / -w / -h，跟着图的真实边缘走，
+   视口或宽高比怎么变都贴边，不飘。只有 artZoom<1（真有空档）的章节才渲染这一层。 */
+.ch-preview{--tech-ac:#22e4ff;--tech-ac2:#8ff6ff;--art-x:17.5%;--art-y:0px;--art-w:65%;--art-h:100%}
+/* 承章（ch2）的取景框改黑灰：原来是品红 --tech-ac:#ff4d9d / --tech-ac2:#ffc0d8，
+   压在紫黑底上整块偏粉。现在整层 HUD（网格 / 导轨 / 刻度 / 四角 / 扫描线 / 竖排小字）
+   统一走中性灰，底也换成炭黑，灰线才不会被粉底染回品红。 */
+#chapterPreview.attack{--tech-ac:#a9b2ba;--tech-ac2:#e3e8ec}
+.ch-tech{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:linear-gradient(180deg,#04121d,#02070d 60%,#030a12)}
+#chapterPreview.attack .ch-tech{background:linear-gradient(180deg,#101215,#07080a 60%,#090a0d)}
+/* 空档里那层很淡的坐标格：只在左右两条导轨里露出来（细格 + 每 4 格一道主线） */
+.ch-tech:before{content:"";position:absolute;inset:0;
+  background-image:
+    linear-gradient(90deg,rgba(126,236,255,.085) 1px,transparent 1px),
+    linear-gradient(0deg,rgba(126,236,255,.065) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(126,236,255,.05) 1px,transparent 1px),
+    linear-gradient(0deg,rgba(126,236,255,.04) 1px,transparent 1px);
+  background-size:26px 26px,26px 26px,104px 104px,104px 104px;
+  -webkit-mask-image:linear-gradient(90deg,#000 0 20%,transparent 27% 73%,#000 80% 100%);
+  mask-image:linear-gradient(90deg,#000 0 20%,transparent 27% 73%,#000 80% 100%)}
+#chapterPreview.attack .ch-tech:before{background-image:
+    linear-gradient(90deg,rgba(206,212,218,.085) 1px,transparent 1px),
+    linear-gradient(0deg,rgba(206,212,218,.065) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(206,212,218,.05) 1px,transparent 1px),
+    linear-gradient(0deg,rgba(206,212,218,.04) 1px,transparent 1px)}
+/* 曲绘边缘往外那一点冷光：让画面像被 HUD 打着光，不是硬贴上去的 */
+.ch-tech:after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(70% 130% at 0% 50%,rgba(34,228,255,.13),transparent 62%),
+    radial-gradient(70% 130% at 100% 50%,rgba(34,228,255,.13),transparent 62%);
+  opacity:.9}
+#chapterPreview.attack .ch-tech:after{background:
+    radial-gradient(70% 130% at 0% 50%,rgba(178,186,194,.12),transparent 62%),
+    radial-gradient(70% 130% at 100% 50%,rgba(178,186,194,.12),transparent 62%)}
+/* 外侧那条数据条码 */
+.ch-tech .bar{position:absolute;top:15%;bottom:15%;width:8px;
+  background:repeating-linear-gradient(180deg,var(--tech-ac) 0 2px,transparent 2px 7px);
+  opacity:.24;mix-blend-mode:screen}
+.ch-tech .bar.l{left:22px}
+.ch-tech .bar.r{right:22px}
+/* 竖着扫过整条预览的信号光带：被曲绘挡住，只在两侧空档里看得见 */
+.ch-tech .scan{position:absolute;left:0;right:0;height:2px;top:-8%;
+  background:linear-gradient(90deg,transparent,rgba(34,228,255,.30) 18%,rgba(190,250,255,.55) 50%,rgba(34,228,255,.30) 82%,transparent);
+  opacity:.35;animation:chTechScan 9.5s linear infinite}
+@keyframes chTechScan{0%{top:-4%;opacity:0}12%{opacity:.35}88%{opacity:.35}100%{top:104%;opacity:0}}
+#chapterPreview.attack .ch-tech .scan{background:linear-gradient(90deg,transparent,rgba(178,186,194,.28) 18%,rgba(228,233,237,.52) 50%,rgba(178,186,194,.28) 82%,transparent)}
+body.perf-lite .ch-tech .scan{animation:none;top:40%;opacity:.16}
+.ch-tech .rail{position:absolute;top:0;bottom:0;width:var(--art-x);
+  background:linear-gradient(90deg,rgba(8,30,46,.86),rgba(4,14,22,.42) 72%,transparent)}
+.ch-tech .rail.r{left:auto;right:0;width:calc(100% - var(--art-x) - var(--art-w));
+  background:linear-gradient(270deg,rgba(8,30,46,.86),rgba(4,14,22,.42) 72%,transparent)}
+#chapterPreview.attack .ch-tech .rail{background:linear-gradient(90deg,rgba(26,28,32,.88),rgba(10,11,13,.42) 72%,transparent)}
+#chapterPreview.attack .ch-tech .rail.r{background:linear-gradient(270deg,rgba(26,28,32,.88),rgba(10,11,13,.42) 72%,transparent)}
+/* 内缘那道会发光的信号线 */
+.ch-tech .rail:before{content:"";position:absolute;top:5%;bottom:7%;width:1px;
+  background:linear-gradient(180deg,transparent,var(--tech-ac) 18%,var(--tech-ac2) 50%,var(--tech-ac) 82%,transparent);
+  box-shadow:0 0 14px var(--tech-ac),0 0 3px var(--tech-ac2);opacity:.9}
+.ch-tech .rail.l:before{right:-1px}
+.ch-tech .rail.r:before{left:-1px}
+/* 导轨刻度 */
+.ch-tech .rail:after{content:"";position:absolute;top:9%;bottom:9%;width:10px;
+  background:repeating-linear-gradient(180deg,var(--tech-ac) 0 1px,transparent 1px 20px);opacity:.3}
+.ch-tech .rail.l:after{right:8px}
+.ch-tech .rail.r:after{left:8px}
+/* 竖排小字：左边章节代号，右边档案编号 */
+.ch-tech .tag{position:absolute;top:12%;font:500 8px/1 var(--font-m);letter-spacing:.32em;color:rgba(186,238,255,.62);text-transform:uppercase;white-space:nowrap;writing-mode:vertical-rl}
+.ch-tech .tag.l{left:10px}
+.ch-tech .tag.r{right:10px}
+#chapterPreview.attack .ch-tech .tag{color:rgba(212,218,224,.58)}
+/* 取景框：贴着曲绘实际那一块（上下被裁掉时就只剩左右两条线，正好当导轨） */
+.ch-frame{position:absolute;left:var(--art-x);top:var(--art-y);width:var(--art-w);height:var(--art-h);pointer-events:none;
+  box-shadow:inset 0 0 0 1px rgba(126,247,255,.20),0 0 26px rgba(0,0,0,.42)}
+#chapterPreview.attack .ch-frame{box-shadow:inset 0 0 0 1px rgba(206,212,218,.22),0 0 26px rgba(0,0,0,.42)}
+.ch-frame i{position:absolute;width:15px;height:15px;border:1px solid var(--tech-ac);opacity:.9}
+.ch-frame .tl{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.ch-frame .tr{right:-1px;top:-1px;border-left:0;border-bottom:0}
+.ch-frame .bl{left:-1px;bottom:-1px;border-right:0;border-top:0}
+.ch-frame .br{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.ch-frame .sweep{position:absolute;left:0;right:0;height:1px;top:-10%;
+  background:linear-gradient(90deg,transparent,var(--tech-ac2) 22%,var(--tech-ac) 50%,var(--tech-ac2) 78%,transparent);
+  box-shadow:0 0 18px var(--tech-ac);opacity:.55;animation:chFrameScan 6.4s linear infinite}
+@keyframes chFrameScan{0%{top:-6%;opacity:0}12%{opacity:.55}88%{opacity:.55}100%{top:104%;opacity:0}}
+body.perf-lite .ch-frame .sweep{animation:none;top:44%;opacity:.2}
+@media (prefers-reduced-motion:reduce){.ch-frame .sweep{animation:none;top:44%;opacity:.18}}
+@media (max-width:900px){.ch-tech .rail:after,.ch-tech .tag{display:none}}
 .ch-preview .ch-info .ch-track{margin:7px 0 0;font:500 7.5px/1 var(--font-m);letter-spacing:.22em;color:rgba(206,228,242,.66);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-preview .ch-info .ch-track em{font-style:normal;color:var(--cy);margin-right:9px}
 .ch-card.prologue{border-color:rgba(168,85,247,.3);background:linear-gradient(150deg,rgba(30,14,48,.7),rgba(5,4,12,.86))}

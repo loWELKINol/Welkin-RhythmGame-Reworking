@@ -45,10 +45,18 @@ const IMG_PROBE=new Promise(resolve=>{
   setTimeout(()=>done(false),1500);
 });
 /* 只换扩展名，不动目录和大小写；data:/blob:/http 外链一律原样返回 */
-function imgUrl(u){
+function imgRaw(u){
   const s=u==null?'':String(u);
   if(!s||IMG_CAN_AVIF)return s;
   return s.replace(/\.avif\b/gi,'.webp');
+}
+/* 曲绘永久缓存（见 6.5 COVER STORE）里已经备好的 blob: 地址。
+   全站的 <img>、背景图、换场大图都从 imgUrl() 拿地址，所以这里一查表，
+   加载过一次的曲绘就再也不走网络了，不用去二十几个渲染点各改一遍。 */
+const COVER_URL=Object.create(null);   /* 曲绘路径 -> blob: URL（本轮会话内一直有效） */
+function imgUrl(u){
+  const raw=imgRaw(u);
+  return (raw&&COVER_URL[raw])||raw;
 }
 
 const room=$('#room');
@@ -2097,19 +2105,10 @@ function waitAudioReady(el,timeout=8000){
     try{el.load();}catch(e){}
   });
 }
+/* 等一张图真的解码完再放行。地址统一走 coverImage()：
+   永久缓存命中就只花解码时间，没命中才现拉一次并顺手入库。 */
 function waitImage(src){
-  return new Promise(resolve=>{
-    const img=new Image();
-    img.decoding='async';
-    let done=false;
-    const finish=()=>{if(done)return;done=true;ASSET_IMAGES[src]=img;resolve();};
-    img.onload=()=>{
-      if(img.decode)img.decode().then(finish).catch(finish);
-      else finish();
-    };
-    img.onerror=finish;
-    img.src=imgUrl(src);
-  });
+  return coverImage(src).then(img=>{ASSET_IMAGES[src]=img;return img;});
 }
 function preload(){
   /* 大厅 BGM 已经换成钢琴曲时，开机就直接预载 Audio.mp3（phone.mp3 等要用再按需加载） */
@@ -2122,6 +2121,9 @@ function preload(){
     {label:'CONFIG CHANNEL',w:.08,run:()=>waitAudioReady(getUITrack('setting'),10000)},
     {label:'NEURAL FEED',w:.18,run:()=>waitAudioReady(getUITrack('im'),10000)},
     {label:'UI AUDIO BUS',w:.02,run:()=>{try{uiPlayer.src=UI_TRACK_FILES.select;uiPlayer.load();uiPlayerKey='select';}catch(e){}}},
+    /* 曲绘永久缓存：只把 Cache Storage 里存过的读成 blob: URL（纯磁盘，不联网）。
+       这一步过了，选章预览 / 选曲卡 / 详情页拿到的地址就已经是本地图。 */
+    {label:'COVER MEMORY',w:.07,run:()=>coverRestore()},
     {label:'OPERATOR 01',w:.05,run:()=>waitImage('avatar_im.avif')},
     {label:'OPERATOR 02',w:.04,run:()=>waitImage('nick_avatar.avif')},
     {label:'OPERATOR 03',w:.03,run:()=>waitImage('bb.im.avif')},
@@ -2178,6 +2180,9 @@ function afterLoadNow(){
   /* 选章预览用的两张曲绘（初章 / 承章的第一关）开机后在空闲时先解出来：
      这两张图不在开机 loading 的清单里，早一点解码，进选章页就不会先空一下。 */
   setTimeout(()=>{try{waitImage('Effulgence.avif');waitImage('init.avif');}catch(e){}},1500);
+  /* 曲绘永久缓存的后台补图：优先不抢音乐与首屏，进游戏 2 秒后再跑。
+     第二次进游戏时这一步基本全是命中，只补新加/换过的图。 */
+  setTimeout(()=>{try{coverWarm();}catch(e){}},2000);
   if(user){
     runWake();
   }else{
@@ -2343,8 +2348,8 @@ const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',ar
    右边 55%~82%：早先写 84% 是为了不把「姫」字切一半，结果是整块画面只剩飘起来的
    头发和曲名，人物被推出框外——取景该守的是人物，字本来就是标题，屏幕上有。 */
 const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',artist:'—',charter:'？？？',bpm:'175',length:'02:32',notes:840,level:12,boss:false,chart:'mywolf',audio:'my.mp3',cover:'my.avif',state:'locked',fingers:'dual'};
-const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 02',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:18,boss:false,chart:'winter',audio:'winter.mp3',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
-const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 03',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:19,boss:false,chart:'xbg',audio:'XBG.mp3',cover:'XBG.avif',state:'locked',fingers:'multi'};
+const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 02',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:17,boss:false,chart:'winter',audio:'winter.mp3',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
+const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 03',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:18,boss:false,chart:'xbg',audio:'XBG.mp3',cover:'XBG.avif',state:'locked',fingers:'multi'};
 const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 04',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
    进来默认选中哪一首见 EX_DEFAULT_INDEX。 */
@@ -2573,8 +2578,17 @@ const SS_POS_M={
   ch3:[[50,8.5],[50,73.5],[70,62.8],[30,52.1],[70,41.4],[30,30.7],[70,20.0],[50,0.3]]
 };
 function chapterPreviewHTML(ch){
+  /* 只有真的留了空档（artZoom<1）的章节才铺两侧 HUD：
+     EX / 序章的图是铺满的，多画一层反而会露在画面上。 */
+  const gutters=!!(ch.previewArt&&ch.artZoom&&ch.artZoom<1);
+  const tech=gutters
+    ?`<div class="ch-tech" aria-hidden="true"><b class="bar l"></b><b class="bar r"></b><b class="scan"></b><i class="rail l"><span class="tag l">${esc(ch.en||'')} // CH.${esc(ch.no||'')}</span></i><i class="rail r"><span class="tag r">SIGNAL LOCK · ARCHIVE ${esc(ch.progress||'')}</span></i></div>`
+    :'';
+  const frame=gutters
+    ?'<div class="ch-frame" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><b class="sweep"></b></div>'
+    :'';
   const art=ch.previewArt
-    ?`<div class="ch-art img" data-art="${ch.previewArt}" style="background-image:url('${imgUrl(ch.previewArt)}')"></div><div class="ch-veil"></div>`
+    ?`${tech}<div class="ch-art img" data-art="${ch.previewArt}" style="background-image:url('${imgUrl(ch.previewArt)}')"></div><div class="ch-veil"></div>${frame}`
     :'<div class="ch-art"></div>';
   const only=ch.songs&&ch.songs.length===1?ch.songs[0]:null;
   const track=only?`<p class="ch-track"><em>${only.no}</em> ${only.title}</p>`:'';
@@ -2624,6 +2638,11 @@ function paintChapterArt(retry){
   el.style.backgroundRepeat='no-repeat';
   el.style.backgroundSize=iw.toFixed(1)+'px '+ih.toFixed(1)+'px';
   el.style.backgroundPosition=px.toFixed(1)+'px '+py.toFixed(1)+'px';
+  /* 曲绘的实际落点写给两侧 HUD 用：科技导轨/取景框据此贴边（见 .ch-tech / .ch-frame） */
+  pv.style.setProperty('--art-x',px.toFixed(1)+'px');
+  pv.style.setProperty('--art-y',py.toFixed(1)+'px');
+  pv.style.setProperty('--art-w',iw.toFixed(1)+'px');
+  pv.style.setProperty('--art-h',ih.toFixed(1)+'px');
 }
 let chapterArtTimer=0;
 function scheduleChapterArt(){
@@ -2717,6 +2736,304 @@ const CHAPTER_COVER_GATES={
   ch1:chapterCoverList('ch1'),
   ch2:chapterCoverList('ch2')||CH2_COVER_FILES
 };
+
+/* ============================================================
+   6.5 曲绘永久缓存（COVER STORE）
+   ------------------------------------------------------------
+   以前每开一次游戏，选章预览 / 选曲卡 / 详情页大图都要现拉一遍曲绘：
+   图只活在浏览器的 HTTP 缓存里，清一次缓存、换一个内核、断网，就是一片白；
+   进章节前那几秒「COVER STREAM」其实在等同一批文件第二次下载。
+
+   现在照音频（SONG_CACHE）那套给曲绘单开一个 Cache Storage 桶：
+     1. 曲绘第一次出现时 fetch 一次，响应本体塞进 welkin_cover_img_v1；
+     2. 同一个 blob 再包成 blob: URL 记进 COVER_URL，imgUrl() 全站优先返回它，
+        选章预览、选曲卡、详情页大图、游戏内背景、头像就全自动吃上了；
+     3. 之后再进游戏（重开浏览器、刷新页面）只从 Cache Storage 读 blob，
+        一次网络请求都不发，闸门里剩下的只有解码时间。
+
+   版本：换了某张曲绘但文件名没变时把 COVER_REV +1，旧版本号的条目会当场
+   作废重下，不会永远盯着旧图。设置页 DATA 区有一行 COVER CACHE 显示
+   「已存 / 总数 · 体积」，REBUILD 清空后重新载入（换图后点一次就行）。
+------------------------------------------------------------ */
+const COVER_CACHE='welkin_cover_img_v1';
+const COVER_REV=1;                    /* 换图但文件名没变：+1，旧条目自动作废 */
+const COVER_TIMEOUT=4000;             /* Cache Storage 在微信 X5 上会「不抛错也不返回」 */
+const COVER_FETCH_TIMEOUT=15000;      /* 单张图现拉的死线 */
+const COVER_WARM_BATCH=3;             /* 后台补图最多三路，别跟音乐抢带宽 */
+const COVER_MISS=Object.create(null); /* 真拉失败过的，本次会话不再重试 */
+const COVER_WANT=Object.create(null); /* 正在读取 / 下载中的 Promise */
+const COVER_STAT={files:0,bytes:0};
+let coverStore=null,coverStoreDead=false;
+
+function coverCachePossible(){
+  if(typeof caches==='undefined'||!caches||typeof caches.open!=='function')return false;
+  if(typeof fetch!=='function')return false;
+  return location.protocol!=='file:';   /* file:// 下既没有 Cache Storage 也没必要 */
+}
+/* 全部曲绘 + 头像的清单：曲目表是唯一来源，以后加歌换图这里自动跟着走 */
+function coverFileList(){
+  const names=[];
+  try{
+    CHAPTERS.forEach(ch=>{
+      if(!ch)return;
+      if(ch.previewArt)names.push(ch.previewArt);
+      (ch.songs||[]).forEach(s=>{if(s&&s.cover)names.push(s.cover);});
+    });
+    /* 头像开场 loading 里就在等，一并存下来 */
+    ['avatar_im.avif','nick_avatar.avif','bb.im.avif','wvw.avif'].forEach(n=>names.push(n));
+  }catch(e){}
+  const seen=Object.create(null),out=[];
+  names.forEach(n=>{
+    /* 统一按「本机真正会请求的那个地址」登记：老设备就是 .webp 那一套 */
+    const key=imgRaw(n);
+    if(!key||seen[key])return;
+    seen[key]=1;out.push(key);
+  });
+  return out;
+}
+function coverNameOf(url){
+  try{
+    const p=new URL(String(url),location.href);
+    return decodeURIComponent((p.pathname.split('/').pop())||'');
+  }catch(e){return '';}
+}
+function coverMime(name){
+  const s=String(name||'').toLowerCase();
+  if(/\.avif$/.test(s))return 'image/avif';
+  if(/\.webp$/.test(s))return 'image/webp';
+  if(/\.png$/.test(s))return 'image/png';
+  return 'image/jpeg';
+}
+function coverStoreOpen(){
+  if(coverStore)return Promise.resolve(coverStore);
+  if(coverStoreDead||!coverCachePossible())return Promise.resolve(null);
+  return withTimeout((async()=>{
+    try{return await caches.open(COVER_CACHE);}catch(e){return null;}
+  })(),COVER_TIMEOUT,null).then(c=>{
+    if(!c){coverStoreDead=true;return null;}   /* 打不开就本轮彻底放弃，别再每次卡 4 秒 */
+    coverStore=c;
+    return c;
+  });
+}
+function coverStoreMatch(name){
+  const key=imgRaw(name);
+  if(!key)return Promise.resolve(null);
+  return coverStoreOpen().then(c=>{
+    if(!c)return null;
+    return withTimeout(c.match(key).then(r=>{
+      if(!r)return null;
+      if(Number(r.headers.get('x-welkin-cover-rev')||0)!==COVER_REV){
+        try{c.delete(key);}catch(e){}   /* 换过图：旧条目作废 */
+        return null;
+      }
+      return r.blob();
+    }).catch(()=>null),COVER_TIMEOUT,null);
+  }).then(b=>(b&&b.size)?b:null).catch(()=>null);
+}
+function coverStoreSave(name,blob){
+  const key=imgRaw(name);
+  if(!key||!blob||!blob.size)return Promise.resolve(false);
+  return coverStoreOpen().then(c=>{
+    if(!c)return false;
+    let res=null;
+    try{res=new Response(blob,{headers:{'content-type':coverMime(key),'x-welkin-cover-rev':String(COVER_REV)}});}
+    catch(e){return false;}
+    return withTimeout(c.put(key,res).then(()=>true).catch(()=>false),COVER_TIMEOUT,false);
+  }).catch(()=>false);
+}
+/* 现拉一张曲绘。12 秒收不到整张就当失败，别把闸门拖死 */
+function coverFetch(name){
+  const key=imgRaw(name);
+  return new Promise(resolve=>{
+    let done=false;
+    const fin=v=>{if(done)return;done=true;clearTimeout(t);resolve(v);};
+    let ac=null;
+    try{if(typeof AbortController!=='undefined')ac=new AbortController();}catch(e){}
+    const t=setTimeout(()=>{try{if(ac)ac.abort();}catch(e){}fin(null);},COVER_FETCH_TIMEOUT);
+    fetch(key,ac?{signal:ac.signal}:undefined).then(res=>{
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      return res.blob();
+    }).then(b=>fin(b&&b.size?b:null),()=>fin(null));
+  });
+}
+/* CSS 里那两张纯背景曲绘（序章 / EX）走自定义属性：
+   缓存命中就写 blob:；还没缓存先留 none（进屏前那一关会先把它拉下来）；
+   本机压根不支持缓存（file:// 等）才退回原地址，别把图弄没。 */
+function coverApplyCss(){
+  try{
+    const root=document.documentElement;
+    const set=(varName,src)=>{
+      const key=imgRaw(src);
+      const blob=COVER_URL[key];
+      if(blob){root.style.setProperty(varName,'url("'+blob+'")');return;}
+      if(coverCachePossible())root.style.setProperty(varName,'none');
+      else root.style.setProperty(varName,'url("'+key+'")');
+    };
+    set('--cover-wel','wel.avif');
+    set('--cover-still','Still.avif');
+  }catch(e){}
+}
+/* 曲绘缓存就绪后补一遍「不经过 imgUrl() 的地方」：手机首页那张 iM 头像 */
+function coverApplyDom(){
+  coverApplyCss();
+  try{
+    const a=$('#msgAvatar');
+    if(!a)return;
+    if(/^blob:/.test(a.getAttribute('src')||''))return;
+    coverUrlFor('avatar_im.avif').then(u=>{
+      if(!u)return;
+      if(a.getAttribute('src')!==u)a.setAttribute('src',u);
+    }).catch(()=>{});
+  }catch(e){}
+}
+function coverRemember(name,blob){
+  const key=imgRaw(name);
+  if(!key)return key;
+  if(COVER_URL[key])return COVER_URL[key];
+  let url=null;
+  try{url=URL.createObjectURL(blob);}catch(e){return key;}
+  COVER_URL[key]=url;
+  COVER_STAT.files++;
+  COVER_STAT.bytes+=blob.size||0;
+  coverApplyCss();
+  return url;
+}
+/* 曲绘统一入口：有缓存给 blob，没缓存拉一次并存下来。
+   失败 / 环境不支持就退回原地址，页面照旧能用，只是又回到老样子。 */
+function coverUrlFor(src){
+  const key=imgRaw(src);
+  if(!key)return Promise.resolve(key);
+  if(COVER_URL[key])return Promise.resolve(COVER_URL[key]);
+  if(COVER_MISS[key]||!coverCachePossible())return Promise.resolve(key);
+  if(COVER_WANT[key])return COVER_WANT[key];
+  const job=(async()=>{
+    let out=key;
+    try{
+      const hit=await coverStoreMatch(key);
+      if(hit)out=coverRemember(key,hit);
+      else{
+        const blob=await coverFetch(key);
+        if(blob){
+          out=coverRemember(key,blob);      /* 先给图，落盘在后台跑 */
+          coverStoreSave(key,blob);
+        }else{
+          COVER_MISS[key]=true;
+        }
+      }
+    }catch(e){}
+    delete COVER_WANT[key];
+    return out;
+  })();
+  COVER_WANT[key]=job;
+  return job;
+}
+/* 画一张曲绘图（解码完才 resolve），失败也给一个 naturalWidth=0 的 img */
+function coverImage(src){
+  return coverUrlFor(src).then(url=>new Promise(resolve=>{
+    const img=new Image();
+    img.decoding='async';
+    let done=false;
+    const finish=()=>{if(done)return;done=true;resolve(img);};
+    img.onload=()=>{
+      if(typeof img.decode==='function')img.decode().then(finish,finish);
+      else finish();
+    };
+    img.onerror=finish;
+    img.src=url;
+    setTimeout(finish,12000);
+  }));
+}
+/* 开机一次性把缓存里的曲绘读成 blob: URL —— 只读磁盘，不发请求。
+   preload 的 COVER MEMORY 这一步等它，之后所有同步渲染路径都直接命中。 */
+let coverRestored=false,coverRestoreJob=null;
+function coverRestore(){
+  if(coverRestored)return coverRestoreJob||Promise.resolve({files:COVER_STAT.files,bytes:COVER_STAT.bytes});
+  coverRestored=true;
+  coverRestoreJob=(async()=>{
+    if(!coverCachePossible()){coverApplyDom();return {files:0,bytes:0};}
+    const c=await coverStoreOpen();
+    if(!c){paintCoverCacheInfo();coverApplyDom();return {files:0,bytes:0};}
+    let keys=[];
+    try{keys=await withTimeout(c.keys(),COVER_TIMEOUT,[]);}catch(e){keys=[];}
+    if(!keys||!keys.length){paintCoverCacheInfo();coverApplyDom();return {files:0,bytes:0};}
+    const known=Object.create(null);
+    coverFileList().forEach(n=>{known[n]=1;});
+    const jobs=[];
+    keys.forEach(req=>{
+      const name=coverNameOf(req&&req.url);
+      if(!name||!known[name])return;      /* 曲目删了就不留下尸 */
+      jobs.push(coverStoreMatch(name).then(b=>{if(b)coverRemember(name,b);}));
+    });
+    /* 四个一批：把磁盘读排开，别一次性糊满主线程 */
+    for(let i=0;i<jobs.length;i+=4)await Promise.all(jobs.slice(i,i+4));
+    paintCoverCacheInfo();
+    coverApplyDom();                      /* blob 都登记完了，再补 iM 头像和 CSS 背景 */
+    return {files:COVER_STAT.files,bytes:COVER_STAT.bytes};
+  })();
+  return coverRestoreJob;
+}
+/* 后台把清单里还没进缓存的曲绘补完（第一次进游戏 / 点了 REBUILD 之后） */
+let coverWarmJob=null;
+function coverWarm(){
+  if(coverWarmJob)return coverWarmJob;
+  if(!coverCachePossible())return (coverWarmJob=Promise.resolve(0));
+  coverWarmJob=(async()=>{
+    /* 顺手申请一份持久配额：持久化存储不会被浏览器「空间紧张」回收 */
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
+    const list=coverFileList();
+    let got=0;
+    for(let i=0;i<list.length;i+=COVER_WARM_BATCH){
+      const batch=list.slice(i,i+COVER_WARM_BATCH);
+      const hits=await Promise.all(batch.map(n=>coverUrlFor(n).then(u=>(u&&u!==n)?1:0).catch(()=>0)));
+      got+=hits.reduce((a,b)=>a+b,0);
+      paintCoverCacheInfo();
+    }
+    return got;
+  })();
+  return coverWarmJob;
+}
+function clearCoverCache(){
+  Object.keys(COVER_URL).forEach(k=>{try{URL.revokeObjectURL(COVER_URL[k]);}catch(e){}delete COVER_URL[k];});
+  Object.keys(COVER_WANT).forEach(k=>{delete COVER_WANT[k];});
+  Object.keys(COVER_MISS).forEach(k=>{delete COVER_MISS[k];});
+  COVER_STAT.files=0;COVER_STAT.bytes=0;
+  coverStore=null;coverStoreDead=false;coverRestored=false;coverRestoreJob=null;coverWarmJob=null;
+  try{
+    document.documentElement.style.removeProperty('--cover-wel');
+    document.documentElement.style.removeProperty('--cover-still');
+  }catch(e){}
+  paintCoverCacheInfo();
+  if(!coverCachePossible())return Promise.resolve(false);
+  let p=null;
+  try{p=caches.delete(COVER_CACHE);}catch(e){p=null;}
+  if(!p)return Promise.resolve(false);
+  return withTimeout(Promise.resolve(p).then(()=>true).catch(()=>false),COVER_TIMEOUT,false);
+}
+function fmtBytes(n){
+  const v=Math.max(0,Number(n)||0);
+  if(v>=1048576)return (v/1048576).toFixed(1)+' MB';
+  if(v>=1024)return Math.round(v/1024)+' KB';
+  return Math.round(v)+' B';
+}
+/* 设置页 DATA 区的状态行 */
+function paintCoverCacheInfo(){
+  const el=$('#coverCacheInfo');
+  if(!el)return;
+  if(!coverCachePossible()){el.textContent='当前环境不支持';return;}
+  const total=coverFileList().length;
+  el.textContent=COVER_STAT.files+' / '+total+' · '+fmtBytes(COVER_STAT.bytes);
+}
+/* 验收 / 排查用的只读口子，跟 WKSAVE 一个路子 */
+try{
+  window.WKCOVER={
+    status:()=>({cache:COVER_CACHE,rev:COVER_REV,files:COVER_STAT.files,bytes:COVER_STAT.bytes,total:coverFileList().length,urls:Object.keys(COVER_URL)}),
+    list:()=>coverFileList().slice(),
+    restore:coverRestore,
+    warm:coverWarm,
+    clear:clearCoverCache
+  };
+}catch(e){}
+
 /* 解码过的曲绘留一份引用，别让 GC 在切页那一瞬间把它们丢掉（丢掉就得重解一次，
    选歌页又会闪一下白） */
 const CHAPTER_COVER_KEEP=[];
@@ -2752,22 +3069,18 @@ function gateChapterCovers(ch,done){
      AVIF 的像素还没解进显存 —— 于是 loading 一走，选歌页的曲绘要一张张跳出来。
      现在等 Image.decode() 真正解完才算数，进选歌页时每一张曲绘都是现成的。 */
   covers.forEach(src=>{
-    const im=new Image();
-    try{im.decoding='sync';}catch(e){}
     let t=false;
-    const once=()=>{
+    const once=im=>{
       if(t)return;t=true;
-      CHAPTER_COVER_KEEP.push(im);
-      while(CHAPTER_COVER_KEEP.length>24)CHAPTER_COVER_KEEP.shift();
+      if(im&&im.naturalWidth){
+        CHAPTER_COVER_KEEP.push(im);
+        while(CHAPTER_COVER_KEEP.length>24)CHAPTER_COVER_KEEP.shift();
+      }
       tick();
     };
-    im.onload=()=>{
-      if(typeof im.decode==='function')im.decode().then(once,once);
-      else once();
-    };
-    im.onerror=once;
-    setTimeout(once,8000);
-    im.src=imgUrl(src);
+    /* 走曲绘永久缓存：命中就是本地 blob，只剩解码；没命中才现拉一次并入库 */
+    coverImage(src).then(once,()=>once(null));
+    setTimeout(()=>once(null),8000);
   });
 }
 /* EX chapter: tech notice + separate cover preload + direct song entry */
@@ -2789,18 +3102,21 @@ function gateSoloCover(src,label,done){
   const bar=$('#selLoadBar'),txt=$('#selLoadTxt');
   if(bar)bar.style.width='0%';
   if(txt)txt.textContent='LOADING COVER · '+label;
-  const im=new Image();
   let t=false;
   const once=()=>{if(t)return;t=true;if(bar)bar.style.width='100%';setTimeout(()=>{layer.classList.remove('active');done();},220);};
-  im.onload=once;im.onerror=once;
+  /* 同一条曲绘缓存：命中就是本地 blob，进 EX 不再等网络 */
+  coverImage(src).then(once,once);
   setTimeout(once,6000);
-  im.src=imgUrl(src);
 }
 /* EX 进屏前的封面闸门：等默认曲（Mr.Werewolf）的曲绘解码完再进，
-   标签跟着曲名走；其余三张由 warmExCovers 在后台补。 */
+   标签跟着曲名走；其余三张由 warmExCovers 在后台补。
+   EX 页那张背景是 --cover-still（Still 的曲绘），顺手一起等到，进去不留空块。 */
 function gateExCover(done){
   const s=EX_SONGS[EX_DEFAULT_INDEX]||STILL;
-  gateSoloCover(s.cover||'my.avif',String(s.title||'EX').toUpperCase(),done);
+  let left=2;
+  const fin=()=>{if(--left>0)return;done();};
+  coverImage((STILL&&STILL.cover)||'Still.avif').then(fin,fin);
+  gateSoloCover(s.cover||'my.avif',String(s.title||'EX').toUpperCase(),fin);
 }
 function gatePrologue(done){
   const layer=$('#proLoading');if(!layer){done();return;}
@@ -2809,7 +3125,6 @@ function gatePrologue(done){
   const bar=$('#proLoadBar'),txt=$('#proLoadTxt');
   if(bar)bar.style.width='0%';
   if(txt)txt.textContent='DECODING SEED_00';
-  const im=new Image();
   let settled=false;
   const finish=()=>{
     if(settled)return;settled=true;
@@ -2817,9 +3132,9 @@ function gatePrologue(done){
     const wait=Math.max(0,760-(performance.now()-startedAt));
     setTimeout(()=>{layer.classList.remove('active');done();},wait);
   };
-  im.onload=finish;im.onerror=finish;
+  /* 序章曲绘同样走永久缓存，第二次进游戏这里只剩解码 */
+  coverImage(PROLOGUE_W.cover||'wel.avif').then(finish,finish);
   setTimeout(finish,5000);
-  im.src=imgUrl(PROLOGUE_W.cover||'wel.avif');
 }
 
 /* ---------- PROLOGUE · DATAFALL ---------- */
@@ -2923,6 +3238,8 @@ function openPrologue(){
   state='LOADING';
   uiLockUntil=performance.now()+400;
   navBaseOn();
+  /* 序章是单曲页，进来这一下就把它的 mp3 预取起来：慢网下这一两秒很值 */
+  try{prefetchSongAudio(PROLOGUE_W);}catch(e){}
   gatePrologue(()=>{
     const ch=CHAPTERS.find(c=>c.id==='prologue');
     selectedChapter=ch||CHAPTERS[0];
@@ -3082,6 +3399,9 @@ function selectExTrack(i,quiet){
   const next=((Number(i)||0)%n+n)%n;
   if(next===exIndex){uiSound(.8);return;}
   exIndex=next;
+  /* 切到哪首就预取哪首：EX 里从切曲到按下 START 往往只有一两秒，
+     先在后台把这首的 mp3 拉起来，慢网下就是能不能进得去铺面的差别。 */
+  try{prefetchSongAudio(exSong());}catch(e){}
   /* 按键高亮和游标立刻跟上，别等 150ms 之后那一下重绘 */
   renderExBus();
   if(!quiet)uiSound(1.05);
@@ -3121,6 +3441,9 @@ function showExScreen(){
   renderExScreen();
   startExRain();
   warmExCovers();
+  /* EX 是单键进曲，进来这一下就开始预取当前曲的 mp3：
+     慢网（尤其 my/winter/XBG 这三首 3MB 级的）能提前抢几秒带宽。 */
+  try{prefetchSongAudio(exSong());}catch(e){}
   playUIMusic('select',false);
   uiSound(1.1);
 }
@@ -3540,6 +3863,8 @@ function openSongDetail(song,source){
   /* 详情页一打开就开始把这首歌的 mp3 拉进 Cache Storage：
      等你看完曲绘、按下 BEGIN SESSION，进度条基本是直接从缓存起跳。 */
   prefetchSongAudio(song);
+  /* 这张曲绘也顺手确认一遍在永久缓存里（通常选章闸门已经存过，这里是 0 消耗） */
+  try{if(song&&song.cover)coverUrlFor(song.cover);}catch(e){}
   playUIMusic('select',false);
   uiSound(1.1);
 }
@@ -3645,6 +3970,7 @@ function syncSettingsUI(){
   if(user)$('#setUser').textContent=user.name;
   setSwitch('#tLinkSave',settings.linkSave);
   refreshSaveHealth();
+  paintCoverCacheInfo();
 }
 /* ---- 存档体检：把四个独立存储桶的存活情况直接摆在设置页上 ------------------
    LOCAL / COOKIE / INDEXED / LINK 每项一个 ✓ 或 ✗。哪一个挂了都能一眼看出来，
@@ -3924,7 +4250,11 @@ function updatePhonePanels(){
   if(!p)return;
   const n=$('#msgName'),a=$('#msgAvatar');
   if(n)n.textContent=p.name;
-  if(a){a.src=imgUrl(p.avatar);a.onerror=()=>{a.style.display='none';};}
+  if(a){
+    a.onerror=()=>{a.style.display='none';};
+    /* 头像也走曲绘永久缓存：第二次进游戏直接给 blob:，不再为这一张发请求 */
+    coverUrlFor(p.avatar).then(u=>{if(u&&a.getAttribute('src')!==u)a.src=u;}).catch(()=>{try{a.src=imgUrl(p.avatar);}catch(e){}});
+  }
 }
 const LIKE_KEY='welkin_os_likes_v1';
 let likes={};
@@ -5511,7 +5841,7 @@ function updateGameHud(){
    file:// 下 fetch 不可用，退回 <audio> 强校验（canplaythrough + 时长有效），
    同样每次从头计。
    ============================================================================= */
-let songLoadToken=0,songLoadTimer=0,songLoadRetry=null,songLoadAbort=null,songAudioBlobUrl='';
+let songLoadToken=0,songLoadTimer=0,songStallTimer=0,songLoadRetry=null,songLoadAbort=null,songAudioBlobUrl='';
 /* 谱面验过没：MUTE RUN 只跳音频，谱面没验过就直接进场会空屏。 */
 let songChartValid=false;
 let songAudioHandlers=[];
@@ -5520,7 +5850,15 @@ let songAudioHandlers=[];
 let warmSongAudio=null;
 /* 总超时 22 秒就够：谱面 12s + 下载 8s 卡死判定 + 解码 12s 都各自有超时，
    这条只是兜底。以前是 45 秒，用户会以为「卡死」了。 */
-const SONG_LOAD_TIMEOUT=22000;
+/* 2026-11-28：EX 三首新曲（my/winter/XBG 约 2.7~3.6MB）在慢网下「贼慢、基本进不去」。
+   根因是这里原来按「总时长 22 秒」判死：150KB/s 下 2.7MB 要 18 秒，稍慢一点正好被砍；
+   而且预取 15 秒自杀之后，正式加载还会从头再下一遍整首。现在改成两条尺子：
+     · SONG_LOAD_TIMEOUT —— 兜底硬上限，给慢网留足（120s），只防永久挂住；
+     · SONG_STALL_TIMEOUT —— 真正判「卡死」：12 秒一个字节都没来才算完蛋，
+       下载只要还在动就一直续命。
+   于是「慢但通」的网络能慢慢下完，「断网 / 服务器不理人」12 秒就报错，不用干等。 */
+const SONG_LOAD_TIMEOUT=120000;
+const SONG_STALL_TIMEOUT=12000;
 function fmtTime(sec){const s=Math.max(0,Math.round(sec||0));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 function songLoadingBytes(txt){const el=$('#slBytes');if(el)el.textContent=txt;}
 /* 加载页那颗按钮：同一个元素上既挂了 onClick 又挂了 addEventListener 时，
@@ -5541,6 +5879,7 @@ function songLoadingSet(pct,stateText,hint){
 }
 function closeSongLoading(){
   clearTimeout(songLoadTimer);
+  clearTimeout(songStallTimer);
   songLoading.classList.remove('active','failed');
   const b=$('#btnStartGame');if(b)b.disabled=false;
 }
@@ -5786,7 +6125,7 @@ function prefetchSongAudio(song){
     if(song.chart&&!chartBuilderReady(song.chart))return;
     const url=song.audio;
     if(prefetchJobs[url])return;
-    if(prefetchActive>=2)return;          /* 最多同时预取两首，别把带宽吃干净 */
+    if(prefetchActive>=3)return;          /* 最多同时预取三首，别把带宽吃干净 */
     prefetchActive++;
     const job={url:url,recv:0,total:0,state:'run'};
     job.p=(async()=>{
@@ -5794,7 +6133,10 @@ function prefetchSongAudio(song){
         const hit=await songCacheGet(url);
         if(hit){job.recv=hit.size;job.total=hit.size;job.state='hit';return hit;}
         const ac=(typeof AbortController!=='undefined')?new AbortController():null;
-        const timer=setTimeout(()=>{try{if(ac)ac.abort();}catch(e){}},15000);
+        /* 2026-11-28：这里原来 15 秒一到就 abort —— 慢网下 3MB 的曲子正好死在半路，
+           带宽白花、正式加载还得从头再下一整首（EX 三首新曲「贼慢」的元凶之一）。
+           现在只留一个宽松硬上限，真正的「卡死」交给 readBlobTracked 的 8 秒无字节判定。 */
+        const timer=setTimeout(()=>{try{if(ac)ac.abort();}catch(e){}},180000);
         try{
           const res=await fetch(url,ac?{signal:ac.signal}:undefined);
           if(!res.ok)throw new Error('HTTP '+res.status);
@@ -5817,8 +6159,11 @@ async function fetchSongAudio(url,onProgress,signal){
   if(job&&job.state==='run'){
     const tick=setInterval(()=>{try{onProgress(job.recv,job.total);}catch(e){}},120);
     try{
-      /* 预取任务也可能被一个挂住的缓存/网络调用拖死，别让它把正式加载也一起拖住 */
-      const b=await withTimeout(job.p,20000,null);
+      /* 预取任务也可能被挂住的缓存/网络调用拖死，别让它把正式加载一起拖住。
+         但别在 20 秒就放手：慢网下那等于扔掉一个快下完的下载、再从头下一整首
+         （EX 三首新曲「进不去」的老病根）。这里一直等它自己出结果，它的
+         「8 秒没有字节」判定会先一步把它判死。 */
+      const b=await withTimeout(job.p,120000,null);
       if(b&&b.size){onProgress(b.size,b.size);return b;}
       if(!b)job.state='fail';
     }finally{clearInterval(tick);}
@@ -5903,6 +6248,12 @@ function loadSongForSession(song,done){
   clearTimeout(songLoadTimer);
   dropSongAudio();
   let settled=false,lastPct=0;
+  /* 12 秒没字节才判卡死：每收到一段数据就续命一次（慢网靠这条活着） */
+  const bumpStall=(hint)=>{
+    clearTimeout(songStallTimer);
+    songStallTimer=setTimeout(()=>{if(!alive()||settled)return;fail(hint||'AUDIO LOAD STALLED');},SONG_STALL_TIMEOUT);
+  };
+  const clearStall=()=>{clearTimeout(songStallTimer);songStallTimer=0;};
   const setPct=(p,stateText,hint)=>{
     if(!alive()||settled)return;
     lastPct=Math.max(lastPct,clamp(p,0,100));
@@ -5910,7 +6261,7 @@ function loadSongForSession(song,done){
   };
   const fail=hint=>{
     if(!alive()||settled)return;
-    settled=true;clearTimeout(songLoadTimer);
+    settled=true;clearTimeout(songLoadTimer);clearStall();
     /* 失败也要看得出「这是失败」：进度条转红，别让人对着一根蓝条以为还在加载。 */
     songLoading.classList.add('failed');
     songLoadingSet(lastPct,'LINK FAILED',(hint||'AUDIO FILE UNAVAILABLE')+' · MUTE RUN / RETRY');
@@ -5925,7 +6276,7 @@ function loadSongForSession(song,done){
   };
   const finish=()=>{
     if(!alive()||settled)return;
-    settled=true;clearTimeout(songLoadTimer);
+    settled=true;clearTimeout(songLoadTimer);clearStall();
     songLoadingSet(98,'LINKED','AUDIO READY');
     /* 缓存命中时真正工作只有几十毫秒，这里给一个最短停留让加载页不至于闪一下就过；
        720ms 的老底限是「可读性」遗留，已压到 220ms —— 缓存命中整条链 ~300ms 进场。 */
@@ -5942,8 +6293,10 @@ function loadSongForSession(song,done){
       },80);
     },wait);
   };
-  /* 总超时：文件在但一直下不完 / 解不开，就当失败处理，别让人干等 */
+  /* 硬上限只是兜底：慢网下 3.6MB 真能下一分多钟，别按 22 秒砍；
+     真正判卡死的是 bumpStall()，下载只要还在往前进就一直续命。 */
   songLoadTimer=setTimeout(()=>fail('AUDIO LOAD TIMEOUT'),SONG_LOAD_TIMEOUT);
+  bumpStall('AUDIO LOAD STALLED');
 
   (async()=>{
     /* ---- 1. 谱面 ---- */
@@ -5974,6 +6327,7 @@ function loadSongForSession(song,done){
           songLoadingBytes(total
             ?(recv/1048576).toFixed(2)+' / '+(total/1048576).toFixed(2)+' MB'
             :(recv/1048576).toFixed(2)+' MB');
+          bumpStall('AUDIO LOAD STALLED');   /* 还在收数据 → 续命 */
         },ac?ac.signal:undefined);
         if(!alive()||settled)return;
         if(!blob||!blob.size){fail('AUDIO FILE EMPTY');return;}
@@ -6013,6 +6367,7 @@ function loadSongForSession(song,done){
        以前这条总超时会在第二次尝试刚开始时就把人踢掉，症状就是
        「每次进 R.I.P. 都是 AUDIO LOAD TIMEOUT」——文件明明下完了 100%。 */
     clearTimeout(songLoadTimer);
+    clearStall();   /* 下载已经收完，卡死尺子交给下面这条解码超时 */
     songLoadTimer=setTimeout(()=>fail('AUDIO LOAD TIMEOUT'),30000);
     setPct(86,'DECODING',local?'BUILDING WAVEFORM':'STREAMING AUDIO');
     let ok=await hydrateSongAudio(src,decTick,local);
@@ -8986,6 +9341,15 @@ function wireUI(){
     const ok=await copyTextSmart(url);
     if(ok)showExNotice('LINK COPIED','恢复链接已复制 · 换设备 / 清缓存后打开它就能找回');
     else showExNotice('LINK','链接已经写在地址栏里，长按复制即可');
+  });
+  /* 曲绘缓存重建：清掉旧桶再整页重载，新曲绘会重新下一次然后永久留着。
+     直接只清内存会留下已经渲染在 DOM 上的 blob: 地址（失效），所以走 reload 最干净。 */
+  bind('#btnCoverCache','click',async()=>{
+    uiSound(1.3);
+    if(!coverCachePossible()){showExNotice('NO CACHE','当前环境不支持本地缓存');return;}
+    showExNotice('COVER CACHE','曲绘缓存已重置 · 正在重新载入');
+    try{await clearCoverCache();}catch(e){}
+    setTimeout(()=>{try{location.reload();}catch(e){}},450);
   });
   bind('#saveModalCancel','click',closeSaveModal);
   bind('#saveModal','click',e=>{if(e.target===e.currentTarget)closeSaveModal();});
