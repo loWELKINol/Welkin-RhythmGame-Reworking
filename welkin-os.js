@@ -2349,7 +2349,7 @@ const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',ar
    头发和曲名，人物被推出框外——取景该守的是人物，字本来就是标题，屏幕上有。 */
 const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',artist:'—',charter:'？？？',bpm:'175',length:'02:32',notes:840,level:10,boss:false,chart:'mywolf',audio:'my.mp3?v=192k',cover:'my.avif',state:'locked',fingers:'multi'};
 const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 02',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:16,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
-const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 03',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
+const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 03',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:18,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
 const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 04',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
    进来默认选中哪一首见 EX_DEFAULT_INDEX。 */
