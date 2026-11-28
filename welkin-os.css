@@ -1979,6 +1979,48 @@ html[data-img="webp"]{--cover-wel:url("wel.webp");--cover-still:url("Still.webp"
 .ex-start:active{transform:translateX(-50%) translateY(1px)}
 .ex-hint{position:absolute;left:0;right:0;bottom:1.4%;z-index:9;text-align:center;font:400 6.5px/1 var(--font-m);letter-spacing:.3em;color:rgba(150,200,235,.4)}
 
+/* ---------- EX 曲目切换键（科技风按键栏） ----------
+   EX 现在有四首曲子，标题下方摆一排切块按键：四格（编号 + 曲名）+ 左右箭头 + 一块
+   跟着当前曲滑过去的游标。按键只建一次，之后只改 class 和游标位置，见 renderExBus。 */
+.ex-bus{position:absolute;left:0;right:0;bottom:22%;z-index:9;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 clamp(12px,3vw,26px);pointer-events:none;transition:opacity .18s ease,transform .18s ease,filter .18s ease}
+.ex-bus-tabs{position:relative;display:flex;align-items:stretch;gap:5px;pointer-events:auto}
+.ex-bus-cur{position:absolute;left:0;top:-4px;bottom:-4px;width:0;z-index:0;pointer-events:none;border:1px solid rgba(242,199,106,.75);background:linear-gradient(180deg,rgba(242,199,106,.10),rgba(95,200,255,.10));box-shadow:0 0 20px rgba(242,199,106,.32),inset 0 0 16px rgba(95,200,255,.22);clip-path:polygon(0 6px,6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%);transition:transform .34s cubic-bezier(.22,.9,.24,1),width .34s cubic-bezier(.22,.9,.24,1)}
+.ex-tab{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;width:clamp(60px,11vw,126px);height:34px;padding:0 7px;border:1px solid rgba(120,200,255,.26);background:linear-gradient(180deg,rgba(10,32,62,.5),rgba(4,14,30,.6));clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);color:inherit;cursor:pointer;text-align:left;transition:border-color .24s ease,background .24s ease}
+.ex-tab b{font:400 8px/1 var(--font-m);letter-spacing:.2em;color:rgba(150,205,240,.66);transition:color .24s ease}
+.ex-tab i{max-width:100%;font:400 6.5px/1 var(--font-m);font-style:normal;letter-spacing:.1em;color:rgba(196,224,246,.5);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-tab:hover{border-color:rgba(150,215,255,.55);background:linear-gradient(180deg,rgba(18,52,94,.6),rgba(6,20,40,.66))}
+.ex-tab:hover b{color:rgba(210,240,255,.9)}
+.ex-tab.on{border-color:rgba(242,199,106,.85);background:linear-gradient(180deg,rgba(28,74,136,.6),rgba(6,22,44,.7))}
+.ex-tab.on b{color:var(--ex-white);text-shadow:0 0 10px rgba(242,199,106,.7)}
+.ex-tab.on i{color:rgba(242,251,255,.92)}
+.ex-tab.clear b:after{content:"·";margin-left:3px;color:rgba(242,199,106,.9)}
+.ex-arrow{position:relative;z-index:1;display:grid;place-items:center;width:22px;height:34px;padding:0;border:1px solid rgba(120,200,255,.2);background:linear-gradient(180deg,rgba(8,26,50,.5),rgba(4,12,26,.6));color:rgba(160,214,248,.6);cursor:pointer;pointer-events:auto;clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%);transition:color .22s,border-color .22s,background .22s}
+.ex-arrow b{font:400 13px/1 var(--font-m)}
+.ex-arrow:hover{color:#eaf7ff;border-color:rgba(242,199,106,.6);background:linear-gradient(180deg,rgba(22,60,110,.6),rgba(6,20,40,.66))}
+.ex-arrow:active{transform:translateY(1px)}
+
+/* ---------- EX 切曲过场 ----------
+   点切换键 → 整屏先按暗一档（ex-swap-out，150ms），换完曲目再亮回来，
+   亮回来的那一下跑三条动画：标题从模糊里浮出（JS 同时做字符解码）、
+   立绘从过曝缩回、一条白色信号线从上扫到屏幕底（ex-cutline）。 */
+.ex-head,.ex-readout{transition:opacity .18s ease,transform .18s ease,filter .18s ease}
+.ex-solo.ex-swap-out .ex-head,
+.ex-solo.ex-swap-out .ex-readout,
+.ex-solo.ex-swap-out .ex-bus{opacity:.18;transform:translateY(5px);filter:blur(1px)}
+.ex-cutline{position:absolute;left:0;right:0;top:-3px;height:2px;z-index:22;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(120,220,255,.95) 22%,rgba(242,199,106,.95) 50%,rgba(120,220,255,.95) 78%,transparent);box-shadow:0 0 18px rgba(120,200,255,.85)}
+.ex-solo.ex-swap-in .ex-cutline{animation:exCutSweep .55s ease-in both}
+.ex-solo.ex-swap-in .ex-head h1{animation:exTitleIn .48s cubic-bezier(.2,.9,.2,1) both}
+.ex-solo.ex-swap-in .ex-frame .ex-art{animation:exArtIn .52s ease-out both}
+@keyframes exCutSweep{0%{opacity:0;transform:translateY(0)}8%{opacity:1}72%{opacity:.8}100%{opacity:0;transform:translateY(101vh)}}
+@keyframes exTitleIn{0%{opacity:0;transform:translateY(9px) scale(.985);filter:blur(5px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+@keyframes exArtIn{0%{opacity:.1;transform:scale(1.16);filter:brightness(2.1) saturate(.35) contrast(1.2)}55%{opacity:1;filter:brightness(1.2) saturate(.9)}100%{opacity:1;transform:scale(1.01);filter:saturate(1.06) contrast(1.05) brightness(.98)}}
+/* ★ 寄语是 Still 专属，切到别的曲目时整颗收起来 */
+.ex-solo .star-letter.off{display:none}
+/* 长曲名：STILL 5 个字母一套字号，PRINCESS OF WINTER 18 个就顶出屏幕了。
+   两档小字号 + 允许折行，见 renderExScreen 里的 exTitleClass。 */
+.ex-head h1.t2{font-size:clamp(34px,5.2vw,66px);letter-spacing:.12em;text-indent:0;line-height:.94;margin:14px auto 10px;max-width:min(92vw,860px)}
+.ex-head h1.t3{font-size:clamp(26px,3.9vw,50px);letter-spacing:.09em;text-indent:0;line-height:1.04;margin:14px auto 10px;max-width:min(90vw,780px)}
+
 /* EX holo: ambient rain + rising motes + orbit ring — all transform/opacity, cheap */
 .ex-rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7;opacity:.55;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.4) 0,#000 24%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,rgba(0,0,0,.4) 0,#000 24%,#000 86%,transparent 100%)}
 .ex-drop{position:absolute;top:-56px;width:1px;height:24px;background:linear-gradient(180deg,rgba(170,225,255,0),rgba(170,225,255,.6));border-radius:1px;transform:rotate(9deg);animation:exDrop linear infinite;will-change:transform}
@@ -2036,6 +2078,13 @@ body.perf-lite .ex-beam:before{animation-duration:18s}
   .ex-start{width:170px;height:44px;bottom:4.4%}
   .ex-hint{bottom:1.6%}
   .ex-ticks{display:none}
+  /* 切换键在窄屏收窄：四格 + 两个箭头要能塞进 390px 一行 */
+  .ex-bus{bottom:21%;gap:5px;padding:0 10px}
+  .ex-tab{width:clamp(58px,13vw,120px);height:32px;padding:0 6px}
+  .ex-tab b{font-size:7.5px}
+  .ex-tab i{font-size:5.5px;letter-spacing:.06em}
+  .ex-arrow{width:20px;height:32px}
+  .ex-arrow b{font-size:12px}
 }
 @media (max-width:700px){
   .ch-cards{grid-template-columns:repeat(2,1fr);height:37%;gap:6px;grid-auto-rows:minmax(0,1fr)}
@@ -2053,6 +2102,7 @@ body.perf-lite .ex-beam:before{animation-duration:18s}
   .ex-holo{top:47.5%;width:min(30vw,34vh,320px)}
   .ex-base{bottom:15%}
   .ex-readout{bottom:11.5%}
+  .ex-bus{bottom:20%}
 }
 /* iPadOS "Reduce Motion" used to hard-stop the prologue data rain and the
    entire EX hologram, which read as broken UI on tablet. Keep the ambient

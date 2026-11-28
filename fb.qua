@@ -497,25 +497,25 @@ HitObjects:
   Lane: 1
   KeySounds: []
 - StartTime: 21724
-  Lane: 1
-  KeySounds: []
-- StartTime: 21724
-  Lane: 4
-  KeySounds: []
-- StartTime: 21724
   Lane: 2
-  EndTime: 23232
   KeySounds: []
 - StartTime: 21724
   Lane: 3
+  KeySounds: []
+- StartTime: 21724
+  Lane: 1
+  EndTime: 23232
+  KeySounds: []
+- StartTime: 21724
+  Lane: 4
   EndTime: 23232
   KeySounds: []
 - StartTime: 23318
-  Lane: 1
+  Lane: 2
   EndTime: 23448
   KeySounds: []
 - StartTime: 23318
-  Lane: 4
+  Lane: 3
   EndTime: 23448
   KeySounds: []
 - StartTime: 23857
@@ -799,14 +799,20 @@ HitObjects:
   Lane: 3
   KeySounds: []
 - StartTime: 30129
-  Lane: 4
+  Lane: 1
   EndTime: 33879
   KeySounds: []
+- StartTime: 30129
+  Lane: 4
+  KeySounds: []
 - StartTime: 30258
   Lane: 2
   KeySounds: []
 - StartTime: 30258
   Lane: 3
+  KeySounds: []
+- StartTime: 30258
+  Lane: 4
   KeySounds: []
 - StartTime: 30387
   Lane: 2
@@ -814,11 +820,17 @@ HitObjects:
 - StartTime: 30387
   Lane: 3
   KeySounds: []
+- StartTime: 30387
+  Lane: 4
+  KeySounds: []
 - StartTime: 30517
   Lane: 2
   KeySounds: []
 - StartTime: 30517
   Lane: 3
+  KeySounds: []
+- StartTime: 30517
+  Lane: 4
   KeySounds: []
 - StartTime: 30646
   Lane: 2
@@ -826,11 +838,17 @@ HitObjects:
 - StartTime: 30646
   Lane: 3
   KeySounds: []
+- StartTime: 30646
+  Lane: 4
+  KeySounds: []
 - StartTime: 30775
   Lane: 2
   KeySounds: []
 - StartTime: 30775
   Lane: 3
+  KeySounds: []
+- StartTime: 30775
+  Lane: 4
   KeySounds: []
 - StartTime: 30905
   Lane: 2
@@ -838,11 +856,17 @@ HitObjects:
 - StartTime: 30905
   Lane: 3
   KeySounds: []
+- StartTime: 30905
+  Lane: 4
+  KeySounds: []
 - StartTime: 31034
   Lane: 2
   KeySounds: []
 - StartTime: 31034
   Lane: 3
+  KeySounds: []
+- StartTime: 31034
+  Lane: 4
   KeySounds: []
 - StartTime: 31163
   Lane: 3
@@ -850,11 +874,17 @@ HitObjects:
 - StartTime: 31163
   Lane: 2
   KeySounds: []
+- StartTime: 31163
+  Lane: 4
+  KeySounds: []
 - StartTime: 31293
   Lane: 2
   KeySounds: []
 - StartTime: 31293
   Lane: 3
+  KeySounds: []
+- StartTime: 31293
+  Lane: 4
   KeySounds: []
 - StartTime: 31422
   Lane: 3
@@ -862,11 +892,17 @@ HitObjects:
 - StartTime: 31422
   Lane: 2
   KeySounds: []
+- StartTime: 31422
+  Lane: 4
+  KeySounds: []
 - StartTime: 31551
   Lane: 2
   KeySounds: []
 - StartTime: 31551
   Lane: 3
+  KeySounds: []
+- StartTime: 31551
+  Lane: 4
   KeySounds: []
 - StartTime: 31681
   Lane: 3
@@ -874,11 +910,17 @@ HitObjects:
 - StartTime: 31681
   Lane: 2
   KeySounds: []
+- StartTime: 31681
+  Lane: 4
+  KeySounds: []
 - StartTime: 31810
   Lane: 2
   KeySounds: []
 - StartTime: 31810
   Lane: 3
+  KeySounds: []
+- StartTime: 31810
+  Lane: 4
   KeySounds: []
 - StartTime: 31939
   Lane: 3
@@ -886,11 +928,17 @@ HitObjects:
 - StartTime: 31939
   Lane: 2
   KeySounds: []
+- StartTime: 31939
+  Lane: 4
+  KeySounds: []
 - StartTime: 32068
   Lane: 2
   KeySounds: []
 - StartTime: 32068
   Lane: 3
+  KeySounds: []
+- StartTime: 32068
+  Lane: 4
   KeySounds: []
 - StartTime: 32198
   Lane: 3
@@ -898,11 +946,17 @@ HitObjects:
 - StartTime: 32198
   Lane: 2
   KeySounds: []
+- StartTime: 32198
+  Lane: 4
+  KeySounds: []
 - StartTime: 32327
   Lane: 2
   KeySounds: []
 - StartTime: 32327
   Lane: 3
+  KeySounds: []
+- StartTime: 32327
+  Lane: 4
   KeySounds: []
 - StartTime: 32456
   Lane: 3
@@ -910,11 +964,17 @@ HitObjects:
 - StartTime: 32456
   Lane: 2
   KeySounds: []
+- StartTime: 32456
+  Lane: 4
+  KeySounds: []
 - StartTime: 32586
   Lane: 3
   KeySounds: []
 - StartTime: 32586
   Lane: 2
+  KeySounds: []
+- StartTime: 32586
+  Lane: 4
   KeySounds: []
 - StartTime: 32715
   Lane: 2
@@ -922,11 +982,17 @@ HitObjects:
 - StartTime: 32715
   Lane: 3
   KeySounds: []
+- StartTime: 32715
+  Lane: 4
+  KeySounds: []
 - StartTime: 32844
   Lane: 2
   KeySounds: []
 - StartTime: 32844
   Lane: 3
+  KeySounds: []
+- StartTime: 32844
+  Lane: 4
   KeySounds: []
 - StartTime: 32974
   Lane: 2
@@ -934,11 +1000,17 @@ HitObjects:
 - StartTime: 32974
   Lane: 3
   KeySounds: []
+- StartTime: 32974
+  Lane: 4
+  KeySounds: []
 - StartTime: 33103
   Lane: 2
   KeySounds: []
 - StartTime: 33103
   Lane: 3
+  KeySounds: []
+- StartTime: 33103
+  Lane: 4
   KeySounds: []
 - StartTime: 33232
   Lane: 3
@@ -946,11 +1018,17 @@ HitObjects:
 - StartTime: 33232
   Lane: 2
   KeySounds: []
+- StartTime: 33232
+  Lane: 4
+  KeySounds: []
 - StartTime: 33362
   Lane: 2
   KeySounds: []
 - StartTime: 33362
   Lane: 3
+  KeySounds: []
+- StartTime: 33362
+  Lane: 4
   KeySounds: []
 - StartTime: 33491
   Lane: 3
@@ -958,11 +1036,17 @@ HitObjects:
 - StartTime: 33491
   Lane: 2
   KeySounds: []
+- StartTime: 33491
+  Lane: 4
+  KeySounds: []
 - StartTime: 33620
   Lane: 2
   KeySounds: []
 - StartTime: 33620
   Lane: 3
+  KeySounds: []
+- StartTime: 33620
+  Lane: 4
   KeySounds: []
 - StartTime: 33750
   Lane: 2
@@ -970,11 +1054,17 @@ HitObjects:
 - StartTime: 33750
   Lane: 3
   KeySounds: []
+- StartTime: 33750
+  Lane: 4
+  KeySounds: []
 - StartTime: 33879
   Lane: 3
   KeySounds: []
 - StartTime: 33879
   Lane: 2
+  KeySounds: []
+- StartTime: 33879
+  Lane: 4
   KeySounds: []
 - StartTime: 34267
   Lane: 2
@@ -1862,17 +1952,17 @@ HitObjects:
 - StartTime: 50387
   Lane: 4
   KeySounds: []
-- StartTime: 50560
-  Lane: 3
-  KeySounds: []
-- StartTime: 50560
-  Lane: 2
-  KeySounds: []
 - StartTime: 50689
   Lane: 1
   KeySounds: []
 - StartTime: 50689
   Lane: 4
+  KeySounds: []
+- StartTime: 50689
+  Lane: 2
+  KeySounds: []
+- StartTime: 50689
+  Lane: 3
   KeySounds: []
 - StartTime: 50818
   Lane: 1
@@ -2209,8 +2299,8 @@ HitObjects:
 - StartTime: 61508
   Lane: 1
   KeySounds: []
-- StartTime: 61638
-  Lane: 1
+- StartTime: 61637
+  Lane: 3
   KeySounds: []
 - StartTime: 61767
   Lane: 2
@@ -2222,7 +2312,7 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 61896
-  Lane: 4
+  Lane: 2
   KeySounds: []
 - StartTime: 62025
   Lane: 1
@@ -2234,7 +2324,7 @@ HitObjects:
   Lane: 3
   KeySounds: []
 - StartTime: 62155
-  Lane: 1
+  Lane: 3
   KeySounds: []
 - StartTime: 62284
   Lane: 2
@@ -2435,19 +2525,11 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 66982
-  Lane: 1
-  EndTime: 67370
-  KeySounds: []
-- StartTime: 66982
   Lane: 2
   EndTime: 67370
   KeySounds: []
 - StartTime: 66982
   Lane: 3
-  EndTime: 67370
-  KeySounds: []
-- StartTime: 66982
-  Lane: 4
   EndTime: 67370
   KeySounds: []
 - StartTime: 67500
@@ -2461,9 +2543,6 @@ HitObjects:
   KeySounds: []
 - StartTime: 67500
   Lane: 4
-  KeySounds: []
-- StartTime: 67629
-  Lane: 3
   KeySounds: []
 - StartTime: 67758
   Lane: 1
@@ -2475,7 +2554,7 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 67887
-  Lane: 2
+  Lane: 3
   KeySounds: []
 - StartTime: 68017
   Lane: 1
@@ -2487,7 +2566,7 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 68146
-  Lane: 3
+  Lane: 2
   KeySounds: []
 - StartTime: 68275
   Lane: 1
@@ -2499,7 +2578,7 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 68405
-  Lane: 2
+  Lane: 3
   KeySounds: []
 - StartTime: 68534
   Lane: 1
@@ -2511,7 +2590,7 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 68663
-  Lane: 3
+  Lane: 2
   KeySounds: []
 - StartTime: 68793
   Lane: 1
@@ -2523,7 +2602,7 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 68922
-  Lane: 2
+  Lane: 3
   KeySounds: []
 - StartTime: 69051
   Lane: 1
@@ -2535,7 +2614,7 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 69181
-  Lane: 3
+  Lane: 2
   KeySounds: []
 - StartTime: 69310
   Lane: 1
@@ -2547,7 +2626,7 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 69439
-  Lane: 2
+  Lane: 3
   KeySounds: []
 - StartTime: 69568
   Lane: 1
@@ -2568,7 +2647,7 @@ HitObjects:
   Lane: 2
   KeySounds: []
 - StartTime: 69956
-  Lane: 4
+  Lane: 3
   KeySounds: []
 - StartTime: 70086
   Lane: 1
@@ -2580,7 +2659,7 @@ HitObjects:
   Lane: 3
   KeySounds: []
 - StartTime: 70215
-  Lane: 1
+  Lane: 2
   KeySounds: []
 - StartTime: 70344
   Lane: 2
@@ -2592,7 +2671,7 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 70474
-  Lane: 4
+  Lane: 3
   KeySounds: []
 - StartTime: 70603
   Lane: 1
@@ -2775,28 +2854,22 @@ HitObjects:
   Lane: 1
   KeySounds: []
 - StartTime: 74741
-  Lane: 1
+  Lane: 2
   KeySounds: []
 - StartTime: 74741
-  Lane: 4
+  Lane: 3
   KeySounds: []
 - StartTime: 74870
-  Lane: 1
+  Lane: 2
   KeySounds: []
 - StartTime: 74870
-  Lane: 4
+  Lane: 3
   KeySounds: []
 - StartTime: 75000
-  Lane: 1
+  Lane: 2
   KeySounds: []
 - StartTime: 75000
-  Lane: 4
-  KeySounds: []
-- StartTime: 75129
-  Lane: 1
-  KeySounds: []
-- StartTime: 75129
-  Lane: 4
+  Lane: 3
   KeySounds: []
 - StartTime: 75129
   Lane: 2
@@ -2805,96 +2878,96 @@ HitObjects:
   Lane: 3
   KeySounds: []
 - StartTime: 75258
-  Lane: 2
+  Lane: 1
   EndTime: 75517
   KeySounds: []
 - StartTime: 75258
-  Lane: 3
+  Lane: 4
   EndTime: 75517
   KeySounds: []
 - StartTime: 75862
-  Lane: 3
+  Lane: 2
   KeySounds: []
 - StartTime: 75862
-  Lane: 4
+  Lane: 3
+  KeySounds: []
+- StartTime: 75948
+  Lane: 2
   KeySounds: []
 - StartTime: 75948
   Lane: 3
   KeySounds: []
-- StartTime: 75948
-  Lane: 4
+- StartTime: 76034
+  Lane: 2
   KeySounds: []
 - StartTime: 76034
   Lane: 3
   KeySounds: []
-- StartTime: 76034
-  Lane: 4
+- StartTime: 76120
+  Lane: 2
   KeySounds: []
 - StartTime: 76120
   Lane: 3
   KeySounds: []
-- StartTime: 76120
-  Lane: 4
-  KeySounds: []
-- StartTime: 76206
-  Lane: 4
-  KeySounds: []
 - StartTime: 76206
   Lane: 3
+  KeySounds: []
+- StartTime: 76206
+  Lane: 2
+  KeySounds: []
+- StartTime: 76293
+  Lane: 2
   KeySounds: []
 - StartTime: 76293
   Lane: 3
   KeySounds: []
-- StartTime: 76293
-  Lane: 4
-  KeySounds: []
-- StartTime: 76379
-  Lane: 4
-  KeySounds: []
 - StartTime: 76379
   Lane: 3
+  KeySounds: []
+- StartTime: 76379
+  Lane: 2
+  KeySounds: []
+- StartTime: 76465
+  Lane: 2
   KeySounds: []
 - StartTime: 76465
   Lane: 3
   KeySounds: []
-- StartTime: 76465
-  Lane: 4
+- StartTime: 76551
+  Lane: 2
   KeySounds: []
 - StartTime: 76551
   Lane: 3
   KeySounds: []
-- StartTime: 76551
-  Lane: 4
+- StartTime: 76637
+  Lane: 2
   KeySounds: []
 - StartTime: 76637
   Lane: 3
   KeySounds: []
-- StartTime: 76637
-  Lane: 4
+- StartTime: 76724
+  Lane: 2
   KeySounds: []
 - StartTime: 76724
   Lane: 3
-  KeySounds: []
-- StartTime: 76724
-  Lane: 4
   KeySounds: []
 - StartTime: 76810
   Lane: 3
   KeySounds: []
 - StartTime: 76810
-  Lane: 4
+  Lane: 2
+  KeySounds: []
+- StartTime: 76896
+  Lane: 2
   KeySounds: []
 - StartTime: 76896
   Lane: 3
   KeySounds: []
-- StartTime: 76896
-  Lane: 4
+- StartTime: 76982
+  Lane: 2
   KeySounds: []
 - StartTime: 76982
   Lane: 3
-  KeySounds: []
-- StartTime: 76982
-  Lane: 4
   KeySounds: []
 - StartTime: 77327
   Lane: 2
@@ -3073,12 +3146,6 @@ HitObjects:
   Lane: 2
   KeySounds: []
 - StartTime: 80948
-  Lane: 3
-  KeySounds: []
-- StartTime: 81077
-  Lane: 2
-  KeySounds: []
-- StartTime: 81077
   Lane: 3
   KeySounds: []
 - StartTime: 81206
@@ -3586,7 +3653,7 @@ HitObjects:
   Lane: 1
   KeySounds: []
 - StartTime: 94396
-  Lane: 1
+  Lane: 2
   KeySounds: []
 - StartTime: 94482
   Lane: 4
@@ -3595,13 +3662,10 @@ HitObjects:
   Lane: 3
   KeySounds: []
 - StartTime: 94655
-  Lane: 4
-  KeySounds: []
-- StartTime: 94655
   Lane: 1
   KeySounds: []
 - StartTime: 94741
-  Lane: 4
+  Lane: 3
   KeySounds: []
 - StartTime: 94827
   Lane: 1
@@ -3618,26 +3682,20 @@ HitObjects:
 - StartTime: 95172
   Lane: 4
   KeySounds: []
-- StartTime: 95172
-  Lane: 1
-  KeySounds: []
 - StartTime: 95258
   Lane: 3
   KeySounds: []
 - StartTime: 95344
-  Lane: 2
+  Lane: 1
   KeySounds: []
 - StartTime: 95431
-  Lane: 4
-  KeySounds: []
-- StartTime: 95517
-  Lane: 1
+  Lane: 3
   KeySounds: []
 - StartTime: 95517
   Lane: 4
   KeySounds: []
 - StartTime: 95603
-  Lane: 3
+  Lane: 1
   KeySounds: []
 - StartTime: 95689
   Lane: 4
@@ -3763,7 +3821,7 @@ HitObjects:
   Lane: 3
   KeySounds: []
 - StartTime: 98965
-  Lane: 3
+  Lane: 4
   KeySounds: []
 - StartTime: 99094
   Lane: 4
@@ -3775,7 +3833,7 @@ HitObjects:
   Lane: 3
   KeySounds: []
 - StartTime: 99224
-  Lane: 2
+  Lane: 1
   KeySounds: []
 - StartTime: 99353
   Lane: 2
@@ -3787,7 +3845,7 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 99482
-  Lane: 3
+  Lane: 4
   KeySounds: []
 - StartTime: 99611
   Lane: 1
@@ -4286,7 +4344,7 @@ HitObjects:
   Lane: 1
   KeySounds: []
 - StartTime: 111077
-  Lane: 4
+  Lane: 3
   KeySounds: []
 - StartTime: 111163
   Lane: 1
@@ -4301,7 +4359,7 @@ HitObjects:
   Lane: 1
   KeySounds: []
 - StartTime: 111422
-  Lane: 1
+  Lane: 2
   KeySounds: []
 - StartTime: 111508
   Lane: 4
@@ -4316,9 +4374,6 @@ HitObjects:
   Lane: 4
   KeySounds: []
 - StartTime: 111853
-  Lane: 4
-  KeySounds: []
-- StartTime: 111853
   Lane: 1
   KeySounds: []
 - StartTime: 111939
@@ -4328,9 +4383,6 @@ HitObjects:
   Lane: 3
   KeySounds: []
 - StartTime: 112112
-  Lane: 1
-  KeySounds: []
-- StartTime: 112198
   Lane: 1
   KeySounds: []
 - StartTime: 112198
@@ -5045,11 +5097,17 @@ HitObjects:
 - StartTime: 125269
   Lane: 1
   KeySounds: []
-- StartTime: 125527
+- StartTime: 125560
   Lane: 4
   KeySounds: []
-- StartTime: 125528
+- StartTime: 125560
   Lane: 1
+  KeySounds: []
+- StartTime: 125560
+  Lane: 2
+  KeySounds: []
+- StartTime: 125560
+  Lane: 3
   KeySounds: []
 - StartTime: 125689
   Lane: 1

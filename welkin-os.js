@@ -2308,7 +2308,7 @@ const CH2_AN={id:'ch2-3',chapterId:'ch2',no:'TRACK 02',title:'时逝',artist:'WE
 const CH2_LA={id:'ch2-7',chapterId:'ch2',no:'TRACK 03',title:'Lamentation',artist:'WELKIN',charter:'Welkin',bpm:'98',length:'02:22',notes:765,level:15,boss:false,chart:'la',audio:'La.mp3',cover:'La.avif',state:'locked',fingers:'multi'};
 const CH2_LADY={id:'ch2-4',chapterId:'ch2',no:'TRACK 04',title:'Grievous Lady',artist:'WELKIN',charter:'Welkin',bpm:'106',length:'02:22',notes:1505,level:17,boss:false,chart:'lady',audio:'Lady.mp3',cover:'bn.avif',state:'locked',fingers:'multi'};
 const CH2_PEN={id:'ch2-5',chapterId:'ch2',no:'TRACK 05',title:'Pentiment',artist:'WELKIN',charter:'Welkin',bpm:'111',length:'02:41',notes:1213,level:18,boss:false,chart:'pen',audio:'pen.mp3',cover:'pen.avif',state:'locked',fingers:'dual'};
-const CH2_FB={id:'ch2-6',chapterId:'ch2',no:'TRACK 06',title:'Tempestissimo',artist:'WELKIN',charter:'Welkin',bpm:'116',length:'02:18',notes:1730,level:19,boss:false,chart:'fb',audio:'fb.mp3',cover:'fb.avif',state:'locked',fingers:'multi'};
+const CH2_FB={id:'ch2-6',chapterId:'ch2',no:'TRACK 06',title:'Tempestissimo',artist:'WELKIN',charter:'Welkin',bpm:'116',length:'02:18',notes:1750,level:19,boss:false,chart:'fb',audio:'fb.mp3',cover:'fb.avif',state:'locked',fingers:'multi'};
 const CH2_CYBER={id:'ch2-boss',chapterId:'ch2',no:'TRACK 07',title:'CyberAttack',artist:'WELKIN',charter:'Welkin',bpm:'130',length:'03:21',notes:2270,level:20,boss:true,chart:'cyber',audio:'Cyber.mp3',cover:'ca.avif',state:'locked',fingers:'multi'};
 function makeCh2Songs(){return [CH2_CYBER,CH2_INIT,CH2_AN,CH2_LA,CH2_LADY,CH2_PEN,CH2_FB];}
 const EFFULGENCE={
@@ -2329,7 +2329,22 @@ const CH1_T3={id:'ch1-7',chapterId:'ch1',no:'TRACK 03',title:'テリトリーバ
 const RIP={id:'ch1-4',chapterId:'ch1',no:'TRACK 04',title:'R.I.P.',artist:'—',charter:'@__@',bpm:'192',length:'02:30',notes:1060,level:14,boss:false,chart:'rip',audio:'rip.mp3',cover:'R.I.P.avif',state:'locked',fingers:'dual'};
 const WELKIN={id:'ch1-5',chapterId:'ch1',no:'TRACK 06',title:'WELKIN',artist:'WELKIN',charter:'Welkin',bpm:'150',length:'04:12',notes:1662,level:16,boss:true,chart:'welkin',audio:'WELKIN.mp3',cover:'W.avif',state:'locked',fingers:'multi'};
 const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',artist:'—',charter:'WeIkin',bpm:'181',length:'02:45',notes:1400,level:15,boss:false,chart:'corr',audio:'Corrupted Entity.mp3',cover:'Corr.avif',state:'locked',fingers:'dual'};
-const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 01',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
+/* EX 章节 2026-11-28 扩成 4 首：Mr.Werewolf / Princess of winter / XeroaBanner
+   三首新谱插在最前面（EX TRACK 01→03），Still 顺延成 TRACK 04。
+   Still 的 id 仍然是 ex-1——老存档的清关记录、最佳成绩全挂在 id 上，改号不碰它们。
+   三首新曲的曲绘都换成了 AVIF（原图 jpg/png 大 3~50 倍），webp 兜底由 imgUrl 自动切；
+   notes 是谱面实际音符数（tap+长条），length 按音频实测尾音取整。
+   曲师一律不写（artist:'—'）：全站曲目都没有写曲师的习惯，EX 页那条
+   「PIANO VERSION / WELKIN / 01:48」的中间位写的就是 WELKIN——见 renderExScreen 的兜底。
+   artPos 只给 EX 那张 1:1 的立绘框用：16:9 的图在方框里横向要被裁掉三成，
+   Princess of winter 的曲名印在右侧，不往右挪就正好切在「姫」上。 */
+const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',artist:'—',charter:'？？？',bpm:'175',length:'02:32',notes:840,level:12,boss:false,chart:'mywolf',audio:'my.mp3',cover:'my.avif',state:'locked',fingers:'dual'};
+const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 02',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:18,boss:false,chart:'winter',audio:'winter.mp3',cover:'winter.avif',artPos:'84% 50%',state:'locked',fingers:'dual'};
+const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 03',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:19,boss:false,chart:'xbg',audio:'XBG.mp3',cover:'XBG.avif',state:'locked',fingers:'dual'};
+const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 04',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
+/* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
+   进来默认选中哪一首见 EX_DEFAULT_INDEX。 */
+function makeExSongs(){return [EX_WOLF,EX_WINTER,EX_XBG,STILL];}
 /* 主线序章：单曲章节，曲目 W。它有自己的选歌页（DATAFALL），和初章 TRACK 05 的占位互不影响。 */
 const PROLOGUE_W={id:'prologue-1',chapterId:'prologue',no:'TRACK 01',title:'W.',artist:'WELKIN',charter:'Welkin',bpm:'152',length:'01:26',notes:87,level:2,boss:false,chart:'w',audio:'w.（.mp3',cover:'wel.avif',state:'available',fingers:'dual'};
 /* 终章普通曲（占位）：TRACK 01→06，魔王曲 TRACK 07，收尾曲 TRACK 08(secret)。
@@ -2366,7 +2381,12 @@ const CHAPTERS=[
   {id:'ch1',no:'01',cn:'主线 · 初章',en:'ORIGIN',sub:'THE FIRST SIGNAL',theme:'ch1',layout:'HELIX',progress:'0 / 6',previewArt:'Effulgence.avif',artHead:[.41,.21],artZoom:0.65,songs:[WELKIN,EFFULGENCE,SPARK,CH1_T3,RIP,CORR]},
   {id:'ch2',no:'02',cn:'主线 · 承章',en:'ASCENT',sub:'THE SECOND CURRENT',theme:'ch2',layout:'ORBIT',progress:'0 / 7',previewArt:'init.avif',artHead:[.19,.12],artZoom:0.65,songs:makeCh2Songs()},
   {id:'ch3',no:'03',cn:'主线 · 终章',en:'TERMINUS',sub:'THE LAST HORIZON',theme:'ch3',layout:'CIRCUIT',progress:'0 / 8',locked:true,songs:[...makeCh3Songs(),CH3_FINALE]},
-  {id:'ex',no:'EX',cn:'EX 章节',en:'ANOMALY',sub:'BEYOND THE LINE',theme:'ex',layout:'DIRECT',progress:'LOCKED',locked:true,previewArt:'Still.avif',songs:[STILL]}
+  /* EX 的选章预览图 2026-11-28 换成 Mr.Werewolf 的曲绘（原来是 Still 那张）。
+     这张是 1920×1246 的横图，预览框却是一条 4:1 的扁窗：cover 只能露出 37% 的高度。
+     取景把少女（归一化 42% / 78%）摆到框高 52% 的位置——头顶留给星空，
+     脚底刚好落在下边框里，再往下的地面交给 .ch-veil 那道压暗渐变。
+     宽的那一边不用管：图正好铺满框宽，横向没有余量。 */
+  {id:'ex',no:'EX',cn:'EX 章节',en:'ANOMALY',sub:'BEYOND THE LINE',theme:'ex',layout:'DIRECT',progress:'LOCKED',locked:true,previewArt:'my.avif',artHead:[.42,.78],artFocusY:.52,songs:makeExSongs()}
 ];
 CHAPTERS.forEach(ch=>ch.songs.forEach(s=>{s.chapterCn=ch.cn;s.chapterEn=ch.en;s.chapterNo=ch.no;}));
 /* 曲绘铺满（cover）以后，每张图的裁切对准点都记在这里，键就是曲绘文件名。
@@ -2566,7 +2586,10 @@ function chapterPreviewHTML(ch){
    头部坐标来自 ART_INFO（归一化，自己量的），换曲绘时改这里就行。 */
 const ART_INFO={
   'Effulgence.avif':{w:1311,h:1538,head:[.41,.21]},
-  'init.avif':{w:1280,h:1348,head:[.19,.12]}
+  'init.avif':{w:1280,h:1348,head:[.19,.12]},
+  /* EX 预览用的 Mr.Werewolf：1920×1246 横图，少女的头顶中心在 42% / 78%
+     （她站在画面左下角那块悬崖上，再往下就是地面）。 */
+  'my.avif':{w:1920,h:1246,head:[.42,.78]}
 };
 let chapterArtRetry=0;
 function paintChapterArt(retry){
@@ -2769,7 +2792,12 @@ function gateSoloCover(src,label,done){
   setTimeout(once,6000);
   im.src=imgUrl(src);
 }
-function gateStillCover(done){gateSoloCover(STILL.cover||'Still.avif','STILL',done);}
+/* EX 进屏前的封面闸门：等默认曲（Mr.Werewolf）的曲绘解码完再进，
+   标签跟着曲名走；其余三张由 warmExCovers 在后台补。 */
+function gateExCover(done){
+  const s=EX_SONGS[EX_DEFAULT_INDEX]||STILL;
+  gateSoloCover(s.cover||'my.avif',String(s.title||'EX').toUpperCase(),done);
+}
 function gatePrologue(done){
   const layer=$('#proLoading');if(!layer){done();return;}
   const startedAt=performance.now();
@@ -2951,26 +2979,133 @@ function closeSolo(){
   uiSound(.9);
 }
 
-/* ---------- EX · HOLO ---------- */
+/* ---------- EX · HOLO ----------
+   EX 从「一首 Still」扩成四首之后，这一页不再写死 STILL：
+   曲目表 EX_SONGS、当前曲序 exIndex、下方科技风切换键（#exBus）。
+   默认进来看见 EX_SONGS[EX_DEFAULT_INDEX]，也就是 Mr.Werewolf。 */
+const EX_SONGS=makeExSongs();
+const EX_DEFAULT_INDEX=0;
+let exIndex=EX_DEFAULT_INDEX;
+let exSwapToken=0,exDecodeToken=0;
+function exSong(){return EX_SONGS[clamp(exIndex,0,EX_SONGS.length-1)]||STILL;}
+/* 曲名长短差得远（STILL 5 个字母 / PRINCESS OF WINTER 18 个），大标题按长度分三档缩，
+   .t2 / .t3 允许折两行——照原来那个尺寸，长曲名会直接顶出屏幕。 */
+function exTitleClass(t){
+  const n=String(t||'').length;
+  return n>12?'t3':(n>7?'t2':'');
+}
+function exMetaText(){
+  return 'EX · '+String(exIndex+1).padStart(2,'0')+' / '+String(EX_SONGS.length).padStart(2,'0');
+}
+/* 下方的科技风切换键：四格 + 左右箭头 + 一块跟着走的游标。
+   按键只建一次，之后每次只改高亮和游标位置（游标靠 CSS transition 滑过去）。 */
+function renderExBus(){
+  const box=$('#exTabs');if(!box)return;
+  if(!box.dataset.built){
+    /* 只往后追加，别用 innerHTML 覆盖：游标 #exBusCur 就住在这个盒子里 */
+    box.insertAdjacentHTML('beforeend',EX_SONGS.map((s,i)=>`<button type="button" class="ex-tab" role="tab" data-i="${i}" aria-selected="false"><b>${String(i+1).padStart(2,'0')}</b><i>${s.title}</i></button>`).join(''));
+    box.dataset.built='1';
+  }
+  const tabs=box.querySelectorAll('.ex-tab');
+  for(let i=0;i<tabs.length;i++){
+    const on=i===exIndex;
+    tabs[i].classList.toggle('on',on);
+    tabs[i].classList.toggle('clear',EX_SONGS[i].state==='clear');
+    tabs[i].setAttribute('aria-selected',on?'true':'false');
+  }
+  const cur=$('#exBusCur'),on=tabs[exIndex];
+  if(cur&&on){cur.style.width=on.offsetWidth+'px';cur.style.transform='translateX('+on.offsetLeft+'px)';}
+}
 function renderExScreen(){
-  const s=STILL;
-  setCoverArt($('#exCover'),s.cover,'Still.avif');
+  const s=exSong();
+  const art=$('#exCover');
+  setCoverArt(art,s.cover,'my.avif');
+  /* 立绘框是 1:1 的方框，16:9 的曲绘铺进去会被裁掉左右各三成，
+     每首曲目自己的对准点写在 artPos（没写就沿用 Still 原来的 50% 54%）。 */
+  if(art)art.style.backgroundPosition=s.artPos||'50% 54%';
   const ap=!!(getBestFor(s.id).ap);
   const frame=$('#exFrame');if(frame)frame.classList.toggle('ap',ap);
-  const base=String(s.title||'Still').replace(/\s*\(.*?\)\s*/g,'').trim();
-  const title=$('#exTitle');if(title)title.textContent=(base||'Still').toUpperCase();
+  const base=(String(s.title||'—').replace(/\s*\(.*?\)\s*/g,'').trim())||'—';
+  const title=$('#exTitle');
+  if(title){title.textContent=base.toUpperCase();title.className=exTitleClass(base);}
   const m=/\((.*?)\)/.exec(String(s.title||''));
   const sub=$('#exSub');if(sub)sub.textContent=m?m[1].toUpperCase():'ORIGINAL SESSION';
+  const who=$('#exArtist');if(who)who.textContent=(s.artist&&s.artist!=='—')?s.artist:'WELKIN';
   const len=$('#exLen');if(len)len.textContent=s.length||'--:--';
   const charter=$('#exCharter');if(charter)charter.textContent=s.charter||'—';
   const lv=$('#exLevel');if(lv)lv.textContent='LV.'+s.level;
   const notes=$('#exNotes');if(notes)notes.textContent=s.notes||'—';
+  const cnt=$('#exMetaCount');if(cnt)cnt.textContent=exMetaText();
+  /* ★ 寄语是 Still 专属（AP 之后能读的那封信），别的曲目先把它收起来 */
   const starBtn=$('#btnStillLetter');
-  if(starBtn){starBtn.classList.toggle('on',ap);starBtn.classList.toggle('locked',!ap);}
+  if(starBtn){
+    const isStill=s.id===STILL.id;
+    starBtn.classList.toggle('off',!isStill);
+    starBtn.classList.toggle('on',isStill&&ap);
+    starBtn.classList.toggle('locked',!isStill||!ap);
+  }
+  if(art)art.setAttribute('aria-label',String(s.title||'cover')+' cover');
+  renderExBus();
+}
+/* 标题解码：跟序章的 decodePrologueTitle 是同一套字符雨，短一点，只当切曲的过场。 */
+function decodeExTitle(el){
+  const target=el.textContent||'';
+  const glyphs='ABCDEFGHJKLMNOPQRSTUVWXYZ0123456789$%&/<>*+=-#';
+  const t0=performance.now(),DUR=340;
+  const token=++exDecodeToken;
+  const step=()=>{
+    if(token!==exDecodeToken)return;
+    const p=Math.min(1,(performance.now()-t0)/DUR);
+    const settled=Math.floor((1-Math.pow(1-p,2))*(target.length+1));
+    let out='';
+    for(let i=0;i<target.length;i++){
+      const ch=target.charAt(i);
+      out+=(i<settled||ch===' ')?ch:glyphs[(Math.random()*glyphs.length)|0];
+    }
+    el.textContent=out;
+    if(p<1)requestAnimationFrame(step);
+    else el.textContent=target;
+  };
+  requestAnimationFrame(step);
+}
+/* 切曲：先让整屏「掉一帧信号」（压暗、立绘闪一下），换完数据再逐层亮回来。
+   两段用 setTimeout 串（150ms 灭 / 620ms 亮完），不用 animationend，
+   连点也不会打架：每次换曲都拿一张新 token，旧的回调看见 token 变了就直接退。 */
+function selectExTrack(i,quiet){
+  if(!EX_SONGS.length)return;
+  const n=EX_SONGS.length;
+  const next=((Number(i)||0)%n+n)%n;
+  if(next===exIndex){uiSound(.8);return;}
+  exIndex=next;
+  /* 按键高亮和游标立刻跟上，别等 150ms 之后那一下重绘 */
+  renderExBus();
+  if(!quiet)uiSound(1.05);
+  const token=++exSwapToken;
+  exScreen.classList.remove('ex-swap-in');
+  exScreen.classList.add('ex-swap-out');
+  setTimeout(()=>{
+    if(token!==exSwapToken)return;
+    renderExScreen();
+    exScreen.classList.remove('ex-swap-out');
+    void exScreen.offsetWidth; /* 强制重排，让入场动画真的从头播一遍 */
+    exScreen.classList.add('ex-swap-in');
+    const t=$('#exTitle');
+    if(t)decodeExTitle(t);
+    setTimeout(()=>{if(token===exSwapToken)exScreen.classList.remove('ex-swap-in');},640);
+  },150);
+}
+/* 四张曲绘进屏后在后台悄悄解码一遍，切曲时才不会先空一帧 */
+function warmExCovers(){
+  EX_SONGS.forEach(s=>{
+    if(!s.cover)return;
+    const im=new Image();im.decoding='async';im.src=imgUrl(s.cover);
+  });
 }
 function showExScreen(){
   const ex=CHAPTERS.find(c=>c.id==='ex');
   selectedChapter=ex||CHAPTERS[CHAPTERS.length-1];
+  /* 每次从选章页进来都回到默认曲目（Mr.Werewolf），从详情页退回来则保持当前选择 */
+  exIndex=EX_DEFAULT_INDEX;
   stopPrologueRain();
   retireNavLayer(chapterScreen);
   retireNavLayer(prologueScreen);
@@ -2980,6 +3115,7 @@ function showExScreen(){
   state='SONGSELECT';
   renderExScreen();
   startExRain();
+  warmExCovers();
   playUIMusic('select',false);
   uiSound(1.1);
 }
@@ -2988,12 +3124,25 @@ function openExChapter(){
   state='LOADING';
   uiLockUntil=performance.now()+400;
   navBaseOn();
-  gateStillCover(showExScreen);
+  gateExCover(showExScreen);
 }
 function startExSession(){
   if(performance.now()<uiLockUntil)return;
-  openSongDetail(STILL,'ex');
+  openSongDetail(exSong(),'ex');
 }
+/* 切换键的事件绑定：四格按键 + 左右两个箭头，全都走 selectExTrack。
+   用一层委托，按键重绘（renderExBus）不会把监听丢掉。 */
+(function bindExBus(){
+  const tabs=$('#exTabs');
+  if(tabs)tabs.addEventListener('click',e=>{
+    const t=e.target&&e.target.closest?e.target.closest('.ex-tab'):null;
+    if(t)selectExTrack(Number(t.dataset.i)||0);
+  });
+  const prev=$('#exPrev');
+  if(prev)prev.addEventListener('click',()=>selectExTrack(exIndex-1));
+  const next=$('#exNext');
+  if(next)next.addEventListener('click',()=>selectExTrack(exIndex+1));
+})();
 function openStillLetter(){
   const b=getBestFor(STILL.id);
   if(!(b&&b.ap)){uiSound(.5);return;}
@@ -4199,7 +4348,14 @@ const CHART_META={
   lady:{duration:140.83,final:133.867},
   pen:{duration:160.06,final:156.756},
   fb:{duration:138.57,final:136.034},
-  cyber:{duration:201.51,final:194.395}
+  cyber:{duration:201.51,final:194.395},
+  /* EX 新增三首（2026-11-28）：
+     duration 取音频实测「最后还有声音」的时刻（my 151.6s 之后只剩淡出尾巴，
+     取 150.2 让结算别干等；winter 143.0；XBG 是硬切，到 119.25 就没了），
+     final 沿用既有口径 = 谱面最后一颗音符的原始秒数。 */
+  mywolf:{duration:150.2,final:142.862},
+  winter:{duration:143.04,final:138.273},
+  xbg:{duration:119.25,final:118.055}
 };
 const KEYS=['c','v','b','n'];
 
@@ -4388,6 +4544,9 @@ function generateBeatmap(){
   else if(selectedSong&&selectedSong.chart==='pen')buildPenChart();
   else if(selectedSong&&selectedSong.chart==='fb')buildFbChart();
   else if(selectedSong&&selectedSong.chart==='cyber')buildCyberChart();
+  else if(selectedSong&&selectedSong.chart==='mywolf')buildMywolfChart();
+  else if(selectedSong&&selectedSong.chart==='winter')buildWinterChart();
+  else if(selectedSong&&selectedSong.chart==='xbg')buildXBGChart();
   finalizeChart();
   applyBreakConversion();
   if(selectedSong)selectedSong.notes=game.notes.reduce((a,n)=>a+(n.perform?0:1),0);
@@ -5435,7 +5594,10 @@ const CHART_BUNDLE={
   lady:{fn:'buildLadyChart',file:'lady_chart.js'},
   pen:{fn:'buildPenChart',file:'pen_chart.js'},
   fb:{fn:'buildFbChart',file:'fb_chart.js'},
-  cyber:{fn:'buildCyberChart',file:'cyber_chart.js'}
+  cyber:{fn:'buildCyberChart',file:'cyber_chart.js'},
+  mywolf:{fn:'buildMywolfChart',file:'mywolf_chart.js'},
+  winter:{fn:'buildWinterChart',file:'winter_chart.js'},
+  xbg:{fn:'buildXBGChart',file:'xbg_chart.js'}
 };
 function chartBuilderReady(chart){
   const def=CHART_BUNDLE[chart];
@@ -6186,6 +6348,11 @@ window.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')handleUp(
 stage.addEventListener('contextmenu',e=>e.preventDefault());
 
 window.addEventListener('keydown',e=>{
+  /* EX 选曲页：← → 切曲（和下面那排科技风按键是同一个 selectExTrack） */
+  if(state==='SONGSELECT'&&exScreen.classList.contains('active')&&!e.repeat){
+    if(e.key==='ArrowLeft'){if(e.cancelable)e.preventDefault();selectExTrack(exIndex-1);return;}
+    if(e.key==='ArrowRight'){if(e.cancelable)e.preventDefault();selectExTrack(exIndex+1);return;}
+  }
   if(e.key==='Escape'){
     const dm=$('#devModal');
     if(dm&&dm.classList.contains('active')){closeDevModal();return;}
