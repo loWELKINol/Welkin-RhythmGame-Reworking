@@ -2347,9 +2347,9 @@ const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',ar
    Princess of winter 这张人物在最左边（头约 13%、身体到 45%），曲名「冬の姫」印在
    右边 55%~82%：早先写 84% 是为了不把「姫」字切一半，结果是整块画面只剩飘起来的
    头发和曲名，人物被推出框外——取景该守的是人物，字本来就是标题，屏幕上有。 */
-const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',artist:'—',charter:'？？？',bpm:'175',length:'02:32',notes:840,level:12,boss:false,chart:'mywolf',audio:'my.mp3?v=192k',cover:'my.avif',state:'locked',fingers:'dual'};
+const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',artist:'—',charter:'？？？',bpm:'175',length:'02:32',notes:840,level:10,boss:false,chart:'mywolf',audio:'my.mp3?v=192k',cover:'my.avif',state:'locked',fingers:'multi'};
 const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 02',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:16,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
-const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 03',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:18,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
+const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 03',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
 const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 04',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
    进来默认选中哪一首见 EX_DEFAULT_INDEX。 */
@@ -3023,6 +3023,108 @@ function paintCoverCacheInfo(){
   const total=coverFileList().length;
   el.textContent=COVER_STAT.files+' / '+total+' · '+fmtBytes(COVER_STAT.bytes);
 }
+/* ---- 歌曲（mp3）永久缓存的状态行 ------------------------------------------
+   mp3 从 2026-11-26 起就进 Cache Storage 了（welkin_song_audio_v1），可设置页
+   只摆着 COVER CACHE 那一行 —— 音频桶是隐形的，于是「这首歌到底存没存进本地」
+   只能靠感觉猜，一慢就怀疑没存。这里照曲绘那套把音频桶也摆出来：
+   已存首数 / 总首数 · 体积，外加一个 CLEAR 重头下。
+   统计口径跟缓存同一个地址（new URL(audio, location.href)，带 ?v= 版本号），
+   所以「存了没」不会被版本号骗过去。 */
+const SONG_STAT={files:0,bytes:0,total:0};
+function songAudioList(){
+  const names=[];
+  try{
+    CHAPTERS.forEach(ch=>{
+      if(!ch)return;
+      (ch.songs||[]).forEach(s=>{if(s&&s.audio)names.push(s.audio);});
+    });
+  }catch(e){}
+  const seen=Object.create(null),out=[];
+  names.forEach(n=>{
+    const key=songCacheUrl(n);
+    if(!key||seen[key])return;
+    seen[key]=1;out.push(key);
+  });
+  return out;
+}
+function songCacheUrl(u){
+  if(!u)return '';
+  try{return new URL(String(u),location.href).href;}catch(e){return String(u);}
+}
+let songStatJob=null;
+function songCacheScan(){
+  if(songStatJob)return songStatJob;
+  const list=songAudioList();
+  SONG_STAT.total=list.length;
+  if(!coverCachePossible()){
+    SONG_STAT.files=0;SONG_STAT.bytes=0;paintSongCacheInfo();
+    return Promise.resolve(SONG_STAT);
+  }
+  songStatJob=(async()=>{
+    let files=0,bytes=0;
+    try{
+      const c=await withTimeout(songCacheOpen(),SONG_CACHE_TIMEOUT,null);
+      if(c){
+        const reqs=await withTimeout(c.keys(),SONG_CACHE_TIMEOUT,[]);
+        const have=Object.create(null);
+        (reqs||[]).forEach(r=>{have[r.url]=1;});
+        for(const u of list){
+          if(!have[u])continue;
+          files++;
+          try{
+            const r=await withTimeout(c.match(u),SONG_CACHE_TIMEOUT,null);
+            if(!r)continue;
+            /* 体积优先读入库时写下的 x-welkin-song-size：老条目没有这个头就退回
+               content-length；两个都没有的只算「存了」不算体积，绝不为了量体积
+               去把整首歌的 blob 读一遍。 */
+            const n=Number(r.headers.get('x-welkin-song-size')||r.headers.get('content-length')||0);
+            if(n>0)bytes+=n;
+          }catch(e){}
+        }
+      }
+    }catch(e){}
+    SONG_STAT.files=files;SONG_STAT.bytes=bytes;
+    songStatJob=null;
+    paintSongCacheInfo();
+    return SONG_STAT;
+  })();
+  return songStatJob;
+}
+function paintSongCacheInfo(){
+  const el=$('#songCacheInfo');
+  if(!el)return;
+  if(!coverCachePossible()){el.textContent='当前环境不支持';return;}
+  const total=SONG_STAT.total||songAudioList().length;
+  if(!SONG_STAT.files)el.textContent='0 / '+total+' · 还没存过 · 进一次歌就补上';
+  else el.textContent=SONG_STAT.files+' / '+total+' · '+fmtBytes(SONG_STAT.bytes);
+}
+function clearSongCache(){
+  SONG_STAT.files=0;SONG_STAT.bytes=0;songStatJob=null;
+  try{Object.keys(prefetchJobs).forEach(k=>{delete prefetchJobs[k];});}catch(e){}
+  paintSongCacheInfo();
+  if(!coverCachePossible())return Promise.resolve(false);
+  let p=null;
+  try{p=caches.delete(SONG_CACHE);}catch(e){p=null;}
+  if(!p)return Promise.resolve(false);
+  return withTimeout(Promise.resolve(p).then(()=>{
+    /* 桶删掉之后 songCacheReady 还指着那个已经不存在的 Cache 对象，必须放开重开。
+       这里千万别顺手 songCacheScan()：扫描会 caches.open 把一个空桶又建回来，
+       清了个寂寞（删是删了，可空桶立刻复活，看着像没清掉）。 */
+    songCacheReady=null;songCacheDead=false;
+    SONG_STAT.files=0;SONG_STAT.bytes=0;
+    paintSongCacheInfo();
+    return true;
+  }).catch(()=>false),SONG_CACHE_TIMEOUT,false);
+}
+/* 验收 / 排查用的只读口子，跟 WKCOVER 一个路子 */
+try{
+  window.WKSONG={
+    status:()=>({cache:SONG_CACHE,files:SONG_STAT.files,bytes:SONG_STAT.bytes,total:SONG_STAT.total,urls:SONG_STAT.files?songAudioList():[]}),
+    list:songAudioList,
+    scan:songCacheScan,
+    clear:clearSongCache
+  };
+}catch(e){}
 /* 验收 / 排查用的只读口子，跟 WKSAVE 一个路子 */
 try{
   window.WKCOVER={
@@ -3971,6 +4073,8 @@ function syncSettingsUI(){
   setSwitch('#tLinkSave',settings.linkSave);
   refreshSaveHealth();
   paintCoverCacheInfo();
+  /* 音频桶的状态行：先按已知值画一次，再异步扫一遍真实桶（合并成一次，反复开设置页不重复扫） */
+  try{paintSongCacheInfo();songCacheScan();}catch(e){}
 }
 /* ---- 存档体检：把四个独立存储桶的存活情况直接摆在设置页上 ------------------
    LOCAL / COOKIE / INDEXED / LINK 每项一个 ✓ 或 ✗。哪一个挂了都能一眼看出来，
@@ -6044,7 +6148,11 @@ function songCachePut(url,res){
   return withTimeout(songCacheOpen().then(c=>{
     if(!c||!res)return false;
     return c.put(url,res).then(()=>true).catch(()=>false);
-  }).catch(()=>false),SONG_CACHE_TIMEOUT,false);
+  }).catch(()=>false),SONG_CACHE_TIMEOUT,false).then(ok=>{
+    /* 存进去了就顺手刷一下设置页那行 AUDIO CACHE 的数字 */
+    if(ok){try{songCacheScan();}catch(e){}}
+    return ok;
+  });
 }
 /* 解不开的缓存条目要能删：老设备上偶尔会留下半截 blob，不删的话 RETRY
    每次都读同一份坏数据，看起来就是「永远卡在 86%」。 */
@@ -6143,7 +6251,7 @@ function prefetchSongAudio(song){
           const blob=await readBlobTracked(res,(r,t)=>{job.recv=r;job.total=t;});
           job.state='done';
           job.recv=blob.size;job.total=blob.size;
-          songCachePut(url,new Response(blob,{headers:{'content-type':'audio/mpeg'}}));
+          songCachePut(url,new Response(blob,{headers:{'content-type':'audio/mpeg','content-length':String(blob.size),'x-welkin-song-size':String(blob.size)}}));
           return blob;
         }finally{clearTimeout(timer);}
       }finally{
@@ -6175,7 +6283,7 @@ async function fetchSongAudio(url,onProgress,signal){
   const res=await fetch(url,{signal:signal});
   if(!res.ok)throw new Error('HTTP '+res.status);
   const blob=await readBlobTracked(res,onProgress);
-  songCachePut(url,new Response(blob,{headers:{'content-type':'audio/mpeg'}}));
+  songCachePut(url,new Response(blob,{headers:{'content-type':'audio/mpeg','content-length':String(blob.size),'x-welkin-song-size':String(blob.size)}}));
   return blob;
 }
 /* 等 <audio> 真的能播：
@@ -9350,6 +9458,14 @@ function wireUI(){
     showExNotice('COVER CACHE','曲绘缓存已重置 · 正在重新载入');
     try{await clearCoverCache();}catch(e){}
     setTimeout(()=>{try{location.reload();}catch(e){}},450);
+  });
+  /* 音频缓存清空：不必重载（blob 已经在内存里，正在放的那首不会断），
+     清完只把预取任务和桶一起放掉，下次进歌老老实实重下一次。 */
+  bind('#btnSongCache','click',async()=>{
+    uiSound(1.3);
+    if(!coverCachePossible()){showExNotice('NO CACHE','当前环境不支持本地缓存');return;}
+    showExNotice('AUDIO CACHE','歌曲缓存已清空 · 下次进歌重新下载');
+    try{await clearSongCache();}catch(e){}
   });
   bind('#saveModalCancel','click',closeSaveModal);
   bind('#saveModal','click',e=>{if(e.target===e.currentTarget)closeSaveModal();});
