@@ -2336,10 +2336,14 @@ const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',ar
    notes 是谱面实际音符数（tap+长条），length 按音频实测尾音取整。
    曲师一律不写（artist:'—'）：全站曲目都没有写曲师的习惯，EX 页那条
    「PIANO VERSION / WELKIN / 01:48」的中间位写的就是 WELKIN——见 renderExScreen 的兜底。
-   artPos 只给 EX 那张 1:1 的立绘框用：16:9 的图在方框里横向要被裁掉三成，
-   Princess of winter 的曲名印在右侧，不往右挪就正好切在「姫」上。 */
+   取景：artPos 给 EX 那张 1:1 的立绘框（background-position），artObj 给看歌详情页
+   的斜板（object-position，没写就沿用全站的 50% 0%）。
+   16:9 的曲绘塞进 1:1 的方框只看得见中间 56% 的宽，横向必然要舍一边。
+   Princess of winter 这张人物在最左边（头约 13%、身体到 45%），曲名「冬の姫」印在
+   右边 55%~82%：早先写 84% 是为了不把「姫」字切一半，结果是整块画面只剩飘起来的
+   头发和曲名，人物被推出框外——取景该守的是人物，字本来就是标题，屏幕上有。 */
 const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',artist:'—',charter:'？？？',bpm:'175',length:'02:32',notes:840,level:12,boss:false,chart:'mywolf',audio:'my.mp3',cover:'my.avif',state:'locked',fingers:'dual'};
-const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 02',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:18,boss:false,chart:'winter',audio:'winter.mp3',cover:'winter.avif',artPos:'84% 50%',state:'locked',fingers:'dual'};
+const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 02',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:18,boss:false,chart:'winter',audio:'winter.mp3',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'dual'};
 const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 03',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:19,boss:false,chart:'xbg',audio:'XBG.mp3',cover:'XBG.avif',state:'locked',fingers:'dual'};
 const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 04',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
@@ -3020,8 +3024,9 @@ function renderExScreen(){
   const s=exSong();
   const art=$('#exCover');
   setCoverArt(art,s.cover,'my.avif');
-  /* 立绘框是 1:1 的方框，16:9 的曲绘铺进去会被裁掉左右各三成，
-     每首曲目自己的对准点写在 artPos（没写就沿用 Still 原来的 50% 54%）。 */
+  /* 立绘框是 1:1 的方框，16:9 的曲绘铺进去只留得下中间 56% 的宽，
+     横向对准点按曲目写 artPos，原则是「保住画里的人」——
+     Princess of winter 的人物在最左边，所以是 0%（没写的沿用 Still 的 50% 54%）。 */
   if(art)art.style.backgroundPosition=s.artPos||'50% 54%';
   const ap=!!(getBestFor(s.id).ap);
   const frame=$('#exFrame');if(frame)frame.classList.toggle('ap',ap);
@@ -3501,9 +3506,11 @@ function renderSongDetail(song){
   $('#coverImg').style.display=blank?'none':'block';
   if(song.cover)$('#coverImg').src=imgUrl(song.cover);
   /* 详情页的大曲绘也是 object-fit:cover 铺在斜面板上，会裁边。
-     这里一律从图片顶边往下截（CSS 里 object-position:50% 0%），
-     理由是人脸基本都在图的上方，而曲名屏幕上本来就有，被裁掉不可惜。 */
-  $('#coverImg').style.objectPosition='';
+     缺省从图片顶边往下截（CSS 里 object-position:50% 0%）：人脸基本都在图的上方，
+     曲名屏幕上本来就有，被裁掉不可惜。可这条例不总成立——人物贴在左边的图
+     （Princess of winter 的公主在最左边）在 50% 上只剩头发和印在图里的「冬の姫」，
+     所以每首曲目可以用 artObj 自己指定对准点，原则还是「保住画里的人」。 */
+  $('#coverImg').style.objectPosition=song.artObj||'';
   $('#coverInner').classList.toggle('blank',blank);
   $('#coverBlankText').textContent=`${song.chapterCn} / ${song.no}`;
   $('#coverRailRight').textContent=`${song.chapterNo} / ${song.no}`;
