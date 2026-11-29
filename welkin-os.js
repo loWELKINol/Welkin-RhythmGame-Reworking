@@ -323,7 +323,7 @@ let best=emptyBest();
 const ACCT_KEY='welkin_os_account_v1';
 const STORE_FLAG_KEY='welkin_os_store_v1_init';
 const CURR_GRANT_KEY='welkin_os_store_v2_currency';
-const STAR_COST_ONE=67, STAR_COST_TEN=666, STAR_COST_HUNDRED=66666;
+const STAR_COST_ONE=67, STAR_COST_TEN=666, STAR_COST_HUNDRED=6666;
 function genId(){return 'WK-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,8).toUpperCase();}
 function freshAccount(){return {id:'',currency:666,draws:0,unlockedNote:[0],unlockedTrack:[0],phone:false,lobby:false,scenery:false,phoneui:false,phoneOn:false,lobbyOn:false,sceneryOn:false,phoneuiOn:false,lobbyMusic:false,lobbyMusicOn:false,xr:false,xrOn:false,giftLaoda:false};}
 let account=freshAccount();
@@ -351,6 +351,20 @@ function isNoteUnlocked(i){const n=Math.floor(Number(i));if(n<=0)return true;ret
 function isTrackUnlocked(i){const n=Math.floor(Number(i));if(n<=0)return true;return account.unlockedTrack.includes(n);}
 function unlockedNoteList(){return account.unlockedNote.slice().sort((a,b)=>a-b);}
 function unlockedTrackList(){return account.unlockedTrack.slice().sort((a,b)=>a-b);}
+/* XR「血钻奢靡」是一整套：手机外框 + 天气屏 + 加载界面 + 「暗红钻石水晶」轨道
+   （TRACK_SKINS index 21，设置里显示为 22/22）。
+   早先的版本抽到 XR 只发了手机那一部分，没把这条轨道一起发下去，已经抽到的人就漏了。
+   这里做统一兜底（幂等、每次进游戏都查）：只要账号里 XR 已拥有、轨道表里却没有 21，
+   就直接补进去。补发只解锁，不强行改掉玩家当前选的轨道；新抽到时才自动换上。 */
+const XR_TRACK_INDEX=21;
+function ensureXrTrackGranted(){
+  if(!account||!account.xr)return false;
+  if(!Array.isArray(account.unlockedTrack))account.unlockedTrack=[0];
+  if(account.unlockedTrack.includes(XR_TRACK_INDEX))return false;
+  account.unlockedTrack.push(XR_TRACK_INDEX);
+  saveAccount();
+  return true;
+}
 /* 冠冕 / 星冠两套皮肤已彻底删除（NOTE_SKINS 从 7 套减到 5 套），旧存档里的序号要
    跟着重排，否则老玩家手里的蓝宝石会变成圣铠：旧 4（蓝宝石）→3、旧 5（圣铠）→4，
    旧 3（冠冕）/ 旧 6（星冠）直接丢掉。存档码 v2 及更早的码也走同一张表。 */
@@ -408,6 +422,8 @@ function ensureAccount(){
     try{localStorage.setItem(CURR_GRANT_KEY,'1');}catch(e){}
     saveAccount();
   }
+  /* 补发：抽到过 XR「血钻奢靡」却没拿到 22 号轨道的老存档，进游戏就补上 */
+  ensureXrTrackGranted();
   if(!isTrackUnlocked(activeTrackSkin)){activeTrackSkin=0;settings.trackSkin=0;}
   if(!isNoteUnlocked(getNoteSkinIndex())){settings.keySkin=0;}
   applySkins();
@@ -468,7 +484,7 @@ function buildPrizePool(){
   const P=[];
   /* XR 0.1%：隐藏款「血钻奢靡」——奖池展示区不出现，只有详情页能看到一个「隐藏款」占位，
      抽到后才会在设置里冒出开关。爆率从 B 级里抠 0.1% 出来，总概率仍是 100%。 */
-  P.push({id:'xr-blood',tier:'XR',p:0.001,kind:'xr',hidden:true,name:'血钻奢靡',desc:'超奢华红宝石手机外框 · 血钻天气屏 · 血钻科技加载界面 · 暗红钻石水晶轨道',owned:()=>!!account.xr});
+  P.push({id:'xr-blood',tier:'XR',p:0.001,kind:'xr',hidden:true,name:'血钻奢靡',desc:'超奢华红宝石手机外框 · 血钻天气屏 · 血钻科技加载界面 · 暗红钻石水晶轨道 NO.22',owned:()=>!!account.xr});
   /* SSS 1%：5 件，各 1/5 × 1% */
   const sssP=0.01/5;
   P.push({id:'sss-phone',tier:'SSS',p:sssP,kind:'phone',name:'鎏金终端 · 皇室手机',desc:'高奢黄金风格手机外壳 · 鎏金按键 · 金工雕花',owned:()=>!!account.phone});
@@ -554,15 +570,19 @@ function grantPrize(p){
     return {dup:false};
   }
   if(p.kind==='xr'){
-    if(account.xr){const amt=dupRefund(p.tier);account.currency+=amt;return {dup:true,amount:amt};}
+    if(account.xr){
+      /* 老存档可能只有手机、没有轨道：抽到重复的 XR 时也顺手补齐（有就不会重复加） */
+      const grantTrack=ensureXrTrackGranted();
+      const amt=dupRefund(p.tier);account.currency+=amt;return {dup:true,amount:amt,grantTrack};
+    }
     /* 第一次抽到整套血钻就自动换上，之后可在设置里开关；抽到就不再被动打开 */
     account.xr=true;account.xrOn=true;
     /* 暗红钻石水晶轨道：随整套一起解锁并自动换上（之后可在设置里换回其它轨道） */
-    if(!account.unlockedTrack.includes(21))account.unlockedTrack.push(21);
-    activeTrackSkin=21;settings.trackSkin=21;
-    try{localStorage.setItem(TRACK_SKIN_KEY,'21');}catch(e){}
+    const grantTrack=ensureXrTrackGranted();
+    activeTrackSkin=XR_TRACK_INDEX;settings.trackSkin=XR_TRACK_INDEX;
+    try{localStorage.setItem(TRACK_SKIN_KEY,String(XR_TRACK_INDEX));}catch(e){}
     saveSettings();
-    return {dup:false};
+    return {dup:false,grantTrack};
   }
   return {dup:false};
 }
@@ -635,7 +655,7 @@ function renderStoreLanding(){
         <span class="sbg-shine" aria-hidden="true"></span>
         <span class="sbg-core"><b>STORE</b><em>ENTER THE VAULT</em></span>
       </button>
-      <div class="store-hint">点击进入宝库 · 单抽 ${STAR_COST_ONE} / 十连 ${STAR_COST_TEN} / 百连 ${STAR_COST_HUNDRED} 苍穹星</div>
+      <div class="store-hint">点击进入宝库 · 单抽 ${STAR_COST_ONE} / 十连 ${STAR_COST_TEN} / 百抽 ${STAR_COST_HUNDRED} 苍穹星</div>
     </div>`;
   const b=$('#btnOpenStore');if(b)b.addEventListener('click',openStore);
 }
@@ -837,7 +857,7 @@ function renderStore(){
   const oRTrack=$('#storeOwnRoyalTrack');if(oRTrack)oRTrack.textContent=isTrackUnlocked(20)?'OWNED':'—';
   const bOne=$('#btnDrawOne');if(bOne)bOne.innerHTML='单抽 <span>'+STAR_COST_ONE+'</span>'+starSVG(14);
   const bTen=$('#btnDrawTen');if(bTen)bTen.innerHTML='十连抽 <span>'+STAR_COST_TEN+'</span>'+starSVG(14);
-  const bHun=$('#btnDrawHundred');if(bHun)bHun.innerHTML='100抽 <span>'+STAR_COST_HUNDRED+'</span>'+starSVG(14);
+  const bHun=$('#btnDrawHundred');if(bHun)bHun.innerHTML='百抽 <span>'+STAR_COST_HUNDRED+'</span>'+starSVG(14);
   renderPrizeDetail();
 }
 function prizeTierName(t){return {XR:'XR 级',SSS:'SSS 级',S:'S 级',A:'A 级',B:'B 级'}[t]||t;}
@@ -892,7 +912,7 @@ function doDraw(n){
     return;
   }
   account.currency-=cost;
-  /* 累计抽取次数：单抽 +1、十连 +10、百连 +100，永久累计，任何情况都不回退 */
+  /* 累计抽取次数：单抽 +1、十连 +10、百抽 +100，永久累计，任何情况都不回退 */
   account.draws=Math.max(0,Math.floor(Number(account.draws)||0))+(n>=100?100:(n>=10?10:1));
   royalSfx('tap');
   const raw=n>=100?rollHundred():(n>=10?rollTen():[rollOnce()]);
@@ -1359,7 +1379,7 @@ function drawXRLight(cv,k){
 }
 function showDrawReveal(items,n){
   const reveal=$('#drawReveal');if(!reveal)return;
-  const label=n>=100?'100 DRAWS · 百连':(n>=10?'TEN DRAWS · 十连':'DRAW · 单抽');
+  const label=n>=100?'100 DRAWS · 百抽':(n>=10?'TEN DRAWS · 十连':'DRAW · 单抽');
   const gridCls=n>=100?' hundred':(n>=10?' ten':'');
   let html='<div class="dr-title"><i class="dr-crown"></i><span>'+label+'</span><i class="dr-crown"></i></div><div class="dr-grid'+gridCls+'">';
   for(const it of items){
@@ -1383,6 +1403,7 @@ function showDrawReveal(items,n){
       <div class="dr-sub">${esc(sub)}</div>
       <div class="dr-tier" style="color:${p.tier==='SSS'?'#fff':T.css}">${p.tier}</div>
       ${it.dup?'<div class="dr-dup">已拥有 · 转化为 +'+it.amount+' 苍穹星</div>':''}
+      ${it.grantTrack?'<div class="dr-dup dr-grant">已解锁 NO.22 · 暗红钻石水晶轨道</div>':''}
     </div>`;
   }
   html+='</div><button class="dr-confirm" id="drConfirm" type="button">CONFIRM</button>';
@@ -1605,6 +1626,8 @@ function applySaveBlob(obj){
       account.currency=Math.max(0,Math.floor(Number(account.currency)||0));
       account.draws=Math.max(0,Math.floor(Number(account.draws)||0));
       saveAccount();
+      /* 导入的存档里带 XR 却没有 22 号轨道的，一并补上 */
+      ensureXrTrackGranted();
     }
     const bmSrc=(obj.b&&typeof obj.b==='object')?obj.b:((obj.bestMap&&typeof obj.bestMap==='object')?obj.bestMap:null);
     if(bmSrc){
@@ -2617,7 +2640,7 @@ const CH2_COVER_FILES=['init.avif','an.avif','La.avif','bn.avif','pen.avif','fb.
 const CH2_INIT={id:'ch2-2',chapterId:'ch2',no:'TRACK 01',title:'init()',artist:'WELKIN',charter:'Welkin',bpm:'180',length:'02:22',notes:915,level:9,boss:false,chart:'init',audio:'init.mp3',cover:'init.avif',state:'locked',fingers:'dual'};
 const CH2_AN={id:'ch2-3',chapterId:'ch2',no:'TRACK 02',title:'时逝',artist:'WELKIN',charter:'Welkin',bpm:'199',length:'02:09',notes:1152,level:13,boss:false,chart:'an',audio:'an.mp3',cover:'an.avif',state:'locked',fingers:'dual'};
 const CH2_LA={id:'ch2-7',chapterId:'ch2',no:'TRACK 03',title:'Lamentation',artist:'WELKIN',charter:'Welkin',bpm:'98',length:'02:22',notes:765,level:15,boss:false,chart:'la',audio:'La.mp3',cover:'La.avif',state:'locked',fingers:'multi'};
-const CH2_LADY={id:'ch2-4',chapterId:'ch2',no:'TRACK 04',title:'Grievous Lady',artist:'WELKIN',charter:'Welkin',bpm:'106',length:'02:22',notes:1505,level:17,boss:false,chart:'lady',audio:'Lady.mp3',cover:'bn.avif',state:'locked',fingers:'multi'};
+const CH2_LADY={id:'ch2-4',chapterId:'ch2',no:'TRACK 04',title:'Grievous Lady',artist:'WELKIN',charter:'Welkin',bpm:'106',length:'02:22',notes:1500,level:17,boss:false,chart:'lady',audio:'Lady.mp3',cover:'bn.avif',state:'locked',fingers:'multi'};
 const CH2_PEN={id:'ch2-5',chapterId:'ch2',no:'TRACK 05',title:'Pentiment',artist:'WELKIN',charter:'Welkin',bpm:'111',length:'02:41',notes:1213,level:18,boss:false,chart:'pen',audio:'pen.mp3',cover:'pen.avif',state:'locked',fingers:'dual'};
 const CH2_FB={id:'ch2-6',chapterId:'ch2',no:'TRACK 06',title:'Tempestissimo',artist:'WELKIN',charter:'Welkin',bpm:'116',length:'02:18',notes:1750,level:19,boss:false,chart:'fb',audio:'fb.mp3',cover:'fb.avif',state:'locked',fingers:'multi'};
 const CH2_CYBER={id:'ch2-boss',chapterId:'ch2',no:'TRACK 07',title:'CyberAttack',artist:'WELKIN',charter:'Welkin',bpm:'130',length:'03:21',notes:2270,level:20,boss:true,chart:'cyber',audio:'Cyber.mp3',cover:'ca.avif',state:'locked',fingers:'multi'};
