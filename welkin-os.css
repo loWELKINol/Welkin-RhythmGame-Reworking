@@ -2133,6 +2133,73 @@ body.perf-lite .ch-tech .scan{animation:none;top:40%;opacity:.16}
 body.perf-lite .ch-frame .sweep{animation:none;top:44%;opacity:.2}
 @media (prefers-reduced-motion:reduce){.ch-frame .sweep{animation:none;top:44%;opacity:.18}}
 @media (max-width:900px){.ch-tech .rail:after,.ch-tech .tag{display:none}}
+/* ---------- 选章预览 · 终章：白金混色科技风（2026-11-29） ----------
+   终章的预览曲绘 Recall 也是 artZoom<1，左右各留一条空档。别的章节空档是
+   冷青（初章）或中性灰（承章），终章这层改成「白金混色」：拉丝铂金底 +
+   香槟金刻度线，银白打底、金只做点缀，正好接上曲绘脚下那片金色烛光。
+   章节本身依旧永封：这层只是把「封住的档案」做得更像一件陈列品。 */
+#chapterPreview.sealed{--tech-ac:#e9ecf1;--tech-ac2:#f5d79b;
+  border-color:rgba(240,228,200,.30);background:#0a0907;
+  box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 46px rgba(245,215,155,.05)}
+#chapterPreview.sealed .ch-tech{background:
+  linear-gradient(100deg,rgba(90,88,82,.95),rgba(110,108,101,.94) 30%,rgba(84,83,80,.95) 58%,rgba(102,100,94,.94) 82%,rgba(86,85,81,.95))}
+/* 空档里那层底纹：竖向细拉丝（金属）+ 铂金坐标格 + 每四格一道香槟金主线。
+   竖屏/平板时曲绘比窗口矮，上下会露出中间那条底，所以这一层不裁掉中间——
+   整块都当白金底板，曲绘只是嵌在上面的一扇窗。 */
+#chapterPreview.sealed .ch-tech:before{content:"";position:absolute;inset:0;
+  background-image:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 3px),
+    linear-gradient(90deg,rgba(233,236,241,.10) 1px,transparent 1px),
+    linear-gradient(0deg,rgba(233,236,241,.08) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(245,215,155,.22) 1px,transparent 1px),
+    linear-gradient(0deg,rgba(245,215,155,.17) 1px,transparent 1px);
+  background-size:auto,26px 26px,26px 26px,104px 104px,104px 104px}
+/* 曲绘边缘往外那点光：左边偏香槟金、右边偏铂金，两色在中间混起来 */
+#chapterPreview.sealed .ch-tech:after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(72% 132% at 0% 50%,rgba(245,221,168,.17),transparent 64%),
+    radial-gradient(72% 132% at 100% 50%,rgba(214,224,236,.15),transparent 64%);
+  opacity:.95}
+/* 数据条码：银白细齿 */
+#chapterPreview.sealed .ch-tech .bar{background:repeating-linear-gradient(180deg,#eceef2 0 2px,transparent 2px 7px);opacity:.30}
+/* 两侧空档本身：一块拉丝铂金板——竖向丝纹 + 两道香槟金接缝 + 上亮下暗的斜面，
+   左板金多一点，右板银多一点，两块颜色不一样才叫「混色」。 */
+#chapterPreview.sealed .ch-tech .rail{background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.055) 0 1px,transparent 1px 3px),
+  linear-gradient(180deg,transparent 0 27%,rgba(245,215,155,.40) 27% 27.4%,transparent 27.4% 74%,rgba(245,215,155,.30) 74% 74.4%,transparent 74.4%),
+  linear-gradient(180deg,rgba(255,251,242,.20),rgba(255,255,255,0) 44%,rgba(0,0,0,.30) 100%),
+  linear-gradient(90deg,rgba(112,110,104,.97),rgba(74,74,75,.88) 52%,rgba(30,30,32,.34) 100%)}
+#chapterPreview.sealed .ch-tech .rail.r{background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 1px,transparent 1px 3px),
+  linear-gradient(180deg,transparent 0 27%,rgba(240,232,214,.36) 27% 27.4%,transparent 27.4% 74%,rgba(240,232,214,.26) 74% 74.4%,transparent 74.4%),
+  linear-gradient(180deg,rgba(250,252,255,.22),rgba(255,255,255,0) 44%,rgba(0,0,0,.30) 100%),
+  linear-gradient(270deg,rgba(118,120,124,.97),rgba(78,79,82,.88) 52%,rgba(28,28,31,.34) 100%)}
+/* 内缘那道线：银白→香槟金→银白，带一圈暖光 */
+#chapterPreview.sealed .ch-tech .rail:before{
+  background:linear-gradient(180deg,transparent,#eef1f5 14%,#f8e2b4 50%,#eef1f5 86%,transparent);
+  box-shadow:0 0 17px rgba(245,215,155,.72),0 0 4px rgba(255,255,255,.9);opacity:.95}
+/* 刻度：银白齿，靠内缘那条金线当基准 */
+#chapterPreview.sealed .ch-tech .rail:after{background:repeating-linear-gradient(180deg,rgba(238,241,246,.9) 0 1px,transparent 1px 20px);opacity:.34}
+/* 竖排小字：亮面金属上改用「刻进去」的深色，左边发暖、右边偏青铜 */
+#chapterPreview.sealed .ch-tech .tag{font-weight:600;color:rgba(24,20,11,.88);text-shadow:0 1px 0 rgba(255,255,255,.30)}
+#chapterPreview.sealed .ch-tech .tag.r{color:rgba(40,28,8,.88)}
+/* 扫描光带：白芯金边 */
+#chapterPreview.sealed .ch-tech .scan{background:linear-gradient(90deg,transparent,rgba(238,241,246,.30) 18%,rgba(250,226,175,.62) 50%,rgba(238,241,246,.30) 82%,transparent)}
+/* 取景框：金属细边 + 四角白金卡口 */
+#chapterPreview.sealed .ch-frame{box-shadow:inset 0 0 0 1px rgba(240,234,220,.30),0 0 30px rgba(0,0,0,.46)}
+#chapterPreview.sealed .ch-frame i{border-color:#f0e9d9;box-shadow:0 0 12px rgba(245,215,155,.55)}
+#chapterPreview.sealed .ch-frame .sweep{background:linear-gradient(90deg,transparent,#efe9dd 22%,#f7dda9 50%,#efe9dd 78%,transparent);box-shadow:0 0 18px rgba(245,215,155,.8)}
+/* 压暗层：白金板要亮着，别跟冷青那版一样把两侧压成黑边 */
+#chapterPreview.sealed .ch-veil{background:linear-gradient(180deg,rgba(5,4,3,.08) 0%,rgba(5,4,3,.24) 46%,rgba(5,4,3,.62) 78%,rgba(5,4,3,.86) 100%)}
+#chapterPreview.sealed .ch-big{color:rgba(250,238,214,.055)}
+/* 底下那行文案跟着换色：金标签 + 暖白标题 */
+#chapterPreview.sealed .ch-info span{color:#f4dcab}
+#chapterPreview.sealed .ch-info h2{color:#fdfaf2}
+#chapterPreview.sealed .ch-info p{color:#d8d1c2}
+#chapterPreview.sealed .ch-info b{border-color:rgba(245,215,155,.66);color:#fbeccd;background:rgba(22,18,12,.58)}
+#chapterPreview.sealed:hover .ch-info b{text-shadow:0 0 18px rgba(245,215,155,.7)}
+#chapterPreview.sealed .ch-progress{color:rgba(226,220,208,.72)}
+#chapterPreview.sealed .ch-progress b{color:#fdf7ea}
 .ch-preview .ch-info .ch-track{margin:7px 0 0;font:500 7.5px/1 var(--font-m);letter-spacing:.22em;color:rgba(206,228,242,.66);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-preview .ch-info .ch-track em{font-style:normal;color:var(--cy);margin-right:9px}
 .ch-card.prologue{border-color:rgba(168,85,247,.3);background:linear-gradient(150deg,rgba(30,14,48,.7),rgba(5,4,12,.86))}

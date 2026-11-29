@@ -2722,13 +2722,16 @@ const CH3_FINALE={
 };
 const CHAPTERS=[
   {id:'prologue',no:'00',cn:'主线 · 序章',en:'PROLOGUE',sub:'THE ORIGIN SIGNAL',theme:'prologue',layout:'SOLO',progress:'0 / 1',previewArt:'wel.avif',songs:[PROLOGUE_W]},
-  /* 初章 / 承章的选章预览用「第一关」的曲绘（初章 = Effulgence，承章 = init()）。
+  /* 初章 / 承章 / 终章的选章预览都用「第一关」的曲绘
+     （初章 = Effulgence，承章 = init()，终章 = recall.jpg 的 Recall）。
      artHead 是人物头部中心在图片里的归一化坐标，选章页按它把头像摆到竖直中间
      （见 paintChapterArt）；artZoom 只用来在宽画布里补一点横向余量。
-     终章保持原样：不给 previewArt，还是那张纯渐变底。 */
+     终章 2026-11-29 补上曲绘：Recall 是 1888×1242 的横图，跟预览框（4:1）一样是
+     扁的，artZoom .65 让图居中、左右各留一条空档，空档走白金混色的科技 HUD
+     （见 CSS 的 #chapterPreview.sealed）。章节本身依旧永封，曲绘只作展示。 */
   {id:'ch1',no:'01',cn:'主线 · 初章',en:'ORIGIN',sub:'THE FIRST SIGNAL',theme:'ch1',layout:'HELIX',progress:'0 / 6',previewArt:'Effulgence.avif',artHead:[.41,.21],artZoom:0.65,songs:[WELKIN,EFFULGENCE,SPARK,CH1_T3,RIP,CORR]},
   {id:'ch2',no:'02',cn:'主线 · 承章',en:'ASCENT',sub:'THE SECOND CURRENT',theme:'ch2',layout:'ORBIT',progress:'0 / 7',previewArt:'init.avif',artHead:[.19,.12],artZoom:0.65,songs:makeCh2Songs()},
-  {id:'ch3',no:'03',cn:'主线 · 终章',en:'TERMINUS',sub:'THE LAST HORIZON',theme:'ch3',layout:'CIRCUIT',progress:'0 / 8',locked:true,songs:[...makeCh3Songs(),CH3_FINALE]},
+  {id:'ch3',no:'03',cn:'主线 · 终章',en:'TERMINUS',sub:'THE LAST HORIZON',theme:'ch3',layout:'CIRCUIT',progress:'0 / 8',locked:true,previewArt:'recall.avif',artHead:[.526,.37],artZoom:0.65,songs:[...makeCh3Songs(),CH3_FINALE]},
   /* EX 的选章预览图 2026-11-28 换成 Mr.Werewolf 的曲绘（原来是 Still 那张）。
      这张是 1920×1246 的横图，预览框却是一条 4:1 的扁窗：cover 只能露出 37% 的高度。
      取景把少女（归一化 42% / 78%）摆到框高 52% 的位置——头顶留给星空，
@@ -2944,6 +2947,9 @@ function chapterPreviewHTML(ch){
 const ART_INFO={
   'Effulgence.avif':{w:1311,h:1538,head:[.41,.21]},
   'init.avif':{w:1280,h:1348,head:[.19,.12]},
+  /* 终章预览用的 Recall：1888×1242 横图，少女站在画面正中偏下（头部中心 52.6% / 37%），
+     上方是银色手写标题，脚下是一片金色烛光。 */
+  'recall.avif':{w:1888,h:1242,head:[.526,.37]},
   /* EX 预览用的 Mr.Werewolf：1920×1246 横图，少女的头顶中心在 42% / 78%
      （她站在画面左下角那块悬崖上，再往下就是地面）。 */
   'my.avif':{w:1920,h:1246,head:[.42,.78]}
@@ -3006,6 +3012,8 @@ function updateChapterFocus(i){
   const ch=CHAPTERS[i];
   $('#chapterPreview').innerHTML=chapterPreviewHTML(ch);
   $('#chapterPreview').classList.toggle('attack',ch.id==='ch2');
+  /* 终章（永封）走白金混色那一套 HUD，跟承章的黑灰、初章的冷青区分开 */
+  $('#chapterPreview').classList.toggle('sealed',ch.id==='ch3');
   /* 插完 DOM 再量尺寸：曲绘要按真实画布大小算取景，不能提前算 */
   requestAnimationFrame(()=>paintChapterArt(0));
 }
@@ -3039,6 +3047,7 @@ function enterChapter(ch){
 function renderChapterSelect(){
   $('#chapterPreview').innerHTML=chapterPreviewHTML(CHAPTERS[chapterFocus]);
   $('#chapterPreview').classList.toggle('attack',CHAPTERS[chapterFocus].id==='ch2');
+  $('#chapterPreview').classList.toggle('sealed',CHAPTERS[chapterFocus].id==='ch3');
   requestAnimationFrame(()=>paintChapterArt(0));
   const totalTracks=CHAPTERS.reduce((n,ch)=>n+ch.songs.length,0);
   const cnt=$('#chStatusCount');
