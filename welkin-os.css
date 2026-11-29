@@ -2609,6 +2609,8 @@ body.perf-lite .gd-panel::after{animation-duration:15s}
 .store-draw-btn.one:hover{border-color:#e8c876;box-shadow:0 0 30px rgba(212,169,78,.3)}
 .store-draw-btn.ten{background:linear-gradient(160deg,#3a2c10,#171207);border:1px solid #d8b45c;box-shadow:0 0 0 2px #0a0703,0 0 30px rgba(212,169,78,.25)}
 .store-draw-btn.ten:hover{box-shadow:0 0 0 2px #0a0703,0 0 46px rgba(232,200,118,.5)}
+.store-draw-btn.hundred{background:linear-gradient(160deg,#5c4514,#241a07);border:1px solid #f0d68a;box-shadow:0 0 0 2px #0a0703,0 0 36px rgba(232,200,118,.4)}
+.store-draw-btn.hundred:hover{box-shadow:0 0 0 2px #0a0703,0 0 56px rgba(240,214,138,.6)}
 .store-odds{font:500 8px/1 var(--font-m);letter-spacing:.2em;color:#7c6a42}
 /* 抽奖界面下滑提示（箭头 + 文案，滚到底自动隐藏） */
 .store-scroll-hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:6;
@@ -2694,6 +2696,8 @@ body.perf-eco .sch-arrow{animation:none;opacity:.7}
 .dr-title{font:600 12px/1 var(--font-m);letter-spacing:.4em;color:#e8c876}
 .dr-grid{display:grid;grid-template-columns:minmax(0,280px);gap:14px;justify-content:center;max-height:60vh;overflow-y:auto;width:100%;padding:4px}
 .dr-grid.ten{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));max-width:900px}
+.dr-grid.hundred{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));max-width:1040px;gap:10px}
+.dr-grid.hundred .dr-card{padding:14px 8px}
 .dr-card{position:relative;padding:20px 16px;text-align:center;border-radius:14px;overflow:hidden;
   background:linear-gradient(160deg,#241b0a,#0e0a04);border:1px solid var(--royal-line)}
 .dr-card .dr-glow{position:absolute;inset:auto 8% -50% 8%;height:80%;border-radius:50%;filter:blur(26px);opacity:.6;background:var(--glow);pointer-events:none}
@@ -2730,7 +2734,7 @@ body.perf-eco .sch-arrow{animation:none;opacity:.7}
 .save-ctl .set-mini{margin:0}
 
 /* SSS 皮肤：鎏金手机 */
-body.sss-phone .phone{background:linear-gradient(150deg,#f0d68a 0%,#8a6a1f 20%,#2c2109 55%,#9a7423 82%,#e8c876 100%);
+body.sss-phone .phone-rig .phone{background:linear-gradient(150deg,#f0d68a 0%,#8a6a1f 20%,#2c2109 55%,#9a7423 82%,#e8c876 100%);
   box-shadow:0 50px 110px rgba(0,0,0,.7),0 0 70px rgba(232,200,118,.35),inset 0 0 0 1px rgba(255,244,205,.7),inset 0 0 30px rgba(0,0,0,.7)}
 body.sss-phone .phone-frame{background:#120d05;box-shadow:inset 0 0 0 1px rgba(247,227,168,.55)}
 body.sss-phone .phone-side{background:linear-gradient(180deg,#f0d68a,#8a6a1f)}
@@ -2877,10 +2881,10 @@ body.sss-lobby .rp-cornice::before{content:'';position:absolute;left:0;right:0;t
 body.sss-lobby .rp-cornice::after{content:'';position:absolute;left:0;right:0;bottom:0;height:8px;
   background:repeating-linear-gradient(90deg,rgba(232,200,118,.5) 0 2px,transparent 2px 13px);
   -webkit-mask-image:linear-gradient(180deg,#000,transparent);mask-image:linear-gradient(180deg,#000,transparent)}
-/* 天花板纹章 → 移到大厅右下角：像一枚摆在天鹅绒坐垫上的鎏金皇冠（2026-11-29 按要求搬位）。
-   尺寸跟着 vw 走（上限 104×66），跟 11vw 处的鎏金座钟共用同一条案头基线；
-   窄屏（1024 / iPad 竖屏）按比例缩小，仍然不跟座钟、右墙相框打架。 */
-body.sss-lobby .rp-crest{position:absolute;right:2.6vw;bottom:13.5vh;width:min(104px,7.6vw);height:min(66px,4.83vw);z-index:7}
+/* 天花板纹章 → 移到大厅最右下角：像一枚摆在天鹅绒坐垫上的鎏金皇冠（2026-11-29 按要求搬位）。
+   尺寸跟着 vw 走（上限 104×66），贴住右下角；z-index 高于右墙窗帘所以压在其上，
+   窄屏（1024 / iPad 竖屏）按比例缩小，不跟座钟、右墙相框打架。 */
+body.sss-lobby .rp-crest{position:absolute;right:1vw;bottom:1.5vh;width:min(104px,7.6vw);height:min(66px,4.83vw);z-index:7}
 body.sss-lobby .rp-crest::before{content:'';position:absolute;inset:0 8.6% 21%;
   background:
     radial-gradient(circle at 18% 62%,#ffd3da 0 1px,#e0203c 1.8px,#7a0f22 4.4px,transparent 5px),
@@ -3180,16 +3184,26 @@ body.sss-phoneui .phone-boot-line{background:linear-gradient(90deg,transparent,#
 #xrRow.xr-row .set-name{color:#ffd7e3}
 #xrRow.xr-row .set-name small{color:#ff6b8a}
 
-/* ---- XR 图标：商店详情 / 抽卡揭晓 用同一枚血钻小方牌 ---- */
-.pm-ico.xr{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;font:700 20px/1 var(--font-d);color:#ffd7e3;
-  background:radial-gradient(circle at 35% 28%,#fff 0 18%,#ff6b8a 42%,#ff1f4b 68%,#4a0016 100%);
-  box-shadow:0 0 16px rgba(255,47,85,.7),inset 0 0 4px rgba(255,255,255,.5)}
-.dr-ico.xr{width:44px;height:44px;border-radius:10px;display:block;
-  background:radial-gradient(circle at 34% 26%,#fff 0 16%,#ff8fa6 40%,#ff1f4b 64%,#6b0020 100%);
-  box-shadow:0 0 0 1px #ffb3c2,0 0 26px rgba(255,47,85,.75),inset 0 0 6px rgba(255,255,255,.45)}
+/* ---- XR 图标：商店详情 / 抽卡揭晓 用同一枚红宝石手机展示（替换原来的「?」占位） ---- */
+.pm-ico.xr-phone{width:36px;height:36px;border-radius:8px;position:relative;display:block;
+  background:linear-gradient(150deg,#ff7a95 0%,#e01040 16%,#7a0028 42%,#3f0013 62%,#a3002a 84%,#ff5f7a 100%);
+  box-shadow:0 0 0 1px #ffb3c2,0 0 16px rgba(255,47,85,.7),inset 0 0 5px rgba(255,255,255,.3)}
+.pm-ico.xr-phone::before{content:'';position:absolute;left:5px;top:5px;right:5px;bottom:5px;border-radius:4px;
+  background:radial-gradient(120% 90% at 50% 0%,#2a000c 0%,#140006 50%,#060002 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,107,138,.5)}
+.pm-ico.xr-phone::after{content:'';position:absolute;left:50%;top:7px;transform:translateX(-50%);width:9px;height:3px;border-radius:2px;
+  background:rgba(255,255,255,.9);box-shadow:0 0 4px rgba(255,47,85,.8)}
+.dr-ico.xr-phone{width:44px;height:44px;border-radius:10px;position:relative;display:block;
+  background:linear-gradient(150deg,#ff7a95 0%,#e01040 16%,#7a0028 42%,#3f0013 62%,#a3002a 84%,#ff5f7a 100%);
+  box-shadow:0 0 0 1px #ffb3c2,0 0 26px rgba(255,47,85,.75),inset 0 0 6px rgba(255,255,255,.35)}
+.dr-ico.xr-phone::before{content:'';position:absolute;left:6px;top:6px;right:6px;bottom:6px;border-radius:5px;
+  background:radial-gradient(120% 90% at 50% 0%,#2a000c 0%,#140006 50%,#060002 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,107,138,.5)}
+.dr-ico.xr-phone::after{content:'';position:absolute;left:50%;top:8px;transform:translateX(-50%);width:11px;height:4px;border-radius:2px;
+  background:rgba(255,255,255,.9);box-shadow:0 0 5px rgba(255,47,85,.8)}
 /* 隐藏款详情卡：神秘虚线 + 微微的血钻脉动 */
 .pm-item.pm-hidden{border:1px dashed rgba(255,95,122,.5);background:linear-gradient(160deg,rgba(46,4,14,.55),rgba(12,3,5,.7))}
-.pm-item.pm-hidden .pm-ico.xr{animation:pmHiddenPulse 2.4s ease-in-out infinite}
+.pm-item.pm-hidden .pm-ico.xr-phone{animation:pmHiddenPulse 2.4s ease-in-out infinite}
 .pm-item.pm-hidden .pm-name{color:#ff8fa6;letter-spacing:.14em}
 .pm-item.pm-hidden .pm-desc{color:#8f4a5e;letter-spacing:.2em}
 @keyframes pmHiddenPulse{0%,100%{box-shadow:0 0 10px rgba(255,47,85,.45),inset 0 0 4px rgba(255,255,255,.5)}50%{box-shadow:0 0 22px rgba(255,47,85,.85),inset 0 0 6px rgba(255,255,255,.75)}}
@@ -3205,7 +3219,7 @@ body.sss-phoneui .phone-boot-line{background:linear-gradient(90deg,transparent,#
 /* ============================================================
    XR 红宝石手机外框（body.xr）——棱角分明的红宝石切割 + 动态光泽
    ============================================================ */
-body.xr .phone{background:linear-gradient(150deg,#ff7a95 0%,#e01040 16%,#7a0028 40%,#3f0013 60%,#a3002a 82%,#ff5f7a 100%);
+body.xr .phone-rig .phone{background:linear-gradient(150deg,#ff7a95 0%,#e01040 16%,#7a0028 40%,#3f0013 60%,#a3002a 82%,#ff5f7a 100%);
   box-shadow:0 50px 110px rgba(0,0,0,.72),0 0 74px rgba(255,47,85,.42),inset 0 0 0 1px rgba(255,173,190,.7),inset 0 0 34px rgba(0,0,0,.78)}
 body.xr .phone-frame{position:relative;background:#150007;padding:calc(var(--pw)*.028);
   box-shadow:inset 0 0 0 2px rgba(255,107,138,.5),inset 0 0 0 3px rgba(60,0,16,.85),inset 0 0 22px rgba(0,0,0,.8)}
@@ -3267,7 +3281,7 @@ body.xr .phone-gild .gem::after{content:'';position:absolute;left:50%;top:50%;wi
   animation:xrGemSpark 2.9s ease-in-out infinite}
 @keyframes xrGemSpark{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(0deg)}12%{opacity:.95;transform:translate(-50%,-50%) scale(1) rotate(0deg)}28%{opacity:.12;transform:translate(-50%,-50%) scale(1.1) rotate(45deg)}44%{opacity:0}58%{opacity:.7;transform:translate(-50%,-50%) scale(.75) rotate(90deg)}72%{opacity:.12}100%{opacity:0}}
 /* 动态光泽：外壳上一道缓缓扫过的红宝石高光（低透明，不盖住天气屏内容） */
-body.xr .phone::before{content:'';position:absolute;inset:calc(var(--pw)*.004);z-index:23;pointer-events:none;border-radius:inherit;
+body.xr .phone-rig .phone::before{content:'';position:absolute;inset:calc(var(--pw)*.004);z-index:23;pointer-events:none;border-radius:inherit;
   background:linear-gradient(115deg,transparent 34%,rgba(255,214,226,.22) 46%,rgba(255,255,255,.42) 50%,rgba(255,214,226,.22) 54%,transparent 66%);
   background-size:230% 100%;background-position:125% 0;
   animation:xrGloss 3.4s cubic-bezier(.4,0,.2,1) infinite;

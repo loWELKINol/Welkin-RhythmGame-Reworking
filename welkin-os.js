@@ -323,7 +323,7 @@ let best=emptyBest();
 const ACCT_KEY='welkin_os_account_v1';
 const STORE_FLAG_KEY='welkin_os_store_v1_init';
 const CURR_GRANT_KEY='welkin_os_store_v2_currency';
-const STAR_COST_ONE=67, STAR_COST_TEN=666;
+const STAR_COST_ONE=67, STAR_COST_TEN=666, STAR_COST_HUNDRED=66666;
 function genId(){return 'WK-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,8).toUpperCase();}
 function freshAccount(){return {id:'',currency:666,draws:0,unlockedNote:[0],unlockedTrack:[0],phone:false,lobby:false,scenery:false,phoneui:false,phoneOn:false,lobbyOn:false,sceneryOn:false,phoneuiOn:false,lobbyMusic:false,lobbyMusicOn:false,xr:false,xrOn:false,giftLaoda:false};}
 let account=freshAccount();
@@ -515,8 +515,22 @@ function rollTen(){
   }
   return res;
 }
-/* 重复转化：A/S/SSS 抽中已拥有的道具时，当场按品质转化为苍穹星。
-   A → 67，S → 267，SSS → 670（B 类为星屑，无重复概念，不在此列）。 */
+function rollHundred(){
+  const res=[];
+  let hasA=false;
+  for(let i=0;i<100;i++){
+    const p=rollOnce();
+    if(p.tier==='A'||p.tier==='S'||p.tier==='SSS'||p.tier==='XR')hasA=true;
+    res.push(p);
+  }
+  if(!hasA){
+    const aList=buildPrizePool().filter(x=>x.tier==='A');
+    res[99]=aList[Math.floor(Math.random()*aList.length)];
+  }
+  return res;
+}
+/* 重复转化：A/S/SSS/XR 抽中已拥有的道具时，当场按品质转化为苍穹星。
+   A → 67，S → 267，SSS → 670，XR → 6700（B 类为星屑，无重复概念，不在此列）。 */
 function dupRefund(tier){return tier==='XR'?6700:(tier==='SSS'?670:(tier==='S'?267:(tier==='A'?67:0)));}
 function grantPrize(p){
   if(p.kind==='currency'){account.currency+=p.amount;return {dup:false,amount:p.amount};}
@@ -621,7 +635,7 @@ function renderStoreLanding(){
         <span class="sbg-shine" aria-hidden="true"></span>
         <span class="sbg-core"><b>STORE</b><em>ENTER THE VAULT</em></span>
       </button>
-      <div class="store-hint">点击进入宝库 · 单抽 ${STAR_COST_ONE} / 十连 ${STAR_COST_TEN} 苍穹星</div>
+      <div class="store-hint">点击进入宝库 · 单抽 ${STAR_COST_ONE} / 十连 ${STAR_COST_TEN} / 百连 ${STAR_COST_HUNDRED} 苍穹星</div>
     </div>`;
   const b=$('#btnOpenStore');if(b)b.addEventListener('click',openStore);
 }
@@ -823,6 +837,7 @@ function renderStore(){
   const oRTrack=$('#storeOwnRoyalTrack');if(oRTrack)oRTrack.textContent=isTrackUnlocked(20)?'OWNED':'—';
   const bOne=$('#btnDrawOne');if(bOne)bOne.innerHTML='单抽 <span>'+STAR_COST_ONE+'</span>'+starSVG(14);
   const bTen=$('#btnDrawTen');if(bTen)bTen.innerHTML='十连抽 <span>'+STAR_COST_TEN+'</span>'+starSVG(14);
+  const bHun=$('#btnDrawHundred');if(bHun)bHun.innerHTML='100抽 <span>'+STAR_COST_HUNDRED+'</span>'+starSVG(14);
   renderPrizeDetail();
 }
 function prizeTierName(t){return {XR:'XR 级',SSS:'SSS 级',S:'S 级',A:'A 级',B:'B 级'}[t]||t;}
@@ -841,7 +856,7 @@ function renderPrizeDetail(){
       /* 隐藏款：详情页只给一个「隐藏款」占位，不露名字、不露图、不露描述 */
       if(p.hidden){
         html+=`<div class="pm-item pm-hidden ${owned?'owned':''}">
-          <div class="pm-ico-wrap"><span class="pm-ico xr">?</span></div>
+          <div class="pm-ico-wrap"><span class="pm-ico xr-phone"></span></div>
           <div class="pm-name">隐藏款</div>
           <div class="pm-desc">？？？</div>
           <div class="pm-own">${owned?'已拥有':'未拥有'}</div>
@@ -870,28 +885,28 @@ function renderPrizeDetail(){
 }
 
 /* ---- 抽奖 ------------------------------------------------------------------ */
-function doDraw(ten){
-  const cost=ten?STAR_COST_TEN:STAR_COST_ONE;
+function doDraw(n){
+  const cost=n>=100?STAR_COST_HUNDRED:(n>=10?STAR_COST_TEN:STAR_COST_ONE);
   if(account.currency<cost){
     flashStoreInsufficient();
     return;
   }
   account.currency-=cost;
-  /* 累计抽取次数：单抽 +1、十连 +10，永久累计，任何情况都不回退 */
-  account.draws=Math.max(0,Math.floor(Number(account.draws)||0))+(ten?10:1);
+  /* 累计抽取次数：单抽 +1、十连 +10、百连 +100，永久累计，任何情况都不回退 */
+  account.draws=Math.max(0,Math.floor(Number(account.draws)||0))+(n>=100?100:(n>=10?10:1));
   royalSfx('tap');
-  const raw=ten?rollTen():[rollOnce()];
+  const raw=n>=100?rollHundred():(n>=10?rollTen():[rollOnce()]);
   const items=raw.map(p=>{const g=grantPrize(p);return {prize:p,dup:g.dup,amount:g.amount};});
   saveAccount();
   renderStore();
-  playDrawAnimation(items,ten);
+  playDrawAnimation(items,n);
 }
 function flashStoreInsufficient(){
   const rb=$('#storeBalanceRed');if(rb){rb.classList.remove('shake');void rb.offsetWidth;rb.classList.add('shake');}
   uiSound(.6);
 }
 let drawRaf=0;
-function playDrawAnimation(items,ten){
+function playDrawAnimation(items,n){
   const overlay=$('#drawOverlay');if(!overlay)return;
   const reveal=$('#drawReveal');
   overlay.classList.add('active');overlay.classList.remove('flash');
@@ -917,7 +932,7 @@ function playDrawAnimation(items,ten){
          所以先亮 430ms 再让结果淡进来，600ms 后把遮罩层撤掉。 */
       overlay.classList.add('flash');
       royalSfx(top==='XR'?'xr':(top==='SSS'?'sss':'reveal'));
-      setTimeout(()=>showDrawReveal(items,ten),430);
+      setTimeout(()=>showDrawReveal(items,n),430);
       setTimeout(()=>overlay.classList.remove('flash'),700);
     }
   };
@@ -1342,9 +1357,11 @@ function drawXRLight(cv,k){
 
   c.globalCompositeOperation='source-over';
 }
-function showDrawReveal(items,ten){
+function showDrawReveal(items,n){
   const reveal=$('#drawReveal');if(!reveal)return;
-  let html='<div class="dr-title"><i class="dr-crown"></i><span>'+(ten?'TEN DRAWS · 十连':'DRAW · 单抽')+'</span><i class="dr-crown"></i></div><div class="dr-grid'+(ten?' ten':'')+'">';
+  const label=n>=100?'100 DRAWS · 百连':(n>=10?'TEN DRAWS · 十连':'DRAW · 单抽');
+  const gridCls=n>=100?' hundred':(n>=10?' ten':'');
+  let html='<div class="dr-title"><i class="dr-crown"></i><span>'+label+'</span><i class="dr-crown"></i></div><div class="dr-grid'+gridCls+'">';
   for(const it of items){
     const p=it.prize,T=TIER_LIGHT[p.tier];
     let ico='',sub=p.desc||'';
@@ -1356,7 +1373,7 @@ function showDrawReveal(items,ten){
     else if(p.kind==='scenery')ico='<span class="dr-ico scenery"></span>';
     else if(p.kind==='phoneui')ico='<span class="dr-ico phoneui"></span>';
     else if(p.kind==='lobbymusic')ico=pianoBGMThumb(48);
-    else if(p.kind==='xr')ico='<span class="dr-ico xr"></span>';
+    else if(p.kind==='xr')ico='<span class="dr-ico xr-phone"></span>';
     html+=`<div class="dr-card tier-${p.tier.toLowerCase()}">
       <i class="dr-corner tl"></i><i class="dr-corner tr"></i><i class="dr-corner bl"></i><i class="dr-corner br"></i>
       <i class="dr-gem"></i>
@@ -2648,7 +2665,7 @@ const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',art
    曲师照旧不写，铺师 ？？？，多指。 */
 const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',artist:'—',charter:'？？？',bpm:'175',length:'01:45',notes:770,level:13,boss:false,chart:'arrogation',audio:'arrogation.mp3?v=192k',cover:'arrogation.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
 const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 03',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:16,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
-const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 04',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:18,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
+const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 04',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
 const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 05',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
    进来默认选中哪一首见 EX_DEFAULT_INDEX。 */
@@ -9802,8 +9819,9 @@ function wireUI(){
   bind('#btnPauseSet','click',()=>openSettings('PAUSE'));
   /* ---- Store + 存档码 + 皮肤收藏开关 ---- */
   bind('#storeBack','click',closeStore);
-  bind('#btnDrawOne','click',()=>doDraw(false));
-  bind('#btnDrawTen','click',()=>doDraw(true));
+  bind('#btnDrawOne','click',()=>doDraw(1));
+  bind('#btnDrawTen','click',()=>doDraw(10));
+  bind('#btnDrawHundred','click',()=>doDraw(100));
   bind('#btnPrizeDetail','click',()=>{const m=$('#prizeModal');if(m){renderPrizeDetail();m.classList.add('active');}uiSound(1.1);});
   bind('#prizeModalClose','click',()=>$('#prizeModal').classList.remove('active'));
   bind('#prizeModal','click',e=>{if(e.target===e.currentTarget)$('#prizeModal').classList.remove('active');});
