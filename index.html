@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#04070d">
 <title>WELKIN // ORBITAL TERMINAL</title>
-<link rel="stylesheet" href="welkin-os.css?v=20261129q">
+<link rel="stylesheet" href="welkin-os.css?v=20261129s">
 </head>
 <body>
 
@@ -161,10 +161,75 @@
 
 <!-- ================= LOADING ================= -->
 <div id="loading" class="layer boot active">
+  <!-- XR 血钻特效层：只有 body.xr 且 loading 开着时才渲染（样式在 welkin-os.css 末尾）。
+       纯 CSS 渐变 + transform/opacity 动画，没有 canvas，也不逐帧改滤镜，掉帧风险压到最低。
+       层次：星云雾 → 核心辉光 → 体积光柱/顶部天光 → 巨大棱面 → 核心光台
+             → 底部光池 → 悬浮血钻 → 钻石尘/金流萤 → 气流光丝 → 斜向扫光
+             → 胶片颗粒 → 开场闪光/冲击环 → 暗角 -->
+  <div class="boot-xr-fx" aria-hidden="true">
+    <i class="xr-nebula"></i>
+    <i class="xr-bloom"></i>
+    <i class="xr-rays"></i>
+    <i class="xr-shafts">
+      <b style="--a:-19deg;--w:8vmax;--o:.42;--dl:-3s"></b>
+      <b style="--a:-9deg;--w:11vmax;--o:.66;--dl:-7s"></b>
+      <b style="--a:2deg;--w:13vmax;--o:.8;--dl:-1s"></b>
+      <b style="--a:11deg;--w:10vmax;--o:.58;--dl:-9s"></b>
+      <b style="--a:20deg;--w:7vmax;--o:.4;--dl:-5s"></b>
+    </i>
+    <i class="xr-facets"></i>
+    <i class="xr-table"></i>
+    <i class="xr-caustic"></i>
+    <i class="xr-shards">
+      <b style="--x:7%;--y:15%;--s:26px;--r:-24deg;--d:19s;--dx:18px;--dy:-30px;--dl:-4s"></b>
+      <b style="--x:17%;--y:63%;--s:14px;--r:32deg;--d:23s;--dx:-12px;--dy:-22px;--dl:-11s"></b>
+      <b style="--x:27%;--y:25%;--s:10px;--r:8deg;--d:15s;--dx:10px;--dy:24px;--dl:-7s"></b>
+      <b style="--x:84%;--y:21%;--s:30px;--r:18deg;--d:21s;--dx:-22px;--dy:26px;--dl:-2s"></b>
+      <b style="--x:92%;--y:56%;--s:16px;--r:-40deg;--d:17s;--dx:-16px;--dy:-20px;--dl:-9s"></b>
+      <b style="--x:74%;--y:73%;--s:22px;--r:26deg;--d:25s;--dx:14px;--dy:-26px;--dl:-14s"></b>
+      <b style="--x:38%;--y:85%;--s:12px;--r:-12deg;--d:18s;--dx:12px;--dy:-18px;--dl:-6s"></b>
+      <b style="--x:60%;--y:9%;--s:12px;--r:44deg;--d:20s;--dx:-10px;--dy:18px;--dl:-16s"></b>
+      <b style="--x:4%;--y:43%;--s:9px;--r:62deg;--d:16s;--dx:14px;--dy:12px;--dl:-12s"></b>
+      <b style="--x:95%;--y:34%;--s:11px;--r:-56deg;--d:22s;--dx:-12px;--dy:16px;--dl:-1s"></b>
+    </i>
+    <i class="xr-dust">
+      <b style="--x:13%;--y:29%;--s:30px;--d:6.4s;--dl:-1.2s"></b>
+      <b style="--x:23%;--y:71%;--s:22px;--d:7.8s;--dl:-4.4s"></b>
+      <b style="--x:31%;--y:44%;--s:16px;--d:5.6s;--dl:-2.7s"></b>
+      <b style="--x:44%;--y:18%;--s:24px;--d:8.2s;--dl:-6.1s"></b>
+      <b style="--x:56%;--y:82%;--s:20px;--d:6.9s;--dl:-3.3s"></b>
+      <b style="--x:67%;--y:31%;--s:34px;--d:9.1s;--dl:-7.4s"></b>
+      <b style="--x:78%;--y:63%;--s:18px;--d:5.9s;--dl:-.8s"></b>
+      <b style="--x:88%;--y:27%;--s:26px;--d:7.2s;--dl:-5.2s"></b>
+      <b style="--x:93%;--y:76%;--s:14px;--d:6.6s;--dl:-2.1s"></b>
+      <b style="--x:8%;--y:57%;--s:18px;--d:8.7s;--dl:-6.8s"></b>
+      <b style="--x:49%;--y:9%;--s:14px;--d:7.5s;--dl:-3.9s"></b>
+      <b style="--x:71%;--y:91%;--s:16px;--d:6.1s;--dl:-4.9s"></b>
+    </i>
+    <i class="xr-embers"></i>
+    <i class="xr-filaments">
+      <b style="--y:23%;--w:210px;--d:12s;--dl:-7s"></b>
+      <b style="--y:38%;--w:150px;--d:9.5s;--dl:-2s"></b>
+      <b style="--y:62%;--w:240px;--d:14s;--dl:-10s"></b>
+      <b style="--y:79%;--w:170px;--d:10.5s;--dl:-5s"></b>
+    </i>
+    <i class="xr-sweep"></i>
+    <i class="xr-grain"></i>
+    <i class="xr-burst"></i>
+    <i class="xr-flash"></i>
+    <i class="xr-vignette"></i>
+  </div>
   <div class="boot-grid"></div>
   <div class="boot-scan"></div>
   <div class="boot-center">
-    <div class="boot-mark"><span>W</span><i></i></div>
+    <div class="boot-mark"><span>W</span><b class="xr-flare"></b><i></i><b class="xr-halo"></b><b class="xr-halo out"></b><b class="xr-aura"></b><b class="xr-glints">
+      <b style="--a:18deg;--d:6.4s;--dl:-1.1s"></b>
+      <b style="--a:82deg;--d:7.8s;--dl:-4.6s"></b>
+      <b style="--a:146deg;--d:5.9s;--dl:-2.4s"></b>
+      <b style="--a:212deg;--d:8.4s;--dl:-6.2s"></b>
+      <b style="--a:268deg;--d:6.9s;--dl:-3.5s"></b>
+      <b style="--a:330deg;--d:7.4s;--dl:-5.4s"></b>
+    </b></div>
     <div class="boot-title">WELKIN <em>//</em> OS</div>
     <div class="boot-sub">ORBITAL TERMINAL · BUILD 2.0</div>
     <div class="boot-meter">
@@ -1024,6 +1089,6 @@
 <script src="xbg_chart.js?v=20261128c"></script>
 <script src="arrogation_chart.js?v=20261129c"></script>
 <script src="welkin-save.js?v=20261126a"></script>
-<script src="welkin-os.js?v=20261129q"></script>
+<script src="welkin-os.js?v=20261129s"></script>
 </body>
 </html>

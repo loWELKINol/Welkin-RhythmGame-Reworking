@@ -3471,3 +3471,345 @@ body.xr .boot::after{content:'';position:absolute;inset:-8%;z-index:1;pointer-ev
   66%{transform:translate3d(-2%,1.5%,0) scale(.96);opacity:.62}
 }
 body.perf-eco .boot::after{animation:none!important}
+
+/* ============================================================
+   XR 血钻加载界面 · 特效层（有 body.xr 才挂上；loading 淡出时冻结动画一起淡出）
+   ——血钻水晶 + 体积光 + 黄金流萤，纯 CSS 渐变/位移/透明度动画
+   层次：星云雾 → 核心辉光 → 体积光柱、顶部天光 → 巨大棱面 →
+        核心光台 → 底部光池 → 悬浮血钻 → 钻石尘、金流萤 →
+        气流光丝 → 斜向扫光 → 胶片颗粒 → 开场闪光/冲击环 → 暗角
+        （再上层是网格/扫描线/中央文字，特效层 z-index:0 永远在字下面）
+   性能：大糊层只做 opacity/transform（位图浏览器会缓存），没有 canvas、
+        没有逐帧改滤镜；perf-eco 全关动画，perf-lite 只留大件。
+   ============================================================ */
+.boot-xr-fx{display:none}
+/* 只在 loading 处于 active 时挂特效层：开机一结束 display:none，
+   所有大糊层的纹理立即释放，后面打歌/逛大厅不会有任何残留开销 */
+body.xr .boot.active .boot-xr-fx{display:block;position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:radial-gradient(ellipse 74% 64% at 50% 44%,rgba(82,2,20,.42),rgba(30,0,8,.18) 58%,transparent 78%)}
+/* 收尾比默认的 0.5s 再快一点，特效层一撤就是下一屏，别留一段空档 */
+body.xr .boot{transition:opacity .32s var(--ease),visibility .32s}
+.boot-xr-fx>i{position:absolute;display:block;font-style:normal}
+
+/* 1) 星云雾：三团血钻色极光，铺在最底下 */
+.xr-nebula{inset:-24%;
+  background:
+    radial-gradient(36% 30% at 26% 20%,rgba(255,47,85,.17),transparent 64%),
+    radial-gradient(34% 26% at 78% 62%,rgba(196,58,158,.18),transparent 66%),
+    radial-gradient(44% 26% at 52% 98%,rgba(255,215,106,.075),transparent 68%);
+  filter:blur(26px);opacity:.82}
+
+/* 1.5) 大团核心辉光：把 W 和标题从背景里托出来（很宽、很淡、呼吸） */
+.xr-bloom{left:50%;top:44%;width:76vmin;height:52vmin;margin:-26vmin 0 0 -38vmin;
+  background:radial-gradient(ellipse at 50% 50%,rgba(255,214,226,.13),rgba(255,47,85,.17) 36%,rgba(255,47,85,.05) 62%,transparent 78%);
+  filter:blur(34px);opacity:.75;animation:xrBloomBreath 9.5s ease-in-out infinite}
+@keyframes xrBloomBreath{0%,100%{opacity:.55}50%{opacity:.95}}
+
+/* 2) 体积光柱：以画面中心为轴缓慢转动的光束群。只在中段半径亮，
+      靠近屏幕四角已经淡掉，不会出现硬边光斑。 */
+.xr-rays{left:50%;top:50%;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;
+  background:repeating-conic-gradient(from 0deg at 50% 50%,
+    transparent 0deg 3.4deg,
+    rgba(255,120,150,.06) 4.1deg,
+    rgba(255,225,235,.10) 4.5deg,
+    rgba(255,120,150,.06) 4.9deg,
+    transparent 5.6deg 8.8deg,
+    rgba(255,215,106,.045) 9.4deg,
+    transparent 10.1deg 13.2deg);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 0 11%,rgba(0,0,0,.35) 22%,#000 30%,rgba(0,0,0,.45) 40%,transparent 50%);
+  mask-image:radial-gradient(circle at 50% 50%,transparent 0 11%,rgba(0,0,0,.35) 22%,#000 30%,rgba(0,0,0,.45) 40%,transparent 50%);
+  filter:blur(6px);mix-blend-mode:screen;opacity:.7;
+  animation:xrRaySpin 92s linear infinite}
+@keyframes xrRaySpin{to{transform:rotate(360deg)}}
+
+/* 3) 顶部天光：几道从画面上方斜下来的柔光柱（宽、糊、低透明，柔边）
+      —— 真正的体积光，不是硬边光条 */
+.xr-shafts{inset:0;overflow:hidden}
+.xr-shafts::before{content:'';position:absolute;left:50%;top:-10%;width:112vmax;height:62vmax;transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,rgba(255,120,150,.20),rgba(255,47,85,.06) 46%,transparent 72%);
+  filter:blur(24px)}
+.xr-shafts b{position:absolute;left:50%;top:-16%;width:var(--w,12vmax);height:150vh;margin-left:calc(var(--w,12vmax) * -.5);
+  transform-origin:50% 0;transform:rotate(var(--a,0deg));
+  background:linear-gradient(180deg,rgba(255,235,242,.26),rgba(255,143,166,.12) 20%,rgba(255,47,85,.055) 42%,transparent 62%);
+  filter:blur(32px);mix-blend-mode:screen;opacity:var(--o,.7);
+  animation:xrShaftBreath 13s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes xrShaftBreath{0%,100%{opacity:calc(var(--o,.7) * .55)}50%{opacity:var(--o,.7)}}
+
+/* 4) 巨大棱面：像站在一颗巨钻内部，切面线只出现在四周 */
+.xr-facets{inset:-14%;
+  background:
+    linear-gradient(34deg,transparent calc(50% - .6px),rgba(255,200,215,.10) 50%,transparent calc(50% + .6px)),
+    linear-gradient(-26deg,transparent calc(50% - .5px),rgba(255,140,166,.09) 50%,transparent calc(50% + .5px)),
+    linear-gradient(76deg,transparent calc(50% - .5px),rgba(255,225,235,.07) 50%,transparent calc(50% + .5px)),
+    linear-gradient(112deg,transparent calc(50% - .6px),rgba(255,120,150,.08) 50%,transparent calc(50% + .6px)),
+    linear-gradient(-62deg,transparent calc(50% - .5px),rgba(255,215,106,.05) 50%,transparent calc(50% + .5px));
+  -webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 46%,transparent 20%,rgba(0,0,0,.35) 48%,#000 72%,rgba(0,0,0,.75) 88%,transparent 100%);
+  mask-image:radial-gradient(ellipse 62% 58% at 50% 46%,transparent 20%,rgba(0,0,0,.35) 48%,#000 72%,rgba(0,0,0,.75) 88%,transparent 100%);
+  opacity:.55;animation:xrFacetBreathe 13s ease-in-out infinite}
+@keyframes xrFacetBreathe{0%,100%{opacity:.35}50%{opacity:.65}}
+
+/* 5) 核心光台：斜放的一片柔光，把中央文字托起来 */
+.xr-table{left:50%;top:50%;width:98vmax;height:36vmax;transform:translate(-50%,-50%) rotate(-6deg);
+  background:radial-gradient(ellipse at 50% 50%,rgba(255,214,226,.09),rgba(255,47,85,.11) 34%,rgba(255,47,85,.04) 58%,transparent 74%);
+  filter:blur(26px);opacity:.7;animation:xrTableBreath 9s ease-in-out infinite}
+@keyframes xrTableBreath{0%,100%{opacity:.45}50%{opacity:.8}}
+
+/* 6) 底部光池：宝石压在台面上的反光 */
+.xr-caustic{left:-8%;right:-8%;bottom:-16%;height:56%;
+  background:
+    radial-gradient(46% 62% at 50% 100%,rgba(255,47,85,.30),transparent 72%),
+    radial-gradient(26% 44% at 24% 102%,rgba(255,215,106,.16),transparent 74%),
+    radial-gradient(26% 44% at 76% 102%,rgba(255,143,166,.18),transparent 74%);
+  filter:blur(20px);opacity:.85;animation:xrCausticBreath 10s ease-in-out infinite}
+@keyframes xrCausticBreath{0%,100%{opacity:.62}50%{opacity:.92}}
+
+/* 7) 悬浮血钻：每一颗都是五边切工（clip-path 多边形），带一条白色切面高光 */
+.xr-shards{inset:0}
+.xr-shards b{position:absolute;left:var(--x);top:var(--y);width:var(--s,18px);height:calc(var(--s,18px) * 1.5);display:block;
+  clip-path:polygon(50% 0%,100% 34%,80% 100%,20% 100%,0% 34%);
+  background:
+    linear-gradient(104deg,transparent 46.4%,rgba(255,240,246,.62) 48.2%,rgba(255,255,255,.12) 50%,transparent 53.6%),
+    linear-gradient(158deg,rgba(255,255,255,.34) 0%,rgba(255,154,176,.82) 16%,rgba(255,47,85,.6) 42%,rgba(74,0,22,.96) 68%,rgba(255,107,138,.72) 100%);
+  filter:drop-shadow(0 0 6px rgba(255,47,85,.45));
+  opacity:.62;transform:rotate(var(--r,0deg));
+  animation:xrShardDrift var(--d,18s) ease-in-out infinite alternate;animation-delay:var(--dl,0s)}
+@keyframes xrShardDrift{
+  0%{transform:translate3d(0,0,0) rotate(var(--r,0deg)) scale(.92);opacity:.36}
+  50%{opacity:.78}
+  100%{transform:translate3d(var(--dx,10px),var(--dy,-20px),0) rotate(calc(var(--r,0deg) + 22deg)) scale(1.06);opacity:.58}
+}
+
+/* 8) 钻石尘：四芒星闪点，各自错开时间闪一下 */
+.xr-dust{inset:0}
+.xr-dust b{position:absolute;left:var(--x);top:var(--y);width:var(--s,20px);height:var(--s,20px);display:block;
+  background:
+    radial-gradient(circle at 50% 50%,#fff 0 12%,rgba(255,235,242,.6) 22%,transparent 60%),
+    linear-gradient(0deg,transparent 47.5%,rgba(255,255,255,.9) 50%,transparent 52.5%),
+    linear-gradient(90deg,transparent 47.5%,rgba(255,255,255,.9) 50%,transparent 52.5%),
+    linear-gradient(45deg,transparent 49%,rgba(255,214,226,.5) 50%,transparent 51%);
+  filter:blur(.3px);mix-blend-mode:screen;opacity:0;
+  animation:xrTwinkle var(--d,7s) ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes xrTwinkle{
+  0%,64%,100%{opacity:0;transform:translate(-50%,-50%) scale(.25)}
+  70%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  76%{opacity:.5;transform:translate(-50%,-50%) scale(.74)}
+  84%{opacity:0;transform:translate(-50%,-50%) scale(1.35)}
+}
+
+/* 9) 黄金流萤：细碎金点缓缓上浮（比 ::after 那层更密、更慢） */
+.xr-embers{inset:-8%;filter:blur(.35px);opacity:.55;
+  background-image:
+    radial-gradient(1.6px 1.6px at 16% 82%,rgba(255,215,106,.9),transparent 60%),
+    radial-gradient(1.2px 1.2px at 27% 66%,rgba(255,231,150,.8),transparent 60%),
+    radial-gradient(1.8px 1.8px at 38% 92%,rgba(255,215,106,.75),transparent 60%),
+    radial-gradient(1.2px 1.2px at 49% 72%,rgba(255,240,180,.85),transparent 60%),
+    radial-gradient(1.5px 1.5px at 58% 88%,rgba(255,215,106,.8),transparent 60%),
+    radial-gradient(1.2px 1.2px at 69% 64%,rgba(255,231,150,.7),transparent 60%),
+    radial-gradient(1.7px 1.7px at 78% 86%,rgba(255,215,106,.85),transparent 60%),
+    radial-gradient(1.2px 1.2px at 88% 70%,rgba(255,240,180,.75),transparent 60%),
+    radial-gradient(1.4px 1.4px at 8% 58%,rgba(255,215,106,.7),transparent 60%),
+    radial-gradient(1.2px 1.2px at 34% 48%,rgba(255,231,150,.6),transparent 60%),
+    radial-gradient(1.5px 1.5px at 64% 42%,rgba(255,215,106,.6),transparent 60%),
+    radial-gradient(1.2px 1.2px at 92% 46%,rgba(255,231,150,.55),transparent 60%);
+  animation:xrEmberRise 16s linear infinite}
+@keyframes xrEmberRise{
+  0%{transform:translate3d(0,3%,0);opacity:.3}
+  45%{opacity:.7}
+  100%{transform:translate3d(-1.6%,-4%,0);opacity:.3}
+}
+
+/* 10) 气流光丝：几道很细的柔光从画面斜穿过去，像有风（头部亮、尾巴淡） */
+.xr-filaments{inset:0}
+.xr-filaments b{position:absolute;left:-30%;top:var(--y,50%);width:var(--w,180px);height:2px;display:block;
+  background:linear-gradient(90deg,transparent 0%,rgba(255,214,226,0) 18%,rgba(255,214,226,.3) 52%,rgba(255,255,255,.72) 84%,rgba(255,214,226,.3) 94%,transparent 100%);
+  filter:blur(1.4px);mix-blend-mode:screen;opacity:0;
+  animation:xrFilament var(--d,11s) linear infinite;animation-delay:var(--dl,0s)}
+@keyframes xrFilament{
+  0%{transform:translate3d(0,0,0) rotate(-3deg);opacity:0}
+  12%{opacity:.8}
+  78%{opacity:.5}
+  100%{transform:translate3d(140vw,0,0) rotate(-3deg);opacity:0}
+}
+
+/* 11) 斜向扫光：一道窄而软的镜面高光扫过整块屏幕，扫完留一段黑场 */
+.xr-sweep{top:-22%;bottom:-22%;left:-40%;width:24%;transform:skewX(-22deg);
+  background:linear-gradient(100deg,transparent 0%,rgba(255,214,226,.10) 28%,rgba(255,255,255,.26) 48%,rgba(255,47,85,.14) 66%,rgba(255,215,106,.09) 80%,transparent 100%);
+  filter:blur(10px);mix-blend-mode:screen;opacity:0;
+  animation:xrSweep 10.5s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes xrSweep{
+  0%{transform:translateX(0) skewX(-22deg);opacity:0}
+  10%{opacity:.5}
+  34%{opacity:.38}
+  52%{opacity:0}
+  100%{transform:translateX(600%) skewX(-22deg);opacity:0}
+}
+
+/* 11.5) 胶片颗粒：把大面积渐变压平，顺带一点奢华画质（静态，normal 混合，几乎不耗帧） */
+.xr-grain{inset:0;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.75'/></svg>")}
+
+/* 11.7) 开场：白钻闪光 + 一圈冲击环，只在刚进 loading 的那一下放一次
+   （短一点，别把后面那些水晶/光效全给闪没了） */
+.xr-flash{inset:0;opacity:0;
+  background:radial-gradient(circle at 50% 41%,rgba(255,246,250,.9),rgba(255,120,150,.4) 32%,rgba(255,47,85,.12) 56%,transparent 78%);
+  animation:xrFlash .95s cubic-bezier(.2,.7,.2,1) both}
+@keyframes xrFlash{
+  0%{opacity:.85;transform:scale(1.12)}
+  22%{opacity:.38}
+  52%{opacity:.1}
+  100%{opacity:0;transform:scale(1)}
+}
+.xr-burst{left:50%;top:41%;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;opacity:0;
+  border:1px solid rgba(255,224,234,.85);
+  box-shadow:0 0 44px rgba(255,47,85,.55),inset 0 0 44px rgba(255,143,166,.42);
+  animation:xrBurst .95s cubic-bezier(.16,.84,.24,1) both}
+@keyframes xrBurst{
+  0%{opacity:0;transform:scale(.32)}
+  10%{opacity:.85}
+  48%{opacity:.28}
+  100%{opacity:0;transform:scale(2.1)}
+}
+
+/* 12) 暗角：四周压深，把光都收在中央 */
+.xr-vignette{inset:0;
+  background:radial-gradient(ellipse 72% 66% at 50% 46%,transparent 34%,rgba(10,0,4,.55) 70%,rgba(3,0,1,.92) 100%)}
+
+/* ---- 中央 W 主钻：星芒、双环、核心辉光 ---- */
+body.xr .boot-mark .xr-flare,
+body.xr .boot-mark .xr-halo,
+body.xr .boot-mark .xr-aura{display:none}
+/* 主钻星芒：一根很细的横向光丝 + 一根竖向光丝（两头自然消隐）+ 两颗斜向暗芒 + 核心白点，
+   不再是一整块白条 */
+body.xr .boot-mark .xr-flare{display:block;position:absolute;left:50%;top:50%;width:300px;height:300px;transform:translate(-50%,-50%);pointer-events:none;
+  background:
+    linear-gradient(90deg,transparent 3%,rgba(255,240,245,0) 17%,rgba(255,240,245,.5) 44%,#fff 50%,rgba(255,240,245,.5) 56%,rgba(255,240,245,0) 83%,transparent 97%) center/100% 2px no-repeat,
+    linear-gradient(0deg,transparent 3%,rgba(255,240,245,0) 17%,rgba(255,240,245,.42) 44%,#fff 50%,rgba(255,240,245,.42) 56%,rgba(255,240,245,0) 83%,transparent 97%) center/2px 100% no-repeat,
+    radial-gradient(circle,rgba(255,255,255,.55) 0 3%,rgba(255,143,166,.24) 11%,transparent 32%);
+  filter:blur(1.6px);mix-blend-mode:screen;opacity:.62;
+  animation:xrFlareBreath 7.6s ease-in-out infinite}
+body.xr .boot-mark .xr-flare::before,
+body.xr .boot-mark .xr-flare::after{content:'';position:absolute;left:50%;top:50%;width:260px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,214,226,0) 20%,rgba(255,214,226,.4) 45%,#fff 50%,rgba(255,214,226,.4) 55%,rgba(255,214,226,0) 80%,transparent);
+  filter:blur(1.1px);mix-blend-mode:screen}
+body.xr .boot-mark .xr-flare::before{transform:translate(-50%,-50%) rotate(45deg)}
+body.xr .boot-mark .xr-flare::after{transform:translate(-50%,-50%) rotate(-45deg);opacity:.55}
+@keyframes xrFlareBreath{
+  0%,100%{opacity:.38;transform:translate(-50%,-50%) scale(.94)}
+  45%{opacity:.72;transform:translate(-50%,-50%) scale(1.03)}
+  72%{opacity:.5;transform:translate(-50%,-50%) scale(.99)}
+}
+/* 主钻核心辉光 */
+body.xr .boot-mark .xr-aura{display:block;position:absolute;left:50%;top:50%;width:210px;height:210px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(255,240,245,.24),rgba(255,47,85,.20) 40%,transparent 68%);
+  filter:blur(14px);mix-blend-mode:screen;animation:xrAuraBreath 5.8s ease-in-out infinite}
+@keyframes xrAuraBreath{0%,100%{opacity:.6;transform:translate(-50%,-50%) scale(.94)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
+/* 切工环：一条细如发丝的多彩光环，缓慢自转 */
+body.xr .boot-mark .xr-halo{display:block;position:absolute;left:50%;top:50%;width:250px;height:250px;transform:translate(-50%,-50%);border-radius:50%;
+  background:conic-gradient(from 0deg,
+    transparent 0deg 12deg, rgba(255,255,255,.88) 24deg, rgba(255,143,166,.16) 40deg, transparent 52deg 96deg,
+    rgba(255,215,106,.72) 118deg, transparent 134deg 178deg, rgba(255,214,226,.9) 196deg, rgba(255,47,85,.16) 214deg, transparent 228deg 296deg,
+    rgba(255,143,166,.78) 314deg, transparent 330deg 360deg);
+  -webkit-mask:radial-gradient(circle,transparent calc(50% - 1.2px),#000 calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1.4px));
+  mask:radial-gradient(circle,transparent calc(50% - 1.2px),#000 calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1.4px));
+  mix-blend-mode:screen;opacity:1;filter:blur(.3px);
+  animation:xrHaloSpin 11s linear infinite}
+/* 外环：一圈细密刻度（像宝石切割图），反向慢转 */
+body.xr .boot-mark .xr-halo.out{width:318px;height:318px;
+  background:
+    repeating-conic-gradient(from 0deg,rgba(255,214,226,.5) 0deg .55deg,transparent .55deg 6deg),
+    conic-gradient(from 40deg,transparent 0 40deg,rgba(255,47,85,.35) 50deg,transparent 60deg 178deg,rgba(255,215,106,.32) 190deg,transparent 200deg 360deg);
+  -webkit-mask:radial-gradient(circle,transparent calc(50% - .9px),#000 calc(50% - .7px) calc(50% + .7px),transparent calc(50% + 1px));
+  mask:radial-gradient(circle,transparent calc(50% - .9px),#000 calc(50% - .7px) calc(50% + .7px),transparent calc(50% + 1px));
+  opacity:.62;animation:xrHaloSpin 34s linear infinite reverse}
+@keyframes xrHaloSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+/* 切面反光：六道很短的镜面高光绕着主钻依次亮一下，像光在钻面上跳 */
+body.xr .boot-mark .xr-glints{display:block;position:absolute;inset:0;pointer-events:none}
+body.xr .boot-mark .xr-glints b{position:absolute;left:50%;top:50%;width:58px;height:1.5px;
+  transform-origin:50% 50%;transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateX(198px);
+  background:linear-gradient(90deg,transparent,rgba(255,238,244,.15) 18%,rgba(255,255,255,.95) 56%,rgba(255,214,226,.4) 78%,transparent);
+  filter:blur(.9px);mix-blend-mode:screen;opacity:0;
+  animation:xrGlint var(--d,6.8s) ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes xrGlint{
+  0%,66%,100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateX(198px) scaleX(.4)}
+  72%{opacity:.95;transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateX(198px) scaleX(1.12)}
+  79%{opacity:.35;transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateX(198px) scaleX(.92)}
+  86%{opacity:0}
+}
+
+/* ---- 文字 / 进度条的血钻化 ---- */
+body.xr .boot::before{width:86vw;height:86vw;
+  background:radial-gradient(circle,rgba(255,47,85,.20) 0%,rgba(180,0,40,.16) 30%,rgba(90,0,24,.07) 52%,transparent 66%);
+  filter:blur(24px)}
+/* W 后面的那颗菱形：给一点内部切面，看着是一颗钻而不是一个框；
+   XR 下让它固定在 45°（不再自转），否则转到 0° 的那一下会读成一个方框 */
+body.xr .boot-mark i{animation:none;transform:rotate(45deg);border-color:rgba(255,190,205,.75);
+  box-shadow:0 0 26px rgba(255,47,85,.32),0 0 64px rgba(255,47,85,.15),inset 0 0 22px rgba(255,47,85,.18),inset 0 0 2px rgba(255,255,255,.25);
+  background:conic-gradient(from 45deg at 50% 50%,
+  rgba(255,255,255,.06),rgba(255,47,85,.15) 12%,rgba(255,214,226,.05) 25%,rgba(122,0,40,.17) 37%,
+  rgba(255,255,255,.07) 50%,rgba(255,143,166,.15) 62%,rgba(74,0,22,.19) 75%,rgba(255,215,106,.06) 88%,rgba(255,255,255,.06))}
+/* 地面网格在血钻底上抬一点，保住透视纵深；远端用蒙版吃掉硬边地平线 */
+body.xr .boot-grid{opacity:.72;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.4) 9%,#000 26%);
+  mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.4) 9%,#000 26%)}
+body.xr .boot-mark span{color:#fff;
+  text-shadow:0 0 10px rgba(255,255,255,.85),0 0 30px rgba(255,47,85,.9),0 0 70px rgba(255,47,85,.5),0 1px 0 rgba(255,215,106,.5)}
+body.xr .boot-title{color:#ffe9ef;text-shadow:0 0 18px rgba(255,47,85,.45),0 0 40px rgba(255,47,85,.2)}
+body.xr .boot-title em{color:#ffd76a;text-shadow:0 0 18px rgba(255,215,106,.7)}
+body.xr .boot-sub{color:#9c6178}
+body.xr .boot-pct{color:#fff;text-shadow:0 0 12px rgba(255,47,85,.85),0 0 26px rgba(255,47,85,.35)}
+body.xr .boot-log{color:#c07a90;text-shadow:0 0 12px rgba(255,47,85,.35)}
+body.xr .boot-corner{border-color:rgba(255,119,148,.5);filter:drop-shadow(0 0 6px rgba(255,47,85,.35))}
+body.xr .boot-hint{color:rgba(255,178,196,.42)}
+/* 进度条：水晶槽 + 会流动的血钻光浆 + 头部一颗菱形钻头 */
+body.xr .boot-bar{overflow:visible;background:linear-gradient(90deg,rgba(90,0,24,.5),rgba(255,47,85,.16));
+  box-shadow:inset 0 0 7px rgba(255,47,85,.38),0 0 16px rgba(255,47,85,.16)}
+body.xr .boot-bar i{overflow:visible;
+  background:linear-gradient(90deg,#ff2e55,#ff8fa6 58%,#ffd76a);
+  box-shadow:0 0 16px rgba(255,47,85,.9),0 0 4px rgba(255,255,255,.6)}
+body.xr .boot-bar i::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);
+  background-size:38% 100%;background-repeat:no-repeat;mix-blend-mode:screen;
+  animation:xrBarFlow 2.4s ease-in-out infinite}
+@keyframes xrBarFlow{0%{background-position:-42% 0}100%{background-position:142% 0}}
+body.xr .boot-bar i::after{content:'';position:absolute;right:-3px;top:50%;width:7px;height:7px;transform:translate(50%,-50%) rotate(45deg);
+  background:linear-gradient(135deg,#fff,#ffd7e3 40%,#ff2e55 70%,#7a0028);
+  box-shadow:0 0 10px #ff2e55,0 0 22px rgba(255,47,85,.75);border-radius:1px}
+
+/* 窄屏：环和星芒收一圈，别顶到屏幕边 */
+@media (max-width:640px){
+  body.xr .boot-mark .xr-halo{width:206px;height:206px}
+  body.xr .boot-mark .xr-halo.out{width:268px;height:268px}
+  body.xr .boot-mark .xr-flare{width:320px;height:320px}
+  body.xr .boot-mark .xr-aura{width:176px;height:176px}
+  body.xr .boot-mark .xr-glints b{transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateX(152px);width:44px}
+  .xr-shards b{width:calc(var(--s,18px) * .72);height:calc(var(--s,18px) * 1.08)}
+  @keyframes xrGlint{
+    0%,66%,100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateX(152px) scaleX(.4)}
+    72%{opacity:.95;transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateX(152px) scaleX(1.12)}
+    79%{opacity:.35;transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateX(152px) scaleX(.92)}
+    86%{opacity:0}
+  }
+}
+
+/* 低配：perf-lite 只砍小件，大件（光柱/天光/血钻）继续动，画面不至于死掉 */
+body.perf-lite .xr-facets,
+body.perf-lite .xr-filaments,
+body.perf-lite .xr-sweep,
+body.perf-lite .xr-embers{display:none}
+body.perf-lite .xr-dust b:nth-child(n+7){display:none}
+body.perf-lite .xr-shards b:nth-child(n+7){display:none}
+body.perf-lite .xr-shafts b:nth-child(n+4){display:none}
+body.perf-lite .xr-rays{animation:none}
+body.perf-lite .xr-nebula{filter:blur(18px)}
+/* 省电/低画质模式：只留静态的血钻底子，所有动画停掉 */
+body.perf-eco .xr-rays,
+body.perf-eco .xr-shafts,
+body.perf-eco .xr-facets,
+body.perf-eco .xr-filaments,
+body.perf-eco .xr-sweep,
+body.perf-eco .xr-dust,
+body.perf-eco .xr-embers{display:none}
+body.perf-eco .boot-xr-fx *,
+body.perf-eco .boot-mark .xr-flare,
+body.perf-eco .boot-mark .xr-halo,
+body.perf-eco .boot-mark .xr-aura{animation:none!important}
