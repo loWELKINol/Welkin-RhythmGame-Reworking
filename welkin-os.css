@@ -2877,14 +2877,23 @@ body.sss-lobby .rp-cornice::before{content:'';position:absolute;left:0;right:0;t
 body.sss-lobby .rp-cornice::after{content:'';position:absolute;left:0;right:0;bottom:0;height:8px;
   background:repeating-linear-gradient(90deg,rgba(232,200,118,.5) 0 2px,transparent 2px 13px);
   -webkit-mask-image:linear-gradient(180deg,#000,transparent);mask-image:linear-gradient(180deg,#000,transparent)}
-/* 天花板纹章 */
-body.sss-lobby .rp-crest{position:absolute;left:50%;top:.6vh;width:150px;height:96px;transform:translateX(-50%);z-index:2}
-body.sss-lobby .rp-crest::before{content:'';position:absolute;inset:0 12px 6px;
-  background:linear-gradient(180deg,#fffdf2 0%,#f0d68a 36%,#c9983a 70%,#8a6a1f 100%);
+/* 天花板纹章 → 移到大厅右下角：像一枚摆在天鹅绒坐垫上的鎏金皇冠（2026-11-29 按要求搬位）。
+   尺寸跟着 vw 走（上限 104×66），跟 11vw 处的鎏金座钟共用同一条案头基线；
+   窄屏（1024 / iPad 竖屏）按比例缩小，仍然不跟座钟、右墙相框打架。 */
+body.sss-lobby .rp-crest{position:absolute;right:2.6vw;bottom:13.5vh;width:min(104px,7.6vw);height:min(66px,4.83vw);z-index:7}
+body.sss-lobby .rp-crest::before{content:'';position:absolute;inset:0 8.6% 21%;
+  background:
+    radial-gradient(circle at 18% 62%,#ffd3da 0 1px,#e0203c 1.8px,#7a0f22 4.4px,transparent 5px),
+    radial-gradient(circle at 50% 60%,#ffd3da 0 1px,#e0203c 1.8px,#7a0f22 4.4px,transparent 5px),
+    radial-gradient(circle at 82% 62%,#ffd3da 0 1px,#e0203c 1.8px,#7a0f22 4.4px,transparent 5px),
+    linear-gradient(180deg,#fffdf2 0%,#f0d68a 34%,#c9983a 68%,#8a6a1f 100%);
   clip-path:polygon(8% 100%,8% 44%,20% 12%,31% 46%,42% 4%,50% 34%,58% 4%,69% 46%,80% 12%,92% 44%,92% 100%);
-  filter:drop-shadow(0 5px 14px rgba(0,0,0,.5))}
-body.sss-lobby .rp-crest::after{content:'';position:absolute;left:50%;bottom:0;width:118px;height:16px;transform:translateX(-50%);
-  background:linear-gradient(180deg,#e8c876,#8a6a1f);border-radius:4px;box-shadow:inset 0 1px 0 rgba(247,227,168,.6)}
+  filter:drop-shadow(0 0 1px rgba(58,32,4,.85)) drop-shadow(0 3px 8px rgba(0,0,0,.65)) drop-shadow(0 0 16px rgba(255,215,106,.3))}
+body.sss-lobby .rp-crest::after{content:'';position:absolute;left:50%;bottom:0;width:89%;height:26%;transform:translateX(-50%);
+  background:linear-gradient(180deg,#a52a3c 0%,#7a1f2c 42%,#4a1218 78%,#2c0b0f 100%);
+  border:2px solid #d8b45c;border-radius:7px/9px;
+  box-shadow:inset 0 2px 0 rgba(255,226,170,.35),inset 0 -3px 6px rgba(0,0,0,.4),
+    0 8px 18px rgba(0,0,0,.55),0 0 34px 10px rgba(40,12,6,.35)}
 /* 天鹅绒窗帘 */
 body.sss-lobby .rp-curtain{position:absolute;top:0;width:12vw;height:80vh;z-index:2;
   background:linear-gradient(100deg,#7a1f2c 0%,#4a1218 55%,#331016 100%);box-shadow:inset 0 0 0 1px rgba(232,200,118,.2)}

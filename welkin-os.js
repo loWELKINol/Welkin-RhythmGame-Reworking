@@ -119,7 +119,7 @@ settings.dim=clamp(Number(settings.dim)||0,0,80);
 settings.volume=clamp(Number(settings.volume)||0,0,100);
 settings.hitVol=clamp(Number(settings.hitVol)||0,0,100);
 settings.inputOffset=clamp(Number(settings.inputOffset)||0,-150,150);
-settings.trackSkin=clamp(Math.floor(Number(settings.trackSkin)||0),0,20);
+settings.trackSkin=clamp(Math.floor(Number(settings.trackSkin)||0),0,21);
 /* 上限先按旧的 7 套留到 6：老存档里的 3/4/5/6 要等 ensureAccount 按新表重排，
    这里先截断会把「旧 5=圣铠」压成 4，重排后就认错皮肤了。 */
 settings.keySkin=clamp(Math.floor(Number(settings.keySkin)||0),0,6);
@@ -131,7 +131,7 @@ if(settings.perfMode!=='low'&&settings.perfMode!=='high'&&settings.perfMode!=='u
 const TRACK_SKIN_KEY='welkin_os_track_skin_v1';
 function readTrackSkinValue(v){
   const n=Math.floor(Number(v));
-  return (Number.isFinite(n)&&n>=0&&n<21)?n:null;
+  return (Number.isFinite(n)&&n>=0&&n<22)?n:null;
 }
 let activeTrackSkin=readTrackSkinValue(settings.trackSkin);
 try{
@@ -150,7 +150,7 @@ function getTrackSkin(){
 }
 function setTrackSkin(i){
   const n=Math.floor(Number(i));
-  activeTrackSkin=((Number.isFinite(n)?n:0)%21+21)%21;
+  activeTrackSkin=((Number.isFinite(n)?n:0)%22+22)%22;
   if(!isTrackUnlocked(activeTrackSkin))activeTrackSkin=0;
   settings.trackSkin=activeTrackSkin;
   try{localStorage.setItem(TRACK_SKIN_KEY,String(activeTrackSkin));}catch(e){}
@@ -468,7 +468,7 @@ function buildPrizePool(){
   const P=[];
   /* XR 0.1%：隐藏款「血钻奢靡」——奖池展示区不出现，只有详情页能看到一个「隐藏款」占位，
      抽到后才会在设置里冒出开关。爆率从 B 级里抠 0.1% 出来，总概率仍是 100%。 */
-  P.push({id:'xr-blood',tier:'XR',p:0.001,kind:'xr',hidden:true,name:'血钻奢靡',desc:'超奢华红宝石手机外框 · 血钻天气屏 · 血钻科技加载界面',owned:()=>!!account.xr});
+  P.push({id:'xr-blood',tier:'XR',p:0.001,kind:'xr',hidden:true,name:'血钻奢靡',desc:'超奢华红宝石手机外框 · 血钻天气屏 · 血钻科技加载界面 · 暗红钻石水晶轨道',owned:()=>!!account.xr});
   /* SSS 1%：5 件，各 1/5 × 1% */
   const sssP=0.01/5;
   P.push({id:'sss-phone',tier:'SSS',p:sssP,kind:'phone',name:'鎏金终端 · 皇室手机',desc:'高奢黄金风格手机外壳 · 鎏金按键 · 金工雕花',owned:()=>!!account.phone});
@@ -543,6 +543,11 @@ function grantPrize(p){
     if(account.xr){const amt=dupRefund(p.tier);account.currency+=amt;return {dup:true,amount:amt};}
     /* 第一次抽到整套血钻就自动换上，之后可在设置里开关；抽到就不再被动打开 */
     account.xr=true;account.xrOn=true;
+    /* 暗红钻石水晶轨道：随整套一起解锁并自动换上（之后可在设置里换回其它轨道） */
+    if(!account.unlockedTrack.includes(21))account.unlockedTrack.push(21);
+    activeTrackSkin=21;settings.trackSkin=21;
+    try{localStorage.setItem(TRACK_SKIN_KEY,'21');}catch(e){}
+    saveSettings();
     return {dup:false};
   }
   return {dup:false};
@@ -950,46 +955,133 @@ function drawDrawLight(cv,k,tier){
     c.fillStyle=g;c.beginPath();c.arc(px,cy,r,0,TAU);c.fill();
   }
 
-  /* 1b · 奢华光效拖尾：中点身后一条动态流光丝带 + 宝石星芒（高级奢华科技风） */
+  /* 1b · 奢华光效拖尾：中点身后一条笔直的流光带（骨架严格压在 y=cy 上，不再摆波浪）。
+     一共叠七层：柔光主体 / 内层高光 / 中央亮脊 / 上下发丝线 / 能量刻度 / 行波光包 / 钻石亮片。
+     整体透明度比早先那版压掉一档左右，只做高级氛围，不抢头部的白热核心。 */
   {
-    const tLen=W*.5, tSeg=28;
-    const tc=a=>rainbow?('hsla('+((hue0+30)%360)+',100%,76%,'+a.toFixed(3)+')'):hexa(T.css,a);
-    /* 缎带主体：上头边 + 下头边围成一条向右渐隐、带波浪的流光带 */
-    c.beginPath();
-    c.moveTo(x,cy);
-    for(let i=0;i<=tSeg;i++){
-      const u=i/tSeg, tx=x+tLen*u;
-      const wav=Math.sin(k*2.6-u*3.2)*(3+24*u);
-      const half=1.5+8.5*Math.pow(1-u,1.25);
-      c.lineTo(tx,cy+wav-half);
-    }
-    for(let i=tSeg;i>=0;i--){
-      const u=i/tSeg, tx=x+tLen*u;
-      const wav=Math.sin(k*2.6-u*3.2)*(3+24*u);
-      const half=1.5+8.5*Math.pow(1-u,1.25);
-      c.lineTo(tx,cy+wav+half);
-    }
+    const tLen=W*.54, tSeg=36;
+    const tc=a=>rainbow?('hsla('+((hue0+30)%360)+',100%,78%,'+a.toFixed(3)+')'):hexa(T.css,a);
+    /* 半宽：贴着头最宽，越远越细；中线固定不动 —— 拖尾「直」就直在这条线上 */
+    const halfAt=u=>1.2+8.6*Math.pow(1-u,1.3);
+
+    /* a) 柔光主体：最底层的一片淡光晕，越远越透 */
+    c.beginPath();c.moveTo(x,cy);
+    for(let i=0;i<=tSeg;i++){const u=i/tSeg;c.lineTo(x+tLen*u,cy-halfAt(u));}
+    for(let i=tSeg;i>=0;i--){const u=i/tSeg;c.lineTo(x+tLen*u,cy+halfAt(u));}
     c.closePath();
     const rg=c.createLinearGradient(x,0,x+tLen,0);
-    rg.addColorStop(0,tc(.42));rg.addColorStop(.55,tc(.18));rg.addColorStop(1,'rgba(0,0,0,0)');
+    rg.addColorStop(0,tc(.11));rg.addColorStop(.38,tc(.05));rg.addColorStop(.74,tc(.016));rg.addColorStop(1,'rgba(0,0,0,0)');
     c.fillStyle=rg;c.fill();
-    /* 亮脊线：缎带中央一道极细高光 */
-    c.strokeStyle=tc(.55);c.lineWidth=1.1;
+
+    /* b) 内层高光带：只占主体一半宽，亮一档，让光带有厚度 */
     c.beginPath();c.moveTo(x,cy);
-    for(let i=1;i<=tSeg;i++){const u=i/tSeg;c.lineTo(x+tLen*u,cy+Math.sin(k*2.6-u*3.2)*(3+24*u));}
-    c.stroke();
-    /* 宝石星芒：沿丝带散布的旋转小钻，忽明忽暗 */
-    for(let i=0;i<14;i++){
-      const u=(i+.5)/14, tx=x+tLen*u;
-      const ty=cy+Math.sin(k*2.6-u*3.2)*(3+24*u);
-      const tw=.45+.55*Math.sin(k*12+i*1.9);
-      const s=(2.2+7.5*(1-u))*tw;
-      c.save();c.translate(tx,ty);c.rotate(k*.9+i*2.4);
-      c.fillStyle=tc(.75*tw);
-      c.fillRect(-s,-s,s*2,s*2);
-      c.fillStyle='rgba(255,255,255,'+(.5*tw).toFixed(3)+')';
-      c.fillRect(-s*.4,-s*.4,s*.8,s*.8);
+    for(let i=0;i<=tSeg;i++){const u=i/tSeg;c.lineTo(x+tLen*u,cy-halfAt(u)*.52);}
+    for(let i=tSeg;i>=0;i--){const u=i/tSeg;c.lineTo(x+tLen*u,cy+halfAt(u)*.52);}
+    c.closePath();
+    const rg2=c.createLinearGradient(x,0,x+tLen,0);
+    rg2.addColorStop(0,tc(.085));rg2.addColorStop(.5,tc(.028));rg2.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=rg2;c.fill();
+
+    /* c) 中央亮脊：一道极细的直线高光，定住整条拖尾的「直」 */
+    const spg=c.createLinearGradient(x,0,x+tLen,0);
+    spg.addColorStop(0,tc(.3));spg.addColorStop(.55,tc(.11));spg.addColorStop(1,'rgba(0,0,0,0)');
+    c.strokeStyle=spg;c.lineWidth=1.2;
+    c.beginPath();c.moveTo(x,cy);c.lineTo(x+tLen,cy);c.stroke();
+
+    /* d) 上下发丝线：贴着光带边缘的两条细线，虚线相位随 k 往外流。
+       细线面积小，可以亮一点——亮度加在「结构」上，不加在光晕上。 */
+    for(const sgn of [-1,1]){
+      const fg=c.createLinearGradient(x,0,x+tLen,0);
+      fg.addColorStop(0,tc(.38));fg.addColorStop(.5,tc(.12));fg.addColorStop(1,'rgba(0,0,0,0)');
+      c.strokeStyle=fg;c.lineWidth=1;c.setLineDash([11,23]);c.lineDashOffset=-k*170;
+      c.beginPath();
+      for(let i=0;i<=tSeg;i++){
+        const u=i/tSeg, yy=cy+sgn*(halfAt(u)*.9+.6);
+        if(i)c.lineTo(x+tLen*u,yy);else c.moveTo(x,yy);
+      }
+      c.stroke();c.setLineDash([]);
+    }
+
+    /* d2 · 能量刻度：等距的短竖光栅整体往外滚，是这条拖尾最「科技」的一层 */
+    {
+      const gap=W*.026, ph=(k*W*.1)%gap;
+      for(let tx=x+6-ph; tx<x+tLen; tx+=gap){
+        const u=clamp((tx-x)/tLen,0,1);
+        const a=.26*Math.pow(1-u,1.6)+.03;
+        const hh=halfAt(u)*1.2;
+        const tg=c.createLinearGradient(0,cy-hh,0,cy+hh);
+        tg.addColorStop(0,'rgba(0,0,0,0)');
+        tg.addColorStop(.5,tc(a));
+        tg.addColorStop(1,'rgba(0,0,0,0)');
+        c.fillStyle=tg;
+        c.fillRect(tx,cy-hh,Math.max(1,W*.0007),hh*2);
+      }
+    }
+
+    /* d3 · 分束光丝：从头点往外微微散开的三对细光丝，把「一根线」摊成一束被拉直的光 */
+    for(let j=0;j<3;j++){
+      for(const sgn of [-1,1]){
+        const spread=12+j*13;
+        const a=[.14,.09,.05][j];
+        const lg=c.createLinearGradient(x,0,x+tLen,0);
+        lg.addColorStop(0,tc(a));lg.addColorStop(.55,tc(a*.45));lg.addColorStop(1,'rgba(0,0,0,0)');
+        c.strokeStyle=lg;c.lineWidth=1.4-j*.3;
+        c.beginPath();c.moveTo(x+2,cy+sgn*1.5);c.lineTo(x+tLen*.96,cy+sgn*spread);c.stroke();
+      }
+    }
+
+    /* e) 行波光包：四束光沿着拖尾往外滑，像能量在带子上跑 */
+    for(let j=0;j<4;j++){
+      const up=.05+((k*1.15+j/4)%1)*.88;
+      const pw=.05+.022*Math.sin(k*5+j*2.1);
+      const u0=Math.max(0,up-pw), u1=Math.min(1,up+pw);
+      if(u1<=u0)continue;
+      const px0=x+tLen*u0, px1=x+tLen*u1;
+      const pg=c.createLinearGradient(px0,0,px1,0);
+      pg.addColorStop(0,'rgba(0,0,0,0)');
+      pg.addColorStop(.5,tc(.2*(1-up*.55)));
+      pg.addColorStop(1,'rgba(0,0,0,0)');
+      const hh=halfAt(up)*1.05;
+      c.fillStyle=pg;c.fillRect(px0,cy-hh,px1-px0,hh*2);
+    }
+
+    /* f) 钻石亮片：沿中线散布的旋转小钻，只在带子宽度内微微错开，不破坏直线感；
+       每隔三颗补一道细十字星芒，让「奢华」写在细节上。 */
+    for(let i=0;i<18;i++){
+      const u=(i+.6)/18, tx=x+tLen*u;
+      const tw=.35+.65*(.5+.5*Math.sin(k*11+i*1.9));
+      const s=(1.5+6.5*(1-u))*tw*.82;
+      const off=(i%2?1:-1)*Math.min(2.4,halfAt(u)*.45);
+      c.save();c.translate(tx,cy+off);c.rotate(k*.8+i*2.4);
+      c.fillStyle=tc(.42*tw);
+      c.fillRect(-s,-s*.34,s*2,s*.68);            /* 横片 */
+      c.fillStyle=tc(.22*tw);
+      c.fillRect(-s*.34,-s,s*.68,s*2);            /* 竖片，拼成菱形星芒 */
+      c.fillStyle='rgba(255,255,255,'+(.28*tw).toFixed(3)+')';
+      c.fillRect(-s*.3,-s*.3,s*.6,s*.6);
+      if(i%3===0){
+        c.strokeStyle=tc(.3*tw);c.lineWidth=1;
+        c.beginPath();c.moveTo(-s*2.6,0);c.lineTo(s*2.6,0);c.moveTo(0,-s*2);c.lineTo(0,s*2);c.stroke();
+      }
       c.restore();
+    }
+
+    /* g) 流萤碎光：从头部甩出去的细碎光点，在带子上下 ±30px 里飘，越远越稀越淡；
+       一部分带一小段横向拖影，看着像被拖走的光。 */
+    for(let i=0;i<34;i++){
+      const h1=Math.sin(i*12.9898)*43758.5453, rr1=h1-Math.floor(h1);
+      const h2=Math.sin(i*78.233)*12345.6789, rr2=h2-Math.floor(h2);
+      const u=(rr1+k*(.8+rr2*.8))%1;
+      const tx=x+tLen*u;
+      const ty=cy+(rr2-.5)*2*(10+24*(1-u)*rr2);
+      const sa=.4*Math.pow(1-u,2.2);
+      const r=.9+1.6*rr1*(1-u);
+      c.fillStyle=tc(sa);
+      c.beginPath();c.arc(tx,ty,r,0,TAU);c.fill();
+      if(rr1>.62){
+        c.strokeStyle=tc(sa*.7);c.lineWidth=1;
+        c.beginPath();c.moveTo(tx,ty);c.lineTo(tx+3+9*(1-u)*rr1,ty);c.stroke();
+      }
     }
   }
 
@@ -2554,7 +2646,7 @@ const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',art
    这张是横幅、人物贴在左边，所以取景跟 winter 一样写 artPos/artObj 先把人框住。
    曲名按用户给的口径写 Arrogation（不带 qua 里那个 (Cut Ver.)）；
    曲师照旧不写，铺师 ？？？，多指。 */
-const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',artist:'—',charter:'？？？',bpm:'175',length:'01:45',notes:770,level:12,boss:false,chart:'arrogation',audio:'arrogation.mp3?v=192k',cover:'arrogation.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
+const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',artist:'—',charter:'？？？',bpm:'175',length:'01:45',notes:770,level:13,boss:false,chart:'arrogation',audio:'arrogation.mp3?v=192k',cover:'arrogation.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
 const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 03',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:16,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
 const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 04',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:18,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
 const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 05',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
@@ -4308,7 +4400,7 @@ function refreshSaveHealth(){
 function syncTrackSkinUI(){
   const sk=getTrackSkin();
   const el=$('#vTrackSkin');
-  if(el)el.textContent=sk.name+'  '+(activeTrackSkin+1)+'/21';
+  if(el)el.textContent=sk.name+'  '+(activeTrackSkin+1)+'/22';
 }
 function syncMirrorBtn(){
   const b=$('#btnMirror');
@@ -4390,6 +4482,7 @@ function renderSkinPreview(){
   c.strokeStyle=rgba(A,.32);
   c.beginPath();c.moveTo(x+.5,0);c.lineTo(x+.5,H);c.moveTo(x+w-.5,0);c.lineTo(x+w-.5,H);c.stroke();
   if(activeTrackSkin===20){drawGoldenFiligree(c,x,w,H,laneW);}
+  else if(activeTrackSkin===21){drawBloodDiamondFiligree(c,x,w,H,laneW);}
   // scan band (static)
   const sy=H*.34;
   const scan=c.createLinearGradient(0,sy-30,0,sy+30);
@@ -7532,7 +7625,8 @@ const TRACK_SKINS=[
   {name:'月面',a:[203,213,225],b:[148,163,184],c:[196,181,253],col:'grad',div:'dot',dim:.5},
   {name:'紫霞',a:[167,139,250],b:[233,213,255],col:'fade',div:'line',dim:.55},
   {name:'晨曦',a:[254,215,170],b:[253,186,116],c:[56,189,248],col:'grad',div:'double',dim:.7},
-  {name:'黄金奢华',a:[255,211,102],b:[232,200,118],c:[255,176,64],col:'grad',div:'double',dim:.9}
+  {name:'黄金奢华',a:[255,211,102],b:[232,200,118],c:[255,176,64],col:'grad',div:'double',dim:.9},
+  {name:'暗红钻石水晶',a:[198,34,64],b:[116,0,32],c:[196,100,124],col:'grad',div:'double',dim:.72}
 ];
 
 /* 黄金奢华轨道 · 鎏金雕花纹样（菱形嵌饰 + 连珠 + 回纹横带），仅 index 20 启用。
@@ -7570,6 +7664,104 @@ function drawGoldenFiligree(c,x,tw,h,laneW){
     for(let bx=x+6;bx<x+tw-6;bx+=18)diamond(bx,by+1,2.4);
   };
   band(4);band(h-6);
+}
+
+/* 暗红钻石水晶轨道 · 血钻纹路（晶体裂隙 + 菱形切面 + 钻光星点），仅 index 21 启用。
+   一次绘制进缓存画布，不参与逐帧渲染，零额外开销；所有纹路只落在分界线与上下端横带上，
+   不遮车道中心与判定线，保证打歌判断不受影响。 */
+function drawBloodDiamondFiligree(c,x,tw,h,laneW){
+  const ruby=(a)=>'rgba(198,34,64,'+a+')';
+  const rose=(a)=>'rgba(196,100,124,'+a+')';
+  const wine=(a)=>'rgba(116,0,32,'+a+')';
+  const deep=(a)=>'rgba(88,0,30,'+a+')';
+  const ice=(a)=>'rgba(255,255,255,'+a+')';
+  const gold=(a)=>'rgba(255,215,106,'+a+')';
+  const facet=(cx,cy,r,fill)=>{c.fillStyle=fill;c.beginPath();c.moveTo(cx,cy-r);c.lineTo(cx+r,cy);c.lineTo(cx,cy+r);c.lineTo(cx-r,cy);c.closePath();c.fill();};
+  c.save();c.beginPath();c.rect(x,0,tw,h);c.clip();
+  // 轨道左右内侧暗红描边
+  c.strokeStyle=ruby(.42);c.lineWidth=1.2;
+  c.beginPath();c.moveTo(x+2,0);c.lineTo(x+2,h);c.moveTo(x+tw-2,0);c.lineTo(x+tw-2,h);c.stroke();
+  // 分界线：血钻晶体裂隙 + 串菱形切面（深红切面套玫红芯，中心一点钻光）
+  for(let i=0;i<=4;i++){
+    const lx=Math.round(x+i*laneW)+.5;
+    let yy=14,n=0;
+    while(yy<h-10){
+      // 主裂隙折线：一道细而脆的红宝石裂纹
+      c.strokeStyle=ruby(.30);c.lineWidth=1;
+      c.beginPath();
+      c.moveTo(lx-2.6,yy-14);
+      c.lineTo(lx+2.2,yy+2);
+      c.lineTo(lx-2.2,yy+20);
+      c.lineTo(lx+2.4,yy+38);
+      c.stroke();
+      // 侧向小支裂（血钻天然裂纹）
+      c.strokeStyle=rose(.16);c.lineWidth=.7;
+      c.beginPath();
+      c.moveTo(lx+2.2,yy+2);c.lineTo(lx+5.6,yy+11);
+      c.moveTo(lx-2.2,yy+20);c.lineTo(lx-5.0,yy+29);
+      c.stroke();
+      // 菱形血钻切面：深红底 → 玫红芯 → 钻光白点
+      facet(lx,yy+10,6.0,wine(.62));
+      facet(lx,yy+10,3.6,ruby(.82));
+      facet(lx,yy+10,1.5,ice(.88));
+      // 金火流萤星点（稀疏点缀，呼应 XR 流萤）
+      if((n+i)%3===0)facet(lx+5,yy-3,1.0,gold(.5));
+      yy+=52;n++;
+    }
+  }
+  // 上下端血钻回纹横带：暗红横带 + 白钻连珠
+  const band=(by)=>{
+    const g=c.createLinearGradient(x,0,x+tw,0);
+    g.addColorStop(0,deep(0));g.addColorStop(.5,ruby(.5));g.addColorStop(1,deep(0));
+    c.fillStyle=g;c.fillRect(x,by,tw,2);
+    c.fillStyle=ruby(.26);
+    for(let bx=x+6;bx<x+tw-6;bx+=18)facet(bx,by+1,2.2,ruby(.26));
+    c.fillStyle=ice(.5);
+    for(let bx=x+15;bx<x+tw-6;bx+=36)facet(bx,by+1,1.0,ice(.5));
+  };
+  band(4);band(h-6);
+  c.restore();
+}
+
+/* 暗红钻石水晶轨道 · 边框水晶能力涌动（逐帧，仅 index 21 启用）：
+   两侧轨道边框呼吸发亮，晶光点自下而上爬升、中段最亮，像能量在边框里流动。 */
+function drawCrystalBorderSurge(c,clock){
+  const x=V.x,tw=V.trackW,h=V.h;
+  const ruby=(a)=>'rgba(255,46,85,'+a+')';
+  const rose=(a)=>'rgba(255,143,166,'+a+')';
+  const ice=(a)=>'rgba(255,255,255,'+a+')';
+  const pulse=.5+.5*Math.sin(clock*2.4);
+  c.save();
+  c.lineCap='round';
+  // 边框呼吸描边：随节拍明暗起伏
+  c.strokeStyle=ruby((.26+.20*pulse).toFixed(3));
+  c.lineWidth=1.4+.9*pulse;
+  c.shadowBlur=PERF_LITE?0:(7+11*pulse);
+  c.shadowColor='rgba(255,46,85,.7)';
+  c.beginPath();c.moveTo(x+.5,0);c.lineTo(x+.5,h);c.moveTo(x+tw-.5,0);c.lineTo(x+tw-.5,h);c.stroke();
+  c.shadowBlur=0;
+  // 涌动晶点：两侧各 3 点，自下而上循环爬升，带向上拖尾
+  const speed=clock*150;
+  for(let side=0;side<2;side++){
+    const bx=side?x+tw-.5:x+.5;
+    for(let k=0;k<3;k++){
+      const cycle=h+120;
+      const py=h+60-((speed+k*(cycle/3))%cycle);
+      if(py<-4||py>h+4)continue;
+      const a=Math.sin(Math.PI*Math.min(1,Math.max(0,py/h)));
+      // 向上散开的柔光拖尾
+      const tg=c.createLinearGradient(0,py-30,0,py+6);
+      tg.addColorStop(0,'rgba(0,0,0,0)');
+      tg.addColorStop(1,ruby((.34*a).toFixed(3)));
+      c.fillStyle=tg;c.fillRect(bx-2,py-30,4,36);
+      // 晶核菱形：玫红底 → 白钻高光芯
+      c.fillStyle=rose((.82*a).toFixed(3));
+      c.beginPath();c.moveTo(bx,py-3.6);c.lineTo(bx+2.6,py);c.lineTo(bx,py+3.6);c.lineTo(bx-2.6,py);c.closePath();c.fill();
+      c.fillStyle=ice((.9*a).toFixed(3));
+      c.beginPath();c.moveTo(bx,py-1.5);c.lineTo(bx+1.1,py);c.lineTo(bx,py+1.5);c.lineTo(bx-1.1,py);c.closePath();c.fill();
+    }
+  }
+  c.restore();
 }
 let pfCache=null,pfCacheKey='';
 function buildPlayfieldCache(){
@@ -7666,6 +7858,7 @@ function buildPlayfieldCache(){
   c.strokeStyle=rgba(A,.32);
   c.beginPath();c.moveTo(x+.5,0);c.lineTo(x+.5,h);c.moveTo(x+tw-.5,0);c.lineTo(x+tw-.5,h);c.stroke();
   if(activeTrackSkin===20){drawGoldenFiligree(c,x,tw,h,V.laneW);}
+  else if(activeTrackSkin===21){drawBloodDiamondFiligree(c,x,tw,h,V.laneW);}
   return cv;
 }
 function drawPlayfield(){
@@ -7712,6 +7905,9 @@ function drawPlayfield(){
   scan.addColorStop(1,'rgba(0,0,0,0)');
   c.fillStyle=scan;c.fillRect(x,sy-80,w,160);
   c.fillStyle=rgba(A,.12);c.fillRect(x,sy,w,1);
+
+  // 暗红钻石水晶 · 边框水晶能力涌动（逐帧，层叠在缓存轨道之上）
+  if(activeTrackSkin===21){drawCrystalBorderSurge(c,game.clock);}
 
   // side brackets / ticks
   c.strokeStyle=rgba(A,.22);
