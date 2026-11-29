@@ -2570,11 +2570,13 @@ body.perf-lite .gd-panel::after{animation-duration:15s}
 .sc-name{margin-top:8px;font:600 11px/1.3 var(--font-d);color:#ead8ad;letter-spacing:.03em}
 .sc-own{margin-top:8px;font:600 8px/1 var(--font-m);letter-spacing:.2em;color:#8f7a44}
 @keyframes rainbowSpin{to{filter:blur(30px) hue-rotate(360deg)}}
-.store-prize-btn-wrap{width:min(1080px,100%);display:flex;justify-content:flex-end}
-.store-prize-btn{display:flex;align-items:center;gap:12px;padding:13px 22px;border-radius:10px;cursor:pointer;
+.store-prize-btn-wrap{width:min(1080px,100%);display:flex;justify-content:flex-end;margin:4px 0 12px}
+.store-prize-btn{display:flex;align-items:center;gap:12px;min-height:54px;padding:14px 28px;border-radius:10px;cursor:pointer;
   background:linear-gradient(160deg,rgba(40,30,12,.7),rgba(14,10,5,.8));border:1px solid var(--royal-line);
-  color:#e8c876;font:600 10px/1 var(--font-m);letter-spacing:.26em;transition:.2s}
+  color:#e8c876;font:600 10px/1 var(--font-m);letter-spacing:.26em;transition:.2s;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .store-prize-btn:hover{border-color:rgba(232,200,118,.6);box-shadow:0 0 26px rgba(212,169,78,.25)}
+.store-prize-btn:active{transform:translateY(1px)}
 .store-prize-btn .sp-ico{width:9px;height:9px;border:1px solid #e8c876;transform:rotate(45deg)}
 .store-prize-btn .sp-arrow{color:#9a7423}
 .store-draw{width:min(1080px,100%);display:flex;flex-direction:column;align-items:center;gap:16px;
@@ -2596,9 +2598,10 @@ body.perf-lite .gd-panel::after{animation-duration:15s}
 .store-balance-red .sbr-num{font:800 26px/1 var(--font-d);color:#ffe9ad;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(232,200,118,.5)}
 .store-balance-red .sbr-svg{display:inline-flex}
 .store-balance-red.shake{animation:starShake .4s}
-.store-draw-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
-.store-draw-btn{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:190px;padding:18px 26px;border-radius:12px;cursor:pointer;
-  color:#ffe9ad;transition:.2s}
+.store-draw-row{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+.store-draw-btn{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:190px;min-height:72px;padding:20px 30px;border-radius:12px;cursor:pointer;
+  color:#ffe9ad;transition:.2s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.store-draw-btn:active{transform:translateY(1px)}
 .store-draw-btn b{font:800 16px/1 var(--font-d);letter-spacing:.2em}
 .store-draw-btn .s-cost{display:inline-flex;align-items:center;gap:6px;font:600 11px/1 var(--font-m);letter-spacing:.12em;color:#e8c876}
 .store-draw-btn .s-cost i{display:inline-block;width:7px;height:7px;border:1px solid #8ec9ff;transform:rotate(45deg)}
@@ -3154,3 +3157,226 @@ body.sss-phoneui .phone-boot-line{background:linear-gradient(90deg,transparent,#
 #saveHealth{letter-spacing:.08em}
 #saveHealth b{font-weight:600;color:#7fe6b0}
 #saveHealth i{font-style:normal;color:#ff6b96}
+
+/* ============================================================
+   XR 血钻奢靡 · 全套红宝石奢华外观（body.xr）
+   抽到隐藏款后自动开启，设置里「BLOOD DIAMOND」开关可关。
+   覆盖关系：body.xr 写在本文件末尾，优先级压过 gold 的 sss-* 皮肤。
+   ============================================================ */
+
+/* ---- 设置页 XR 开关行：默认隐藏，抽到才冒出来 ---- */
+#xrRow{display:none}
+#xrRow.show{display:flex}
+#xrRow.xr-row{border-left:2px solid #ff2e55;background:linear-gradient(90deg,rgba(46,4,14,.55),rgba(10,4,6,.35))}
+#xrRow.xr-row .set-name{color:#ffd7e3}
+#xrRow.xr-row .set-name small{color:#ff6b8a}
+
+/* ---- XR 图标：商店详情 / 抽卡揭晓 用同一枚血钻小方牌 ---- */
+.pm-ico.xr{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;font:700 20px/1 var(--font-d);color:#ffd7e3;
+  background:radial-gradient(circle at 35% 28%,#fff 0 18%,#ff6b8a 42%,#ff1f4b 68%,#4a0016 100%);
+  box-shadow:0 0 16px rgba(255,47,85,.7),inset 0 0 4px rgba(255,255,255,.5)}
+.dr-ico.xr{width:44px;height:44px;border-radius:10px;display:block;
+  background:radial-gradient(circle at 34% 26%,#fff 0 16%,#ff8fa6 40%,#ff1f4b 64%,#6b0020 100%);
+  box-shadow:0 0 0 1px #ffb3c2,0 0 26px rgba(255,47,85,.75),inset 0 0 6px rgba(255,255,255,.45)}
+/* 隐藏款详情卡：神秘虚线 + 微微的血钻脉动 */
+.pm-item.pm-hidden{border:1px dashed rgba(255,95,122,.5);background:linear-gradient(160deg,rgba(46,4,14,.55),rgba(12,3,5,.7))}
+.pm-item.pm-hidden .pm-ico.xr{animation:pmHiddenPulse 2.4s ease-in-out infinite}
+.pm-item.pm-hidden .pm-name{color:#ff8fa6;letter-spacing:.14em}
+.pm-item.pm-hidden .pm-desc{color:#8f4a5e;letter-spacing:.2em}
+@keyframes pmHiddenPulse{0%,100%{box-shadow:0 0 10px rgba(255,47,85,.45),inset 0 0 4px rgba(255,255,255,.5)}50%{box-shadow:0 0 22px rgba(255,47,85,.85),inset 0 0 6px rgba(255,255,255,.75)}}
+
+/* ---- 抽奖揭晓卡：XR 血钻版 ---- */
+.dr-card.tier-xr{border-color:rgba(255,95,122,.7);
+  box-shadow:inset 0 0 0 1px rgba(255,122,150,.35),0 0 0 2px #160006,0 0 0 3px #ff2e55,0 0 46px rgba(255,47,85,.4),0 18px 46px rgba(0,0,0,.6)}
+.dr-card.tier-xr .dr-glow{background:linear-gradient(90deg,#ff2e55,#ff8fa6,#fff,#ffd76a,#ff2e55);animation:rainbowSpin 3.6s linear infinite}
+.dr-card.tier-xr .dr-gem{background:radial-gradient(circle at 35% 30%,#fff,#ff6b8a 48%,#a3002a 100%);box-shadow:0 0 12px rgba(255,47,85,.95),inset 0 0 3px rgba(255,255,255,.8)}
+.dr-card.tier-xr .dr-tier{color:#fff;text-shadow:0 0 14px rgba(255,47,85,.9)}
+.dr-card.tier-xr .dr-name{color:#ffd7e3}
+
+/* ============================================================
+   XR 红宝石手机外框（body.xr）——棱角分明的红宝石切割 + 动态光泽
+   ============================================================ */
+body.xr .phone{background:linear-gradient(150deg,#ff7a95 0%,#e01040 16%,#7a0028 40%,#3f0013 60%,#a3002a 82%,#ff5f7a 100%);
+  box-shadow:0 50px 110px rgba(0,0,0,.72),0 0 74px rgba(255,47,85,.42),inset 0 0 0 1px rgba(255,173,190,.7),inset 0 0 34px rgba(0,0,0,.78)}
+body.xr .phone-frame{position:relative;background:#150007;padding:calc(var(--pw)*.028);
+  box-shadow:inset 0 0 0 2px rgba(255,107,138,.5),inset 0 0 0 3px rgba(60,0,16,.85),inset 0 0 22px rgba(0,0,0,.8)}
+/* 血钻边框细节：红宝石多棱切面 + 天然裂纹 + 星点光彩（只落在边框环上，不遮屏幕） */
+body.xr .phone-frame::before{content:'';position:absolute;inset:0;border-radius:calc(var(--pw)*.118);pointer-events:none;
+  background:
+    radial-gradient(1.4px 1.4px at 16% 24%,rgba(255,255,255,.95),transparent 62%),
+    radial-gradient(1.1px 1.1px at 82% 16%,rgba(255,255,255,.9),transparent 62%),
+    radial-gradient(1.6px 1.6px at 86% 72%,rgba(255,255,255,.85),transparent 62%),
+    radial-gradient(1.1px 1.1px at 20% 82%,rgba(255,255,255,.9),transparent 62%),
+    radial-gradient(1.3px 1.3px at 50% 90%,rgba(255,255,255,.85),transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 600' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M8 4 L40 2 L80 6 L120 3 L160 7 L200 2 L240 6 L280 3 L296 5' stroke='rgba(255,255,255,.5)' stroke-width='1.6'/%3E%3Cpath d='M8 596 L44 598 L84 594 L124 597 L164 595 L204 598 L244 594 L284 597 L296 595' stroke='rgba(255,255,255,.5)' stroke-width='1.6'/%3E%3Cpath d='M4 8 L2 60 L6 120 L3 180 L7 240 L2 300 L6 360 L3 420 L7 480 L2 540 L5 592' stroke='rgba(255,255,255,.5)' stroke-width='1.6'/%3E%3Cpath d='M296 8 L298 64 L294 124 L297 184 L295 244 L298 304 L294 364 L297 424 L295 484 L298 544 L296 592' stroke='rgba(255,255,255,.5)' stroke-width='1.6'/%3E%3Cpath d='M12 4 L24 9 M286 4 L274 9' stroke='rgba(255,255,255,.4)' stroke-width='1'/%3E%3Cpath d='M12 596 L24 591 M286 596 L274 591' stroke='rgba(255,255,255,.4)' stroke-width='1'/%3E%3Cpath d='M5 14 L10 26 M5 586 L10 574' stroke='rgba(255,255,255,.4)' stroke-width='1'/%3E%3Cpath d='M295 14 L290 26 M295 586 L290 574' stroke='rgba(255,255,255,.4)' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(150deg,#ff9ab0 0%,#ff2e55 16%,#8f0a2c 34%,#4a0016 52%,#7a0028 70%,#ff6b8a 88%,#ff2e55 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,214,226,.85),inset 0 0 0 3px rgba(120,0,32,.55),inset 0 0 16px rgba(0,0,0,.55);
+  animation:xrFacetBreath 5.5s ease-in-out infinite}
+/* 边框上缓缓扫过的红宝石高光（蒙版只保留边框环，避免盖住屏幕） */
+body.xr .phone-frame::after{content:'';position:absolute;inset:0;border-radius:calc(var(--pw)*.118);padding:calc(var(--pw)*.028);pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.2) 44%,rgba(255,240,245,.5) 50%,rgba(255,255,255,.2) 56%,transparent 70%);
+  background-size:260% 100%;background-position:130% 0;mix-blend-mode:screen;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  animation:xrBezelShine 3.8s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes xrFacetBreath{0%,100%{filter:brightness(1) hue-rotate(0deg)}50%{filter:brightness(1.12) hue-rotate(-7deg)}}
+@keyframes xrBezelShine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}
+body.perf-eco .phone-frame::before,body.perf-eco .phone-frame::after{animation:none!important}
+body.xr .phone-side{background:linear-gradient(180deg,#ff5f7a,#8f0a2c)}
+body.xr .notch{background:#180008;box-shadow:inset 0 0 0 1px rgba(255,95,122,.45)}
+body.xr .phone-rig::before{background:radial-gradient(ellipse,rgba(255,47,85,.5),rgba(255,47,85,.1) 55%,transparent 75%)}
+body.xr .stand::before,body.xr .stand::after{background:linear-gradient(180deg,#8f0a2c,#3f0013);box-shadow:0 0 12px rgba(255,47,85,.22)}
+body.xr .stand-neck{background:linear-gradient(90deg,#2a000c,#6b0020 35%,#1a0008 65%,#4a0016)}
+body.xr .stand-base{background:radial-gradient(ellipse at 50% 18%,#a8123c 0%,#4a0016 48%,#1a0008 78%);
+  border-top:1px solid rgba(255,173,190,.7);box-shadow:0 20px 50px rgba(0,0,0,.8),0 0 56px rgba(255,47,85,.45),inset 0 1px 0 rgba(255,214,226,.4)}
+/* 棱角分明的红宝石雕花角饰 + 血钻主钻 */
+body.xr .phone-gild{display:block;position:absolute;inset:0;z-index:24;pointer-events:none}
+body.xr .phone-gild i{position:absolute;width:calc(var(--pw)*.055);height:calc(var(--pw)*.055);
+  border:3px solid #ff8fa6;border-radius:2px;box-shadow:0 0 12px rgba(255,47,85,.8),inset 0 0 6px rgba(255,255,255,.35);
+  background:linear-gradient(135deg,rgba(255,154,176,.5),rgba(122,0,40,.4))}
+body.xr .phone-gild .tl{left:calc(var(--pw)*.007);top:calc(var(--pw)*.007);border-right:none;border-bottom:none}
+body.xr .phone-gild .tr{right:calc(var(--pw)*.007);top:calc(var(--pw)*.007);border-left:none;border-bottom:none}
+body.xr .phone-gild .bl{left:calc(var(--pw)*.007);bottom:calc(var(--pw)*.007);border-right:none;border-top:none}
+body.xr .phone-gild .br{right:calc(var(--pw)*.007);bottom:calc(var(--pw)*.007);border-left:none;border-top:none}
+body.xr .phone-gild .gem{position:absolute;left:50%;top:calc(var(--pw)*.012);width:calc(var(--pw)*.026);height:calc(var(--pw)*.026);
+  transform:translateX(-50%) rotate(45deg);border-radius:3px;
+  background:linear-gradient(135deg,#fff 0%,#ffb6c6 22%,#ff6b8a 46%,#a3002a 74%,#4a0016 100%);
+  box-shadow:0 0 16px rgba(255,47,85,.9),inset 0 0 5px rgba(255,255,255,.85)}
+/* 主钻内部裂纹 */
+body.xr .phone-gild .gem::before{content:'';position:absolute;inset:0;border-radius:inherit;
+  background:
+    linear-gradient(115deg,transparent 46%,rgba(255,255,255,.7) 49%,rgba(255,255,255,.7) 51%,transparent 54%),
+    linear-gradient(25deg,transparent 45%,rgba(255,255,255,.5) 49%,rgba(255,255,255,.5) 51%,transparent 55%)}
+/* 主钻星芒光彩（周期性闪一下） */
+body.xr .phone-gild .gem::after{content:'';position:absolute;left:50%;top:50%;width:210%;height:210%;transform:translate(-50%,-50%);
+  background:
+    linear-gradient(0deg,transparent 46%,#fff 50%,transparent 54%),
+    linear-gradient(90deg,transparent 46%,#fff 50%,transparent 54%);
+  filter:blur(.4px);mix-blend-mode:screen;opacity:0;
+  animation:xrGemSpark 2.9s ease-in-out infinite}
+@keyframes xrGemSpark{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(0deg)}12%{opacity:.95;transform:translate(-50%,-50%) scale(1) rotate(0deg)}28%{opacity:.12;transform:translate(-50%,-50%) scale(1.1) rotate(45deg)}44%{opacity:0}58%{opacity:.7;transform:translate(-50%,-50%) scale(.75) rotate(90deg)}72%{opacity:.12}100%{opacity:0}}
+/* 动态光泽：外壳上一道缓缓扫过的红宝石高光（低透明，不盖住天气屏内容） */
+body.xr .phone::before{content:'';position:absolute;inset:calc(var(--pw)*.004);z-index:23;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(115deg,transparent 34%,rgba(255,214,226,.22) 46%,rgba(255,255,255,.42) 50%,rgba(255,214,226,.22) 54%,transparent 66%);
+  background-size:230% 100%;background-position:125% 0;
+  animation:xrGloss 3.4s cubic-bezier(.4,0,.2,1) infinite;
+  box-shadow:inset 0 0 0 1px rgba(255,95,122,.55)}
+@keyframes xrGloss{0%{background-position:125% 0}60%,100%{background-position:-125% 0}}
+body.perf-eco .phone::before{animation:none!important}
+
+/* ============================================================
+   XR 血钻天气屏（body.xr）——比黄金天幕更绚丽的血钻风
+   ============================================================ */
+body.xr .phone-screen{background:radial-gradient(120% 90% at 50% 6%,#2a000c 0%,#140006 46%,#060002 100%)}
+body.xr .phone-screen::after{background:
+  linear-gradient(115deg,rgba(255,143,166,.07),transparent 30%,transparent 70%,rgba(255,143,166,.04)),
+  repeating-linear-gradient(to bottom,transparent 0 3px,rgba(0,0,0,.15) 3px 4px)}
+/* 整屏流动血钻光带（血钻流光核心） */
+body.xr .phone-screen::before{content:'';position:absolute;left:-60%;top:-20%;width:46%;height:140%;z-index:21;pointer-events:none;
+  transform:skewX(-18deg);
+  background:linear-gradient(100deg,transparent,rgba(255,111,138,.14),rgba(255,255,255,.22),rgba(255,47,85,.28),rgba(255,255,255,.22),rgba(255,111,138,.14),transparent);
+  animation:phoneuiGilt 5s cubic-bezier(.4,0,.2,1) infinite}
+body.perf-eco .phone-screen::before{animation:none!important}
+body.xr .notch{background:#0c0003;box-shadow:inset 0 0 0 1px rgba(255,95,122,.4)}
+/* 背景极光 → 血钻（红 / 玫红 / 白钻） */
+body.xr .pw-app::before{background:
+  radial-gradient(circle at 24% 18%,rgba(255,47,85,.34),transparent 36%),
+  radial-gradient(circle at 82% 62%,rgba(196,68,158,.3),transparent 40%),
+  radial-gradient(circle at 50% 92%,rgba(255,215,106,.14),transparent 46%);
+  filter:blur(16px);opacity:.88}
+body.xr .pw-app::after{background:linear-gradient(180deg,rgba(14,2,6,.45),rgba(30,6,12,.08) 30%,rgba(14,2,6,.72) 100%)}
+body.xr .pw-status{color:#ffc4d2}
+body.xr .pw-sig i{background:#ff6b8a}
+body.xr .pw-sig b{color:#ff8fa6}
+body.xr .pw-batt{color:#ffc4d2}
+body.xr .pw-batt i{border-color:rgba(255,95,122,.6)}
+body.xr .pw-batt i b{background:linear-gradient(90deg,#ff8fa6,#fff);box-shadow:0 0 8px rgba(255,47,85,.7)}
+body.xr .pw-batt i::after{background:rgba(255,143,166,.8)}
+/* 天气卡片 → 血钻 */
+body.xr .pw-widget{border:1px solid rgba(255,95,122,.45);
+  background:linear-gradient(150deg,rgba(90,8,28,.55),rgba(22,4,8,.55));
+  box-shadow:0 12px 30px rgba(0,0,0,.54),inset 0 1px 0 rgba(255,173,190,.22),0 0 28px rgba(255,47,85,.18)}
+body.xr .pw-widget::before{background:linear-gradient(90deg,transparent,rgba(255,143,166,.8),transparent)}
+body.xr .pw-widget::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,95,122,.55),transparent)}
+body.xr .pw-widget-x{opacity:.14}
+body.xr .pw-widget-x::before,body.xr .pw-widget-x::after{background:#ffc4d2}
+body.xr .pw-weather{color:#ff2e55;filter:drop-shadow(0 0 12px rgba(255,47,85,.7))}
+body.xr .pw-time{color:#fff;text-shadow:0 0 26px rgba(255,47,85,.6),0 0 60px rgba(255,47,85,.2)}
+body.xr .pw-meta{color:#ffc4d2}
+body.xr .pw-meta span:last-child{color:#ff8fa6}
+/* 日历卡 → 血钻 */
+body.xr .pw-calendar{border:1px solid rgba(255,95,122,.38);border-left:2px solid #ff6b8a;
+  background:linear-gradient(145deg,rgba(90,8,28,.6),rgba(22,4,8,.46))}
+body.xr .pw-calendar>b{color:#fff;text-shadow:0 0 24px rgba(255,47,85,.6)}
+body.xr .cal-month span{color:#ff6b8a}
+body.xr .cal-month em{color:#ff8fa6}
+body.xr .cal-meta span{color:#ff5f7a}
+body.xr .cal-meta em{color:#a34a6a}
+body.xr .cal-mark{border-color:rgba(255,95,122,.48)}
+body.xr .cal-mark::after{background:#ff6b8a;box-shadow:0 0 10px rgba(255,47,85,.85)}
+/* iM 消息卡 → 血钻 */
+body.xr .pw-msg{border:1px solid rgba(255,95,122,.38);border-right:2px solid #ff6b8a;
+  background:linear-gradient(145deg,rgba(90,8,28,.55),rgba(22,4,8,.46))}
+body.xr .msg-label{color:#ffc4d2}
+body.xr .msg-label i{color:#ff2e55;opacity:.95}
+body.xr .msg-body img{border-color:rgba(255,95,122,.65)}
+body.xr .msg-body b{color:#fff}
+body.xr .msg-body small{color:#ff8fa6}
+/* 音波条 → 血钻 */
+body.xr .pw-bars i{background:linear-gradient(180deg,#ff6b8a,rgba(255,47,85,.06))}
+/* dock → 血钻 */
+body.xr .dock{color:#ff8fa6}
+body.xr .dock-ico{border:1px solid rgba(255,95,122,.36);
+  background:linear-gradient(160deg,rgba(90,8,28,.65),rgba(22,4,8,.76));box-shadow:inset 0 1px 0 rgba(255,173,190,.18),0 8px 20px rgba(0,0,0,.48)}
+body.xr .dock:hover .dock-ico{border-color:rgba(255,95,122,.75);box-shadow:0 0 24px rgba(255,47,85,.34),inset 0 0 14px rgba(255,47,85,.16)}
+body.xr .dock em{color:#ff8fa6}
+body.xr .dock-im{border:1px solid rgba(255,215,106,.42);color:#fff4d6;background:linear-gradient(160deg,rgba(120,80,16,.5),rgba(22,4,8,.8))}
+body.xr .pw-homebar{background:rgba(255,143,166,.78)}
+/* 开机动画 → 血钻 */
+body.xr .phone-boot{background:#0c0003}
+body.xr .phone-boot-mark{color:#ff6b8a;text-shadow:0 0 40px rgba(255,47,85,.8)}
+body.xr .phone-boot-line{background:linear-gradient(90deg,transparent,#ff6b8a,transparent)}
+
+/* ============================================================
+   XR 血钻科技加载界面（body.xr .boot）——血钻 + 黄金流萤点缀
+   ============================================================ */
+body.xr .boot{background:#0c0004}
+body.xr .boot::before{background:radial-gradient(circle,rgba(180,0,40,.24),transparent 62%)}
+body.xr .boot-grid{background:
+  linear-gradient(rgba(255,47,85,.06) 1px,transparent 1px) 0 0/48px 48px,
+  linear-gradient(90deg,rgba(255,47,85,.06) 1px,transparent 1px) 0 0/48px 48px;
+  opacity:.55}
+body.xr .boot-scan{background:linear-gradient(90deg,transparent,rgba(255,95,122,.7),transparent);box-shadow:0 0 24px rgba(255,47,85,.7)}
+body.xr .boot-mark::before{border:1px solid rgba(255,95,122,.2);border-top-color:#ff2e55;box-shadow:0 0 30px rgba(255,47,85,.12)}
+body.xr .boot-mark::after{border:1px dashed rgba(255,143,166,.22)}
+body.xr .boot-mark span{color:#ffe6ec;text-shadow:0 0 34px rgba(255,47,85,.8)}
+body.xr .boot-mark i{border:1px solid rgba(255,95,122,.55);box-shadow:0 0 30px rgba(255,47,85,.16),inset 0 0 24px rgba(255,47,85,.12)}
+body.xr .boot-mark i::after{border:1px dashed rgba(255,215,106,.4)}
+body.xr .boot-title{color:#ffd7e3}
+body.xr .boot-title em{color:#ff6b8a}
+body.xr .boot-sub{color:#8f5a70}
+body.xr .boot-bar{background:rgba(255,47,85,.12)}
+body.xr .boot-bar::after{background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(20,2,8,.6) 9px 10px)}
+body.xr .boot-bar i{background:linear-gradient(90deg,#ff2e55,#ff8fa6,#ffd76a);box-shadow:0 0 16px #ff2e55}
+body.xr .boot-pct{color:#ffe6ec}
+body.xr .boot-log{color:#a3546c}
+body.xr .boot-corner{border-color:rgba(255,95,122,.4)}
+/* 黄金流萤点缀：几点金火在加载画面里缓缓漂移、明灭 */
+body.xr .boot::after{content:'';position:absolute;inset:-8%;z-index:1;pointer-events:none;
+  background-image:
+    radial-gradient(2px 2px at 18% 28%, rgba(255,215,106,.9), transparent 55%),
+    radial-gradient(3px 3px at 66% 22%, rgba(255,231,150,.75), transparent 60%),
+    radial-gradient(2px 2px at 82% 58%, rgba(255,215,106,.8), transparent 55%),
+    radial-gradient(2.5px 2.5px at 34% 74%, rgba(255,240,180,.7), transparent 60%),
+    radial-gradient(1.5px 1.5px at 52% 12%, rgba(255,215,106,.85), transparent 55%),
+    radial-gradient(2px 2px at 8% 64%, rgba(255,220,120,.7), transparent 55%);
+  filter:blur(.3px);
+  animation:xrFirefly 6s ease-in-out infinite}
+@keyframes xrFirefly{
+  0%,100%{transform:translate3d(0,0,0) scale(1);opacity:.55}
+  33%{transform:translate3d(2%,-2%,0) scale(1.08);opacity:.92}
+  66%{transform:translate3d(-2%,1.5%,0) scale(.96);opacity:.62}
+}
+body.perf-eco .boot::after{animation:none!important}

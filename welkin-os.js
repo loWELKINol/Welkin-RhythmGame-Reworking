@@ -325,7 +325,7 @@ const STORE_FLAG_KEY='welkin_os_store_v1_init';
 const CURR_GRANT_KEY='welkin_os_store_v2_currency';
 const STAR_COST_ONE=67, STAR_COST_TEN=666;
 function genId(){return 'WK-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,8).toUpperCase();}
-function freshAccount(){return {id:'',currency:666,draws:0,unlockedNote:[0],unlockedTrack:[0],phone:false,lobby:false,scenery:false,phoneui:false,phoneOn:false,lobbyOn:false,sceneryOn:false,phoneuiOn:false,lobbyMusic:false,lobbyMusicOn:false,giftLaoda:false};}
+function freshAccount(){return {id:'',currency:666,draws:0,unlockedNote:[0],unlockedTrack:[0],phone:false,lobby:false,scenery:false,phoneui:false,phoneOn:false,lobbyOn:false,sceneryOn:false,phoneuiOn:false,lobbyMusic:false,lobbyMusicOn:false,xr:false,xrOn:false,giftLaoda:false};}
 let account=freshAccount();
 function loadAccount(){
   try{
@@ -375,6 +375,7 @@ function applySkins(){
     document.body.classList.toggle('sss-lobby',!!account.lobbyOn);
     document.body.classList.toggle('sss-scenery',!!account.sceneryOn);
     document.body.classList.toggle('sss-phoneui',!!account.phoneuiOn);
+    document.body.classList.toggle('xr',!!account.xrOn);
   }catch(e){}
 }
 function ensureAccount(){
@@ -452,6 +453,7 @@ function stardustFor(level,rank,isAP,isFC,score){
 
 /* ---- 奖池 ------------------------------------------------------------------ */
 const TIER_LIGHT={
+  XR:{css:'#ff2e55',label:'XR',blood:true},
   SSS:{css:'#ffffff',label:'SSS',rainbow:true},
   S:{css:'#ffd76a',label:'S'},
   A:{css:'#c78bff',label:'A'},
@@ -464,6 +466,9 @@ function hexa(hex,a){
 }
 function buildPrizePool(){
   const P=[];
+  /* XR 0.1%：隐藏款「血钻奢靡」——奖池展示区不出现，只有详情页能看到一个「隐藏款」占位，
+     抽到后才会在设置里冒出开关。爆率从 B 级里抠 0.1% 出来，总概率仍是 100%。 */
+  P.push({id:'xr-blood',tier:'XR',p:0.001,kind:'xr',hidden:true,name:'血钻奢靡',desc:'超奢华红宝石手机外框 · 血钻天气屏 · 血钻科技加载界面',owned:()=>!!account.xr});
   /* SSS 1%：5 件，各 1/5 × 1% */
   const sssP=0.01/5;
   P.push({id:'sss-phone',tier:'SSS',p:sssP,kind:'phone',name:'鎏金终端 · 皇室手机',desc:'高奢黄金风格手机外壳 · 鎏金按键 · 金工雕花',owned:()=>!!account.phone});
@@ -487,7 +492,7 @@ function buildPrizePool(){
   /* B 70%：苍穹星 67(10%) / 30(50%) / 15(40%)（相对 B 内占比） */
   P.push({id:'b-67',tier:'B',p:0.07,kind:'currency',amount:67,name:'苍穹星 ×67',desc:'大量星屑',owned:()=>false});
   P.push({id:'b-30',tier:'B',p:0.35,kind:'currency',amount:30,name:'苍穹星 ×30',desc:'一捧星屑',owned:()=>false});
-  P.push({id:'b-15',tier:'B',p:0.28,kind:'currency',amount:15,name:'苍穹星 ×15',desc:'几粒星屑',owned:()=>false});
+  P.push({id:'b-15',tier:'B',p:0.279,kind:'currency',amount:15,name:'苍穹星 ×15',desc:'几粒星屑',owned:()=>false});
   return P;
 }
 function rollOnce(){
@@ -501,7 +506,7 @@ function rollTen(){
   let hasA=false;
   for(let i=0;i<10;i++){
     const p=rollOnce();
-    if(p.tier==='A'||p.tier==='S'||p.tier==='SSS')hasA=true;
+    if(p.tier==='A'||p.tier==='S'||p.tier==='SSS'||p.tier==='XR')hasA=true;
     res.push(p);
   }
   if(!hasA){
@@ -512,7 +517,7 @@ function rollTen(){
 }
 /* 重复转化：A/S/SSS 抽中已拥有的道具时，当场按品质转化为苍穹星。
    A → 67，S → 267，SSS → 670（B 类为星屑，无重复概念，不在此列）。 */
-function dupRefund(tier){return tier==='SSS'?670:(tier==='S'?267:(tier==='A'?67:0));}
+function dupRefund(tier){return tier==='XR'?6700:(tier==='SSS'?670:(tier==='S'?267:(tier==='A'?67:0)));}
 function grantPrize(p){
   if(p.kind==='currency'){account.currency+=p.amount;return {dup:false,amount:p.amount};}
   if(p.kind==='note'){
@@ -532,6 +537,12 @@ function grantPrize(p){
     account.lobbyMusic=true;
     /* 第一次抽到就直接换上，不用再进设置手动开；之后关掉了再抽到也不会被动打开 */
     account.lobbyMusicOn=true;
+    return {dup:false};
+  }
+  if(p.kind==='xr'){
+    if(account.xr){const amt=dupRefund(p.tier);account.currency+=amt;return {dup:true,amount:amt};}
+    /* 第一次抽到整套血钻就自动换上，之后可在设置里开关；抽到就不再被动打开 */
+    account.xr=true;account.xrOn=true;
     return {dup:false};
   }
   return {dup:false};
@@ -809,11 +820,11 @@ function renderStore(){
   const bTen=$('#btnDrawTen');if(bTen)bTen.innerHTML='十连抽 <span>'+STAR_COST_TEN+'</span>'+starSVG(14);
   renderPrizeDetail();
 }
-function prizeTierName(t){return {SSS:'SSS 级',S:'S 级',A:'A 级',B:'B 级'}[t]||t;}
+function prizeTierName(t){return {XR:'XR 级',SSS:'SSS 级',S:'S 级',A:'A 级',B:'B 级'}[t]||t;}
 function renderPrizeDetail(){
   const body=$('#prizeModalBody');if(!body)return;
   const pool=buildPrizePool();
-  const tiers=['SSS','S','A','B'];
+  const tiers=['XR','SSS','S','A','B'];
   let html='';
   for(const t of tiers){
     const items=pool.filter(p=>p.tier===t);
@@ -822,6 +833,16 @@ function renderPrizeDetail(){
     html+=`<div class="pm-grid">`;
     for(const p of items){
       const owned=p.owned();
+      /* 隐藏款：详情页只给一个「隐藏款」占位，不露名字、不露图、不露描述 */
+      if(p.hidden){
+        html+=`<div class="pm-item pm-hidden ${owned?'owned':''}">
+          <div class="pm-ico-wrap"><span class="pm-ico xr">?</span></div>
+          <div class="pm-name">隐藏款</div>
+          <div class="pm-desc">？？？</div>
+          <div class="pm-own">${owned?'已拥有':'未拥有'}</div>
+        </div>`;
+        continue;
+      }
       let ico='';
       if(p.kind==='currency')ico=starSVG(26);
       else if(p.kind==='note')ico=noteSkinThumb(p.skinIndex);
@@ -870,7 +891,7 @@ function playDrawAnimation(items,ten){
   const reveal=$('#drawReveal');
   overlay.classList.add('active');overlay.classList.remove('flash');
   reveal.classList.remove('show');reveal.innerHTML='';
-  const tiers=['B','A','S','SSS'];
+  const tiers=['B','A','S','SSS','XR'];
   let top='B';
   for(const it of items){if(tiers.indexOf(it.prize.tier)>tiers.indexOf(top))top=it.prize.tier;}
   const cv=$('#drawCanvas');
@@ -890,7 +911,7 @@ function playDrawAnimation(items,ten){
       /* 揭晓前那道白屏：CSS 里是暖白淡入淡出（不再是瞬闪纯白），
          所以先亮 430ms 再让结果淡进来，600ms 后把遮罩层撤掉。 */
       overlay.classList.add('flash');
-      royalSfx(top==='SSS'?'sss':'reveal');
+      royalSfx(top==='XR'?'xr':(top==='SSS'?'sss':'reveal'));
       setTimeout(()=>showDrawReveal(items,ten),430);
       setTimeout(()=>overlay.classList.remove('flash'),700);
     }
@@ -898,6 +919,7 @@ function playDrawAnimation(items,ten){
   drawRaf=requestAnimationFrame(step);
 }
 function drawDrawLight(cv,k,tier){
+  if(tier==='XR'){drawXRLight(cv,k);return;}
   const c=cv.getContext('2d');
   const W=cv.width,H=cv.height,cx=W/2,cy=H/2;
   c.clearRect(0,0,W,H);
@@ -926,6 +948,49 @@ function drawDrawLight(cv,k,tier){
     const g=c.createRadialGradient(px,cy,0,px,cy,r);
     g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');
     c.fillStyle=g;c.beginPath();c.arc(px,cy,r,0,TAU);c.fill();
+  }
+
+  /* 1b · 奢华光效拖尾：中点身后一条动态流光丝带 + 宝石星芒（高级奢华科技风） */
+  {
+    const tLen=W*.5, tSeg=28;
+    const tc=a=>rainbow?('hsla('+((hue0+30)%360)+',100%,76%,'+a.toFixed(3)+')'):hexa(T.css,a);
+    /* 缎带主体：上头边 + 下头边围成一条向右渐隐、带波浪的流光带 */
+    c.beginPath();
+    c.moveTo(x,cy);
+    for(let i=0;i<=tSeg;i++){
+      const u=i/tSeg, tx=x+tLen*u;
+      const wav=Math.sin(k*2.6-u*3.2)*(3+24*u);
+      const half=1.5+8.5*Math.pow(1-u,1.25);
+      c.lineTo(tx,cy+wav-half);
+    }
+    for(let i=tSeg;i>=0;i--){
+      const u=i/tSeg, tx=x+tLen*u;
+      const wav=Math.sin(k*2.6-u*3.2)*(3+24*u);
+      const half=1.5+8.5*Math.pow(1-u,1.25);
+      c.lineTo(tx,cy+wav+half);
+    }
+    c.closePath();
+    const rg=c.createLinearGradient(x,0,x+tLen,0);
+    rg.addColorStop(0,tc(.42));rg.addColorStop(.55,tc(.18));rg.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=rg;c.fill();
+    /* 亮脊线：缎带中央一道极细高光 */
+    c.strokeStyle=tc(.55);c.lineWidth=1.1;
+    c.beginPath();c.moveTo(x,cy);
+    for(let i=1;i<=tSeg;i++){const u=i/tSeg;c.lineTo(x+tLen*u,cy+Math.sin(k*2.6-u*3.2)*(3+24*u));}
+    c.stroke();
+    /* 宝石星芒：沿丝带散布的旋转小钻，忽明忽暗 */
+    for(let i=0;i<14;i++){
+      const u=(i+.5)/14, tx=x+tLen*u;
+      const ty=cy+Math.sin(k*2.6-u*3.2)*(3+24*u);
+      const tw=.45+.55*Math.sin(k*12+i*1.9);
+      const s=(2.2+7.5*(1-u))*tw;
+      c.save();c.translate(tx,ty);c.rotate(k*.9+i*2.4);
+      c.fillStyle=tc(.75*tw);
+      c.fillRect(-s,-s,s*2,s*2);
+      c.fillStyle='rgba(255,255,255,'+(.5*tw).toFixed(3)+')';
+      c.fillRect(-s*.4,-s*.4,s*.8,s*.8);
+      c.restore();
+    }
   }
 
   /* 2 · 旋转放射光芒：绕头部的星芒束 */
@@ -1057,6 +1122,134 @@ function drawDrawLight(cv,k,tier){
 
   c.globalCompositeOperation='source-over';
 }
+/* ---- XR 血钻流光：极其绚丽的血钻点缀色（深红血晕 + 炽白钻光 + 金火流萤） ---- */
+function drawXRLight(cv,k){
+  const c=cv.getContext('2d');
+  const W=cv.width,H=cv.height,cx=W/2,cy=H/2;
+  c.clearRect(0,0,W,H);
+  const TAU=Math.PI*2;
+  const x=W*1.06-k*(W*1.14);
+  c.globalCompositeOperation='lighter';
+
+  /* 0 · 整屏深红血晕 */
+  const halo=c.createRadialGradient(x,cy,0,x,cy,W*.56);
+  halo.addColorStop(0,'rgba(255,31,75,.20)');
+  halo.addColorStop(.45,'rgba(120,0,30,.12)');
+  halo.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=halo;c.beginPath();c.arc(x,cy,W*.56,0,TAU);c.fill();
+
+  /* 1 · 血钻彗尾：深红→炽白，一串由远及近放大的钻光 */
+  const L=W*.5,N=72;
+  for(let i=0;i<N;i++){
+    const u=i/N, px=x-L*u;
+    const fade=Math.pow(1-u,1.65);
+    const r=3+58*Math.pow(1-u,1.1);
+    const mix=u<.5?('rgba(255,31,75,'+(fade*.5).toFixed(3)+')'):('rgba(255,255,255,'+(fade*.6).toFixed(3)+')');
+    const g=c.createRadialGradient(px,cy,0,px,cy,r);
+    g.addColorStop(0,mix);g.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=g;c.beginPath();c.arc(px,cy,r,0,TAU);c.fill();
+  }
+
+  /* 2 · 旋转血钻放射束（炽白钻石尖 + 血钻拖尾） */
+  c.save();c.translate(x,cy);c.rotate(k*2.6);
+  const rays=13;
+  for(let i=0;i<rays;i++){
+    c.rotate(TAU/rays);
+    const len=W*.32*(.5+.5*Math.sin(k*6+i*2.4));
+    const wA=3+6*Math.abs(Math.sin(k*5+i*1.9));
+    const g=c.createLinearGradient(20,0,len,0);
+    g.addColorStop(0,'rgba(255,255,255,.95)');
+    g.addColorStop(.4,'rgba(255,122,144,.9)');
+    g.addColorStop(1,'rgba(255,31,75,0)');
+    c.fillStyle=g;
+    c.beginPath();c.moveTo(18,0);c.lineTo(len,-wA);c.lineTo(len,wA);c.closePath();c.fill();
+  }
+  c.restore();
+
+  /* 3 · 白热钻石核 + 呼吸血环 */
+  const hg=c.createRadialGradient(x,cy,0,x,cy,38);
+  hg.addColorStop(0,'rgba(255,255,255,1)');
+  hg.addColorStop(.34,'rgba(255,214,226,.95)');
+  hg.addColorStop(.62,'rgba(255,31,75,.55)');
+  hg.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=hg;c.beginPath();c.arc(x,cy,38,0,TAU);c.fill();
+  c.strokeStyle='rgba(255,31,75,.8)';c.lineWidth=2.6;
+  c.beginPath();c.arc(x,cy,34+6*Math.sin(k*8),0,TAU);c.stroke();
+
+  /* 4 · 纵向镜头光斑 */
+  const bh=H*.78,by0=cy-bh/2;
+  const bg=c.createLinearGradient(0,by0,0,by0+bh);
+  bg.addColorStop(0,'rgba(0,0,0,0)');bg.addColorStop(.5,'rgba(255,31,75,.55)');bg.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=bg;
+  c.beginPath();c.moveTo(x,by0);c.quadraticCurveTo(x+12,cy,x,by0+bh);c.quadraticCurveTo(x-12,cy,x,by0);c.closePath();c.fill();
+
+  /* 5 · 横向血钻贯穿光带 */
+  const bw=W*.54,bx0=x-bw/2;
+  const hb=c.createLinearGradient(bx0,0,bx0+bw,0);
+  hb.addColorStop(0,'rgba(0,0,0,0)');hb.addColorStop(.5,'rgba(255,80,110,.5)');hb.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=hb;c.fillRect(bx0,cy-1.6,bw,3.2);
+
+  /* 6 · 扩散血钻冲击环（菱形切割） */
+  for(let r=0;r<3;r++){
+    const phase=(k*1.5+r/3)%1;
+    const rr=phase*W*.44;
+    c.save();c.translate(x,cy);c.rotate(k*.5+r);
+    c.strokeStyle='rgba(255,31,75,'+((1-phase)*.55).toFixed(3)+')';
+    c.lineWidth=2+(1-phase)*4;
+    c.strokeRect(-rr,-rr,rr*2,rr*2);
+    c.restore();
+  }
+
+  /* 7 · 钻石星尘（白色闪钻 + 红钻 + 金色流萤） */
+  const rnd=n=>{const s=Math.sin(n)*43758.5453;return s-Math.floor(s);};
+  for(let i=0;i<60;i++){
+    const sx=x-W*.6*rnd(i*1.37);
+    const sy=cy+(rnd(i*2.71)-.5)*H*.72;
+    const tw=.5+.5*Math.sin(k*14+i*2.4);
+    const sr=1+3*tw;
+    const kind=rnd(i*7.3);
+    let col;
+    if(kind<.45)col='rgba(255,255,255,'+(tw*.95).toFixed(3)+')';
+    else if(kind<.8)col='rgba(255,31,75,'+(tw*.9).toFixed(3)+')';
+    else col='rgba(255,215,106,'+(tw*.8).toFixed(3)+')';
+    c.fillStyle=col;c.beginPath();c.arc(sx,sy,sr,0,TAU);c.fill();
+  }
+
+  /* 8 · 四芒钻石十字耀斑（白色钻光） */
+  const fs=32+12*Math.sin(k*9);
+  c.save();c.translate(x,cy);c.rotate(k*.7);
+  for(let q=0;q<2;q++){
+    c.rotate(q?Math.PI/4:0);
+    const fg=c.createLinearGradient(-fs,0,fs,0);
+    fg.addColorStop(0,'rgba(0,0,0,0)');
+    fg.addColorStop(.5,'rgba(255,255,255,.9)');
+    fg.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=fg;
+    c.beginPath();c.moveTo(-fs,0);c.lineTo(0,-fs*.32);c.lineTo(fs,0);c.lineTo(0,fs*.32);c.closePath();c.fill();
+  }
+  c.restore();
+
+  /* 9 · 环绕椭圆血环 */
+  c.save();c.translate(x,cy);
+  for(let q=0;q<2;q++){
+    c.rotate(k*1.5+q*Math.PI/2);
+    c.strokeStyle='rgba(255,60,90,.5)';c.lineWidth=1.7;
+    c.beginPath();c.ellipse(0,0,46,16+5*Math.sin(k*7),0,0,TAU);c.stroke();
+  }
+  c.restore();
+
+  /* 10 · 火花飞溅（白色钻碎 + 红钻） */
+  for(let i=0;i<28;i++){
+    const ang=i/28*TAU + k*1.4;
+    const d=(28+78*((i*.61)%1))*(.35+.65*k);
+    const px2=x+Math.cos(ang)*d, py2=cy+Math.sin(ang)*d*.6;
+    const pr=1+2.4*((i*.61)%1);
+    c.fillStyle=(i%3===0)?'rgba(255,255,255,.9)':'rgba(255,60,95,.75)';
+    c.beginPath();c.arc(px2,py2,pr,0,TAU);c.fill();
+  }
+
+  c.globalCompositeOperation='source-over';
+}
 function showDrawReveal(items,ten){
   const reveal=$('#drawReveal');if(!reveal)return;
   let html='<div class="dr-title"><i class="dr-crown"></i><span>'+(ten?'TEN DRAWS · 十连':'DRAW · 单抽')+'</span><i class="dr-crown"></i></div><div class="dr-grid'+(ten?' ten':'')+'">';
@@ -1071,6 +1264,7 @@ function showDrawReveal(items,ten){
     else if(p.kind==='scenery')ico='<span class="dr-ico scenery"></span>';
     else if(p.kind==='phoneui')ico='<span class="dr-ico phoneui"></span>';
     else if(p.kind==='lobbymusic')ico=pianoBGMThumb(48);
+    else if(p.kind==='xr')ico='<span class="dr-ico xr"></span>';
     html+=`<div class="dr-card tier-${p.tier.toLowerCase()}">
       <i class="dr-corner tl"></i><i class="dr-corner tr"></i><i class="dr-corner bl"></i><i class="dr-corner br"></i>
       <i class="dr-gem"></i>
@@ -1142,6 +1336,8 @@ function compactSaveBlob(){
   if(a.lobbyMusic)flags|=256;
   if(a.lobbyMusicOn)flags|=512;
   if(a.giftLaoda)flags|=1024;
+  if(a.xr)flags|=2048;
+  if(a.xrOn)flags|=4096;
   const s={};
   for(const k in DEFAULT_SETTINGS){if(settings[k]!==DEFAULT_SETTINGS[k])s[k]=settings[k];}
   const b={};
@@ -1235,7 +1431,7 @@ function mergeAccountInto(cur,src){
   const un=(x,y)=>Array.from(new Set([...(Array.isArray(x)?x:[0]),...(Array.isArray(y)?y:[0])])).sort((p,q)=>p-q);
   out.unlockedNote=un(a.unlockedNote,b.unlockedNote);
   out.unlockedTrack=un(a.unlockedTrack,b.unlockedTrack);
-  ['phone','lobby','scenery','phoneui','phoneOn','lobbyOn','sceneryOn','phoneuiOn','lobbyMusic','lobbyMusicOn','giftLaoda']
+  ['phone','lobby','scenery','phoneui','phoneOn','lobbyOn','sceneryOn','phoneuiOn','lobbyMusic','lobbyMusicOn','xr','xrOn','giftLaoda']
     .forEach(k=>{out[k]=!!(a[k]||b[k]);});
   /* 账号 id 跟着存档走；本机已有 id 时保持本机的（同名不同 id 不会互相顶掉） */
   out.id=a.id||b.id||'';
@@ -1282,6 +1478,7 @@ function applySaveBlob(obj){
         phone:!!(f&1),lobby:!!(f&2),scenery:!!(f&4),phoneui:!!(f&8),
         phoneOn:!!(f&16),lobbyOn:!!(f&32),sceneryOn:!!(f&64),phoneuiOn:!!(f&128),
         lobbyMusic:!!(f&256),lobbyMusicOn:!!(f&512),giftLaoda:!!(f&1024),
+        xr:!!(f&2048),xrOn:!!(f&4096),
         draws:Math.max(0,Math.floor(Number(a[5])||0))
       };
     }else if(obj.account&&typeof obj.account==='object'){
@@ -2334,7 +2531,7 @@ const CH1_T3={id:'ch1-7',chapterId:'ch1',no:'TRACK 03',title:'テリトリーバ
 const RIP={id:'ch1-4',chapterId:'ch1',no:'TRACK 04',title:'R.I.P.',artist:'—',charter:'@__@',bpm:'192',length:'02:30',notes:1060,level:14,boss:false,chart:'rip',audio:'rip.mp3',cover:'R.I.P.avif',state:'locked',fingers:'dual'};
 const WELKIN={id:'ch1-5',chapterId:'ch1',no:'TRACK 06',title:'WELKIN',artist:'WELKIN',charter:'Welkin',bpm:'150',length:'04:12',notes:1662,level:16,boss:true,chart:'welkin',audio:'WELKIN.mp3',cover:'W.avif',state:'locked',fingers:'multi'};
 const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',artist:'—',charter:'WeIkin',bpm:'181',length:'02:45',notes:1400,level:15,boss:false,chart:'corr',audio:'Corrupted Entity.mp3',cover:'Corr.avif',state:'locked',fingers:'dual'};
-/* EX 章节 2026-11-28 扩成 4 首：Mr.Werewolf / Princess of winter / XeroaBanner
+/* EX 章节 2026-11-28 扩成 4 首、11-29 补成 5 首：Mr.Werewolf / Princess of winter / XeroaBanner
    三首新谱插在最前面（EX TRACK 01→03），Still 顺延成 TRACK 04。
    Still 的 id 仍然是 ex-1——老存档的清关记录、最佳成绩全挂在 id 上，改号不碰它们。
    三首新曲的曲绘都换成了 AVIF（原图 jpg/png 大 3~50 倍），webp 兜底由 imgUrl 自动切；
@@ -2348,12 +2545,22 @@ const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',ar
    右边 55%~82%：早先写 84% 是为了不把「姫」字切一半，结果是整块画面只剩飘起来的
    头发和曲名，人物被推出框外——取景该守的是人物，字本来就是标题，屏幕上有。 */
 const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',artist:'—',charter:'？？？',bpm:'175',length:'02:32',notes:840,level:10,boss:false,chart:'mywolf',audio:'my.mp3?v=192k',cover:'my.avif',state:'locked',fingers:'multi'};
-const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 02',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:16,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
-const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 03',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:18,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
-const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 04',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
+/* 2026-11-29 新增 Arrogation，插在第二关（Mr.Werewolf 之后），
+   原来的 TRACK 02→04 三首整体顺延成 03→05（id 不变，老存档的清关记录、
+   最佳成绩都挂在 id 上）。谱面 arrogation.qua：770 键 / 2 长条、175 BPM，
+   最后一颗在 100.142s；音乐 arrogation.mp3 105.27s，前 1.0s 是静音头，
+   所以谱面第一颗正好落在 1.4s。
+   曲绘原来的 jpg 1280×720 有 198KB，转成 AVIF（crf 32）压到 107KB 再带上；
+   这张是横幅、人物贴在左边，所以取景跟 winter 一样写 artPos/artObj 先把人框住。
+   曲名按用户给的口径写 Arrogation（不带 qua 里那个 (Cut Ver.)）；
+   曲师照旧不写，铺师 ？？？，多指。 */
+const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',artist:'—',charter:'？？？',bpm:'175',length:'01:45',notes:770,level:12,boss:false,chart:'arrogation',audio:'arrogation.mp3?v=192k',cover:'arrogation.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
+const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 03',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:16,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
+const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 04',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:18,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
+const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 05',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
    进来默认选中哪一首见 EX_DEFAULT_INDEX。 */
-function makeExSongs(){return [EX_WOLF,EX_WINTER,EX_XBG,STILL];}
+function makeExSongs(){return [EX_WOLF,EX_ARRO,EX_WINTER,EX_XBG,STILL];}
 /* 主线序章：单曲章节，曲目 W。它有自己的选歌页（DATAFALL），和初章 TRACK 05 的占位互不影响。 */
 const PROLOGUE_W={id:'prologue-1',chapterId:'prologue',no:'TRACK 01',title:'W.',artist:'WELKIN',charter:'Welkin',bpm:'152',length:'01:26',notes:87,level:2,boss:false,chart:'w',audio:'w.（.mp3',cover:'wel.avif',state:'available',fingers:'dual'};
 /* 终章普通曲（占位）：TRACK 01→06，魔王曲 TRACK 07，收尾曲 TRACK 08(secret)。
@@ -4069,6 +4276,9 @@ function syncSettingsUI(){
   const ts=$('#tScenery');if(ts){ts.classList.toggle('locked',!account.scenery);setSwitch('#tScenery',!!account.sceneryOn);}
   const tui=$('#tPhoneui');if(tui){tui.classList.toggle('locked',!account.phoneui);setSwitch('#tPhoneui',!!account.phoneuiOn);}
   const tlbm=$('#tLobbyMusic');if(tlbm){tlbm.classList.toggle('locked',!account.lobbyMusic);setSwitch('#tLobbyMusic',!!account.lobbyMusicOn);}
+  /* XR 血钻奢靡：没抽到之前设置里根本不出现这一行，抽到才冒出来 */
+  const xrRow=$('#xrRow');if(xrRow)xrRow.classList.toggle('show',!!account.xr);
+  const txr=$('#tXr');if(txr)setSwitch('#tXr',!!account.xrOn);
   if(user)$('#setUser').textContent=user.name;
   setSwitch('#tLinkSave',settings.linkSave);
   refreshSaveHealth();
@@ -4621,6 +4831,15 @@ function royalSfx(kind){
     royalTone(1318.5,.2,.55,.18,'triangle');
     royalTone(1567.98,.26,.6,.18,'triangle');
     royalTone(2093,.32,.75,.16,'sine');
+  }else if(kind==='xr'){/* XR 血钻大奖：低音轰鸣 + 高亢血钻琶音 */
+    royalTone(174.61,0,.5,.15,'sine');
+    royalTone(261.63,.05,.5,.14,'triangle');
+    royalTone(392,.1,.55,.15,'sine');
+    royalTone(587.33,.16,.6,.16,'triangle');
+    royalTone(783.99,.22,.7,.17,'sine');
+    royalTone(1174.66,.28,.8,.16,'triangle');
+    royalTone(1567.98,.36,1,.16,'sine');
+    royalTone(2093,.44,1.1,.15,'sine');
   }
 }
 
@@ -4796,7 +5015,10 @@ const CHART_META={
      final 沿用既有口径 = 谱面最后一颗音符的原始秒数。 */
   mywolf:{duration:150.2,final:142.862},
   winter:{duration:143.04,final:138.273},
-  xbg:{duration:119.25,final:118.055}
+  xbg:{duration:119.25,final:118.055},
+  /* Arrogation：音频 105.27s，103.5s 之后只剩 -40dB 以下的淡出尾巴，
+     duration 取 104.0 让尾巴放完、结算别干等；final = 谱面最后一颗 100.142s。 */
+  arrogation:{duration:104.0,final:100.142}
 };
 const KEYS=['c','v','b','n'];
 
@@ -4988,6 +5210,7 @@ function generateBeatmap(){
   else if(selectedSong&&selectedSong.chart==='mywolf')buildMywolfChart();
   else if(selectedSong&&selectedSong.chart==='winter')buildWinterChart();
   else if(selectedSong&&selectedSong.chart==='xbg')buildXBGChart();
+  else if(selectedSong&&selectedSong.chart==='arrogation')buildArrogationChart();
   finalizeChart();
   applyBreakConversion();
   if(selectedSong)selectedSong.notes=game.notes.reduce((a,n)=>a+(n.perform?0:1),0);
@@ -6047,7 +6270,8 @@ const CHART_BUNDLE={
   cyber:{fn:'buildCyberChart',file:'cyber_chart.js'},
   mywolf:{fn:'buildMywolfChart',file:'mywolf_chart.js'},
   winter:{fn:'buildWinterChart',file:'winter_chart.js'},
-  xbg:{fn:'buildXBGChart',file:'xbg_chart.js'}
+  xbg:{fn:'buildXBGChart',file:'xbg_chart.js'},
+  arrogation:{fn:'buildArrogationChart',file:'arrogation_chart.js'}
 };
 function chartBuilderReady(chart){
   const def=CHART_BUNDLE[chart];
@@ -9416,6 +9640,11 @@ function wireUI(){
     if(!account.lobbyMusicOn)stopLobbyBgm();
     else if(state==='PHONE'&&!settingsApp.classList.contains('active'))syncUIMusic(true);
     uiSound(1.3);
+  });
+  bind('#tXr','click',()=>{
+    if(!account.xr){showExNotice('LOCKED','抽中「血钻奢靡」后解锁');uiSound(.6);return;}
+    account.xrOn=!account.xrOn;saveAccount();applySkins();
+    setSwitch('#tXr',account.xrOn);syncSettingsUI();uiSound(1.3);
   });
   bind('#btnExport','click',async()=>{
     uiSound(1.3);
