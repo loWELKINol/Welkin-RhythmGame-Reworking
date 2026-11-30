@@ -236,6 +236,11 @@ h1,h2,h3,p{margin:0}
 .boot-mark span{font:700 46px/1 var(--font-d);color:#dff8ff;text-shadow:0 0 34px rgba(34,228,255,.7);z-index:2}
 .boot-mark i{position:absolute;inset:0;border:1px solid rgba(34,228,255,.5);transform:rotate(45deg);box-shadow:0 0 30px rgba(34,228,255,.12),inset 0 0 24px rgba(34,228,255,.1);animation:markSpin 8s linear infinite}
 .boot-mark i::after{content:'';position:absolute;inset:8px;border:1px dashed rgba(143,108,255,.4)}
+/* 星芒 / 光环 / 流光（.xr-flare / .xr-halo / .xr-aura / .xr-glints）必须完全脱离网格。
+   它们在非 XR 皮肤下没有 position:absolute，就变成 grid 的自动排布项：各自占一行，
+   112px 的框被切成好几行，W 那一行只剩 46px 高、贴着框顶，于是 W 比菱形中心高 ~30px。
+   （XR 皮肤本来就给它们加了 absolute，所以只有原皮看得出来 —— 2026-11-30 修） */
+.boot-mark>b{position:absolute;inset:0;pointer-events:none}
 @keyframes markSpin{to{transform:rotate(405deg)}}
 .boot-title{font:600 16px/1 var(--font-m);letter-spacing:.55em;text-indent:.55em;color:#cdefff}
 .boot-title em{font-style:normal;color:var(--cy2);margin:0 6px}
@@ -2936,6 +2941,10 @@ body.perf-eco .dr-card.tier-sss .dr-glow{animation:none!important}
    SSS 皇室大厅家具（body.sss-lobby 才显示）
    —— 线脚 / 纹章 / 窗帘 / 鎏金窗框柱 / 书架 / 相框 / 座钟 / 花瓶 / 桌毯
    全部静态，窗外夜景保留
+   ★ 层级红线：手机（.phone-rig）是 z-index:5，家具一律 ≤4。
+   窄屏（手机竖屏）下 .phone 几乎顶满屏宽，左花瓶 / 右座钟就在手机边上，
+   之前它们写的是 z-index:6/7，会压到手机 UI 上（挡 SET / COMM）——别改回去。
+   桌面端它们离手机很远，压不压都一样。2026-11-30 修。
    ============================================================ */
 .royal-props{display:none}
 body.sss-lobby .royal-props{display:block;position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -2952,7 +2961,7 @@ body.sss-lobby .rp-cornice::after{content:'';position:absolute;left:0;right:0;bo
 /* 天花板纹章 → 移到大厅最右下角：像一枚摆在天鹅绒坐垫上的鎏金皇冠（2026-11-29 按要求搬位）。
    尺寸跟着 vw 走（上限 104×66），贴住右下角；z-index 高于右墙窗帘所以压在其上，
    窄屏（1024 / iPad 竖屏）按比例缩小，不跟座钟、右墙相框打架。 */
-body.sss-lobby .rp-crest{position:absolute;right:1vw;bottom:1.5vh;width:min(104px,7.6vw);height:min(66px,4.83vw);z-index:7}
+body.sss-lobby .rp-crest{position:absolute;right:1vw;bottom:1.5vh;width:min(104px,7.6vw);height:min(66px,4.83vw);z-index:4}
 body.sss-lobby .rp-crest::before{content:'';position:absolute;inset:0 8.6% 21%;
   background:
     radial-gradient(circle at 18% 62%,#ffd3da 0 1px,#e0203c 1.8px,#7a0f22 4.4px,transparent 5px),
@@ -3014,7 +3023,7 @@ body.sss-lobby .rp-painting .frame{position:absolute;inset:6px;border:1px solid 
 body.sss-lobby .rp-painting::after{content:'';position:absolute;inset:12px;background:
   radial-gradient(ellipse at 40% 35%,rgba(232,200,118,.5),transparent 55%),linear-gradient(160deg,#e6d8b4,#cbb48a)}
 /* 鎏金座钟（桌摆） */
-body.sss-lobby .rp-fireplace{position:absolute;right:11vw;bottom:15vh;width:76px;height:150px;z-index:6;
+body.sss-lobby .rp-fireplace{position:absolute;right:11vw;bottom:15vh;width:76px;height:150px;z-index:4;
   background:linear-gradient(160deg,#f7e3a8,#c9983a 50%,#8a6a1f);border-radius:12px 12px 8px 8px;
   box-shadow:inset 0 0 0 2px rgba(90,60,10,.5),0 18px 40px rgba(0,0,0,.45)}
 body.sss-lobby .rp-fireplace .mantel{position:absolute;left:50%;top:-22px;width:94px;height:46px;transform:translateX(-50%);
@@ -3029,7 +3038,7 @@ body.sss-lobby .rp-fireplace .grate{position:absolute;left:50%;bottom:-14px;widt
 body.sss-lobby .rp-fireplace .ornt{position:absolute;left:50%;bottom:-28px;width:11px;height:16px;transform:translateX(-50%);
   background:radial-gradient(circle,#fff6db,#c9983a);border-radius:50%;box-shadow:0 0 10px rgba(232,200,118,.6)}
 /* 鎏金花瓶 */
-body.sss-lobby .rp-vase{position:absolute;left:11vw;bottom:14vh;width:70px;height:120px;z-index:6}
+body.sss-lobby .rp-vase{position:absolute;left:11vw;bottom:14vh;width:70px;height:120px;z-index:4}
 body.sss-lobby .rp-vase .body{position:absolute;left:50%;bottom:0;width:56px;height:78px;transform:translateX(-50%);
   background:linear-gradient(140deg,#fffdf2 0%,#e8c876 30%,#9a7423 72%,#6b5217);
   clip-path:polygon(18% 0,82% 0,100% 46%,92% 100%,8% 100%,0 46%);
@@ -3041,7 +3050,7 @@ body.sss-lobby .rp-vase .flower::before{left:-19px;transform:rotate(-30deg)}
 body.sss-lobby .rp-vase .flower::after{left:3px;transform:rotate(30deg)}
 body.sss-lobby .rp-vase .body::after{content:'';position:absolute;left:50%;bottom:30%;width:1px;height:30%;transform:translateX(-50%);background:rgba(247,227,168,.4)}
 /* 金桌毯（desk 桌布） */
-body.sss-lobby .rp-carpet{position:absolute;left:50%;bottom:10vh;width:min(980px,84vw);height:24vh;transform:translateX(-50%);z-index:4;
+body.sss-lobby .rp-carpet{position:absolute;left:50%;bottom:10vh;width:min(980px,84vw);height:24vh;transform:translateX(-50%);z-index:3;
   background:
     linear-gradient(45deg,rgba(232,200,118,.16) 0 10px,transparent 10px 34px),
     linear-gradient(-45deg,rgba(232,200,118,.16) 0 10px,transparent 10px 34px),
@@ -3051,6 +3060,14 @@ body.sss-lobby .rp-carpet{position:absolute;left:50%;bottom:10vh;width:min(980px
 body.sss-lobby .rp-carpet::before{content:'';position:absolute;inset:14px;border:1px solid rgba(232,200,118,.5);border-radius:10px}
 body.sss-lobby .rp-carpet::after{content:'';position:absolute;left:50%;top:50%;width:120px;height:120px;transform:translate(-50%,-50%) rotate(45deg);
   border:2px solid rgba(232,200,118,.5);box-shadow:0 0 0 40px rgba(232,200,118,.08),0 0 0 80px rgba(232,200,118,.05)}
+
+/* 窄屏（手机竖屏）：手机几乎顶满屏宽，左右两边只剩 ~57px。
+   花瓶 / 座钟往屏幕边上再贴一点、缩到 .92，让它们「立在手机后面」而不是只漏一条边。
+   层级依旧压在 .phone-rig(5) 之下（见本节开头的层级红线）。 */
+@media (max-width:700px){
+  body.sss-lobby .rp-vase{left:.5vw;transform:scale(.92);transform-origin:0 100%}
+  body.sss-lobby .rp-fireplace{right:.5vw;transform:scale(.92);transform-origin:100% 100%}
+}
 
 /* ============================================================
    SSS 手机鎏金雕花（body.sss-phone 显示）
@@ -3155,12 +3172,20 @@ body.sss-phoneui .phone-screen::after{background:
   linear-gradient(115deg,rgba(255,244,205,.07),transparent 30%,transparent 70%,rgba(255,244,205,.03)),
   repeating-linear-gradient(to bottom,transparent 0 3px,rgba(0,0,0,.13) 3px 4px)}
 
-/* 整屏流动鎏金光带（动态鎏金核心） */
+/* 整屏流动鎏金光带（动态鎏金核心）
+   2026-11-30：光带改成 transform 平移 + 首尾透明度淡入淡出。
+   以前是 animation 里直接改 left（每帧重排 + 重绘），到 55% 直接跳回 -60%，
+   又没有任何淡出，看起来像「瞬间移动」。现在：平移只走合成层，两端都淡到 0。 */
 body.sss-phoneui .phone-screen::before{content:'';position:absolute;left:-60%;top:-20%;width:46%;height:140%;z-index:21;pointer-events:none;
   transform:skewX(-18deg);
   background:linear-gradient(100deg,transparent,rgba(255,236,190,.13),rgba(255,244,205,.3),rgba(255,236,190,.13),transparent);
-  animation:phoneuiGilt 5.4s cubic-bezier(.4,0,.2,1) infinite}
-@keyframes phoneuiGilt{0%{left:-60%}55%,100%{left:125%}}
+  animation:phoneuiGilt 5.4s linear infinite}
+@keyframes phoneuiGilt{
+  0%{transform:skewX(-18deg) translateX(0);opacity:0}
+  14%{opacity:1}
+  40%{opacity:1}
+  54%{transform:skewX(-18deg) translateX(402%);opacity:0}
+  100%{transform:skewX(-18deg) translateX(402%);opacity:0}}
 body.perf-eco .phone-screen::before{animation:none!important}
 
 body.sss-phoneui .notch{background:#0c0803;box-shadow:inset 0 0 0 1px rgba(247,227,168,.35)}
@@ -3290,7 +3315,7 @@ body.sss-phoneui .phone-boot-line{background:linear-gradient(90deg,transparent,#
 body.xr .phone-rig .phone{background:linear-gradient(150deg,#ff7a95 0%,#e01040 16%,#7a0028 40%,#3f0013 60%,#a3002a 82%,#ff5f7a 100%);
   box-shadow:0 50px 110px rgba(0,0,0,.72),0 0 74px rgba(255,47,85,.42),inset 0 0 0 1px rgba(255,173,190,.7),inset 0 0 34px rgba(0,0,0,.78)}
 body.xr .phone-frame{position:relative;background:#150007;padding:calc(var(--pw)*.028);
-  box-shadow:inset 0 0 0 2px rgba(255,107,138,.5),inset 0 0 0 3px rgba(60,0,16,.85),inset 0 0 22px rgba(0,0,0,.8)}
+  box-shadow:inset 0 0 0 1px rgba(255,95,122,.55),inset 0 0 0 2px rgba(255,107,138,.5),inset 0 0 0 3px rgba(60,0,16,.85),inset 0 0 22px rgba(0,0,0,.8)}
 /* 血钻边框细节：红宝石多棱切面 + 天然裂纹 + 星点光彩（只落在边框环上，不遮屏幕） */
 body.xr .phone-frame::before{content:'';position:absolute;inset:0;border-radius:calc(var(--pw)*.118);pointer-events:none;
   background:
@@ -3311,9 +3336,15 @@ body.xr .phone-frame::after{content:'';position:absolute;inset:0;border-radius:c
   -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   mask-composite:exclude;
-  animation:xrBezelShine 3.8s cubic-bezier(.4,0,.2,1) infinite}
+  animation:xrBezelShine 4.4s linear infinite}
 @keyframes xrFacetBreath{0%,100%{filter:brightness(1) hue-rotate(0deg)}50%{filter:brightness(1.12) hue-rotate(-7deg)}}
-@keyframes xrBezelShine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}
+/* 边框高光也补上淡入淡出（4.4s，和外壳 3.8s、屏幕 5s 错开，不会一起"跳"） */
+@keyframes xrBezelShine{
+  0%{background-position:130% 0;opacity:0}
+  20%{opacity:.9}
+  50%{opacity:.9}
+  70%{background-position:-130% 0;opacity:0}
+  100%{background-position:-130% 0;opacity:0}}
 body.perf-eco .phone-frame::before,body.perf-eco .phone-frame::after{animation:none!important}
 body.xr .phone-side{background:linear-gradient(180deg,#ff5f7a,#8f0a2c)}
 body.xr .notch{background:#180008;box-shadow:inset 0 0 0 1px rgba(255,95,122,.45)}
@@ -3348,13 +3379,22 @@ body.xr .phone-gild .gem::after{content:'';position:absolute;left:50%;top:50%;wi
   filter:blur(.4px);mix-blend-mode:screen;opacity:0;
   animation:xrGemSpark 2.9s ease-in-out infinite}
 @keyframes xrGemSpark{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(0deg)}12%{opacity:.95;transform:translate(-50%,-50%) scale(1) rotate(0deg)}28%{opacity:.12;transform:translate(-50%,-50%) scale(1.1) rotate(45deg)}44%{opacity:0}58%{opacity:.7;transform:translate(-50%,-50%) scale(.75) rotate(90deg)}72%{opacity:.12}100%{opacity:0}}
-/* 动态光泽：外壳上一道缓缓扫过的红宝石高光（低透明，不盖住天气屏内容） */
+/* 动态光泽：外壳上一道缓缓扫过的红宝石高光（低透明，不盖住天气屏内容）
+   2026-11-30：这是 XR 手机上第二道「光柱」，和屏幕里那道会在屏上交叉。
+   以前 3.4s 一个循环、跑完 60% 就在 -125% 硬等着跳回 125%，两端都没有淡出，
+   和屏幕光带一起看就是「两道光瞬间移动」。现在改成 3.8s 线性 + 首尾淡入淡出。
+   内圈那 1px 红线同时挪到 .phone-frame 的 inset 描边里 —— 它原来就压在 frame 的 2px 环底下，
+   留在这里会跟着光带一起闪。 */
 body.xr .phone-rig .phone::before{content:'';position:absolute;inset:calc(var(--pw)*.004);z-index:23;pointer-events:none;border-radius:inherit;
   background:linear-gradient(115deg,transparent 34%,rgba(255,214,226,.22) 46%,rgba(255,255,255,.42) 50%,rgba(255,214,226,.22) 54%,transparent 66%);
   background-size:230% 100%;background-position:125% 0;
-  animation:xrGloss 3.4s cubic-bezier(.4,0,.2,1) infinite;
-  box-shadow:inset 0 0 0 1px rgba(255,95,122,.55)}
-@keyframes xrGloss{0%{background-position:125% 0}60%,100%{background-position:-125% 0}}
+  animation:xrGloss 3.8s linear infinite}
+@keyframes xrGloss{
+  0%{background-position:125% 0;opacity:0}
+  18%{opacity:.92}
+  44%{opacity:.92}
+  64%{background-position:-125% 0;opacity:0}
+  100%{background-position:-125% 0;opacity:0}}
 body.perf-eco .phone::before{animation:none!important}
 
 /* ============================================================
@@ -3364,11 +3404,12 @@ body.xr .phone-screen{background:radial-gradient(120% 90% at 50% 6%,#2a000c 0%,#
 body.xr .phone-screen::after{background:
   linear-gradient(115deg,rgba(255,143,166,.07),transparent 30%,transparent 70%,rgba(255,143,166,.04)),
   repeating-linear-gradient(to bottom,transparent 0 3px,rgba(0,0,0,.15) 3px 4px)}
-/* 整屏流动血钻光带（血钻流光核心） */
+/* 整屏流动血钻光带（血钻流光核心）
+   和鎏金那条同一套 keyframes：translateX 平移 + 两端淡入淡出，不再瞬间回位。 */
 body.xr .phone-screen::before{content:'';position:absolute;left:-60%;top:-20%;width:46%;height:140%;z-index:21;pointer-events:none;
   transform:skewX(-18deg);
   background:linear-gradient(100deg,transparent,rgba(255,111,138,.14),rgba(255,255,255,.22),rgba(255,47,85,.28),rgba(255,255,255,.22),rgba(255,111,138,.14),transparent);
-  animation:phoneuiGilt 5s cubic-bezier(.4,0,.2,1) infinite}
+  animation:phoneuiGilt 5s linear infinite}
 body.perf-eco .phone-screen::before{animation:none!important}
 body.xr .notch{background:#0c0003;box-shadow:inset 0 0 0 1px rgba(255,95,122,.4)}
 /* 背景极光 → 血钻（红 / 玫红 / 白钻） */
@@ -3741,8 +3782,9 @@ body.xr .boot::before{width:86vw;height:86vw;
   background:radial-gradient(circle,rgba(255,47,85,.20) 0%,rgba(180,0,40,.16) 30%,rgba(90,0,24,.07) 52%,transparent 66%);
   filter:blur(24px)}
 /* W 后面的那颗菱形：给一点内部切面，看着是一颗钻而不是一个框；
-   XR 下让它固定在 45°（不再自转），否则转到 0° 的那一下会读成一个方框 */
-body.xr .boot-mark i{animation:none;transform:rotate(45deg);border-color:rgba(255,190,205,.75);
+   XR 下也让它慢慢自转（9s，比原皮 8s 再沉一点），转数对齐 markSpin 的 45°→405°，
+   起始角还是 45°，所以每一圈经过 0°/90°/180° 时靠 border-radius + 切面不至于读成硬方框 */
+body.xr .boot-mark i{animation:markSpin 9s linear infinite;transform:rotate(45deg);border-radius:7%;border-color:rgba(255,190,205,.75);
   box-shadow:0 0 26px rgba(255,47,85,.32),0 0 64px rgba(255,47,85,.15),inset 0 0 22px rgba(255,47,85,.18),inset 0 0 2px rgba(255,255,255,.25);
   background:conic-gradient(from 45deg at 50% 50%,
   rgba(255,255,255,.06),rgba(255,47,85,.15) 12%,rgba(255,214,226,.05) 25%,rgba(122,0,40,.17) 37%,
