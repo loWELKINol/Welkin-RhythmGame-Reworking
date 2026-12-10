@@ -2237,9 +2237,12 @@ body.perf-lite .ex-beam:before{animation-duration:18s}
   .ex-start{width:170px;height:44px;bottom:4.4%}
   .ex-hint{bottom:1.6%}
   .ex-ticks{display:none}
-  /* 切换键在窄屏收窄：四格 + 两个箭头要能塞进 390px 一行 */
+  /* 切换键在窄屏收窄：六格 + 两个箭头要能塞进 390px 一行。
+     2026-12-10 EX 到六首以后不再写死每格宽度（58px × 6 + 箭头就溢出了），
+     改成「箭头固定、六格平分剩下的宽」，320px 的老机器也不会顶出去。 */
   .ex-bus{bottom:21%;gap:5px;padding:0 10px}
-  .ex-tab{width:clamp(58px,13vw,120px);height:32px;padding:0 6px}
+  .ex-bus-tabs{flex:1 1 auto;min-width:0;gap:4px}
+  .ex-tab{width:auto;flex:1 1 0;min-width:0;height:32px;padding:0 5px}
   .ex-tab b{font-size:7.5px}
   .ex-tab i{font-size:5.5px;letter-spacing:.06em}
   .ex-arrow{width:20px;height:32px}

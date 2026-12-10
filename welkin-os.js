@@ -2643,7 +2643,7 @@ const CH2_LA={id:'ch2-7',chapterId:'ch2',no:'TRACK 03',title:'Lamentation',artis
 const CH2_LADY={id:'ch2-4',chapterId:'ch2',no:'TRACK 04',title:'Grievous Lady',artist:'WELKIN',charter:'Welkin',bpm:'106',length:'02:22',notes:1500,level:17,boss:false,chart:'lady',audio:'Lady.mp3',cover:'bn.avif',state:'locked',fingers:'multi'};
 const CH2_PEN={id:'ch2-5',chapterId:'ch2',no:'TRACK 05',title:'Pentiment',artist:'WELKIN',charter:'Welkin',bpm:'111',length:'02:41',notes:1213,level:18,boss:false,chart:'pen',audio:'pen.mp3',cover:'pen.avif',state:'locked',fingers:'dual'};
 const CH2_FB={id:'ch2-6',chapterId:'ch2',no:'TRACK 06',title:'Tempestissimo',artist:'WELKIN',charter:'Welkin',bpm:'116',length:'02:18',notes:1750,level:19,boss:false,chart:'fb',audio:'fb.mp3',cover:'fb.avif',state:'locked',fingers:'multi'};
-const CH2_CYBER={id:'ch2-boss',chapterId:'ch2',no:'TRACK 07',title:'CyberAttack',artist:'WELKIN',charter:'Welkin',bpm:'130',length:'03:21',notes:2270,level:20,boss:true,chart:'cyber',audio:'Cyber.mp3',cover:'ca.avif',state:'locked',fingers:'multi'};
+const CH2_CYBER={id:'ch2-boss',chapterId:'ch2',no:'TRACK 07',title:'CyberAttack',artist:'WELKIN',charter:'Welkin',bpm:'130',length:'03:21',notes:2285,level:20,boss:true,chart:'cyber',audio:'Cyber.mp3',cover:'ca.avif',state:'locked',fingers:'multi'};
 function makeCh2Songs(){return [CH2_CYBER,CH2_INIT,CH2_AN,CH2_LA,CH2_LADY,CH2_PEN,CH2_FB];}
 const EFFULGENCE={
   id:'ch1-2',chapterId:'ch1',no:'TRACK 01',title:'Effulgence',artist:'WELKIN',charter:'Welkin',
@@ -2663,8 +2663,9 @@ const CH1_T3={id:'ch1-7',chapterId:'ch1',no:'TRACK 03',title:'テリトリーバ
 const RIP={id:'ch1-4',chapterId:'ch1',no:'TRACK 04',title:'R.I.P.',artist:'—',charter:'@__@',bpm:'192',length:'02:30',notes:1060,level:14,boss:false,chart:'rip',audio:'rip.mp3',cover:'R.I.P.avif',state:'locked',fingers:'dual'};
 const WELKIN={id:'ch1-5',chapterId:'ch1',no:'TRACK 06',title:'WELKIN',artist:'WELKIN',charter:'Welkin',bpm:'150',length:'04:12',notes:1662,level:16,boss:true,chart:'welkin',audio:'WELKIN.mp3',cover:'W.avif',state:'locked',fingers:'multi'};
 const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',artist:'—',charter:'WeIkin',bpm:'181',length:'02:45',notes:1400,level:15,boss:false,chart:'corr',audio:'Corrupted Entity.mp3',cover:'Corr.avif',state:'locked',fingers:'dual'};
-/* EX 章节 2026-11-28 扩成 4 首、11-29 补成 5 首：Mr.Werewolf / Princess of winter / XeroaBanner
-   三首新谱插在最前面（EX TRACK 01→03），Still 顺延成 TRACK 04。
+/* EX 章节 2026-11-28 扩成 4 首、11-29 补成 5 首、12-10 补成 6 首：
+   Mr.Werewolf / Arrogation / Oshama Scramble! / Princess of winter / XeroaBanner / Still，
+   按难度从低到高排（10 / 12 / 14 / 15 / 17 / 7 收尾），Still 永远是最后一关。
    Still 的 id 仍然是 ex-1——老存档的清关记录、最佳成绩全挂在 id 上，改号不碰它们。
    三首新曲的曲绘都换成了 AVIF（原图 jpg/png 大 3~50 倍），webp 兜底由 imgUrl 自动切；
    notes 是谱面实际音符数（tap+长条），length 按音频实测尾音取整。
@@ -2678,21 +2679,34 @@ const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',ar
    头发和曲名，人物被推出框外——取景该守的是人物，字本来就是标题，屏幕上有。 */
 const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',artist:'—',charter:'？？？',bpm:'175',length:'02:32',notes:840,level:10,boss:false,chart:'mywolf',audio:'my.mp3?v=192k',cover:'my.avif',state:'locked',fingers:'multi'};
 /* 2026-11-29 新增 Arrogation，插在第二关（Mr.Werewolf 之后），
-   原来的 TRACK 02→04 三首整体顺延成 03→05（id 不变，老存档的清关记录、
-   最佳成绩都挂在 id 上）。谱面 arrogation.qua：770 键 / 2 长条、175 BPM，
+   当时把原来的 TRACK 02→04 三首整体顺延成 03→05；12-10 又插了 Oshama，
+   这几首再顺延到 04→06（id 始终不变，老存档的清关记录、最佳成绩都挂在 id 上）。
+   谱面 arrogation.qua：770 键 / 2 长条、175 BPM，
    最后一颗在 100.142s；音乐 arrogation.mp3 105.27s，前 1.0s 是静音头，
    所以谱面第一颗正好落在 1.4s。
-   曲绘原来的 jpg 1280×720 有 198KB，转成 AVIF（crf 32）压到 107KB 再带上；
-   这张是横幅、人物贴在左边，所以取景跟 winter 一样写 artPos/artObj 先把人框住。
+   2026-12-10 曲绘换了新图（2037×1000 横幅，2037→AVIF crf30 后 87KB），
+   新图不再是把人贴在左边那种构图：少女站在画面正中偏左（头约 44%）、
+   脚下就是台阶，所以取景不用再偏左，走默认的居中裁切；难度按用户口径 13→12。
    曲名按用户给的口径写 Arrogation（不带 qua 里那个 (Cut Ver.)）；
    曲师照旧不写，铺师 ？？？，多指。 */
-const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',artist:'—',charter:'？？？',bpm:'175',length:'01:45',notes:770,level:13,boss:false,chart:'arrogation',audio:'arrogation.mp3?v=192k',cover:'arrogation.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
-const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 03',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:16,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
-const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 04',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
-const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 05',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
+const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',artist:'—',charter:'？？？',bpm:'175',length:'01:45',notes:770,level:12,boss:false,chart:'arrogation',audio:'arrogation.mp3?v=192k',cover:'arrogation.avif',state:'locked',fingers:'multi'};
+/* 2026-12-10 新增 Oshama Scramble!（t+pazolite），插在第三关：
+   难度 14 正好落在 Arrogation(12) 和 Princess of winter(15) 中间，EX 的曲序
+   仍是「由易到难、Still 收尾」，后面的 winter / XBG / Still 整体顺延
+   TRACK 04→06（id 一律不动，老存档的成绩挂在 id 上）。
+   谱面 os.qua：1170 键 / 23 长条、190 BPM，第一颗 0.507s、最后一颗 120.191s；
+   音乐 os.mp3 121.93s（192k），121.0s 之后只剩淡出尾巴，duration 取 121.3。
+   曲绘 os.png 1280×720 有 1.05MB，AVIF crf30 压到 21KB（webp 46KB 兜底）。
+   取景走默认居中：两个人脸一左一右分居 20%~90%，居中裁切 56% 的宽正好都留住，
+   底下那行 t+pazolite / Oshama Scramble! 的印字在 33%~70%，也切不到。
+   曲师照旧不写，铺师 ？？？，多指。 */
+const EX_OS={id:'ex-os',chapterId:'ex',no:'TRACK 03',title:'Oshama Scramble!',artist:'—',charter:'？？？',bpm:'190',length:'02:01',notes:1170,level:14,boss:false,chart:'os',audio:'os.mp3?v=192k',cover:'os.avif',state:'locked',fingers:'multi'};
+const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 04',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:15,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
+const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 05',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
+const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 06',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
    进来默认选中哪一首见 EX_DEFAULT_INDEX。 */
-function makeExSongs(){return [EX_WOLF,EX_ARRO,EX_WINTER,EX_XBG,STILL];}
+function makeExSongs(){return [EX_WOLF,EX_ARRO,EX_OS,EX_WINTER,EX_XBG,STILL];}
 /* 主线序章：单曲章节，曲目 W。它有自己的选歌页（DATAFALL），和初章 TRACK 05 的占位互不影响。 */
 const PROLOGUE_W={id:'prologue-1',chapterId:'prologue',no:'TRACK 01',title:'W.',artist:'WELKIN',charter:'Welkin',bpm:'152',length:'01:26',notes:87,level:2,boss:false,chart:'w',audio:'w.（.mp3',cover:'wel.avif',state:'available',fingers:'dual'};
 /* 终章普通曲（占位）：TRACK 01→06，魔王曲 TRACK 07，收尾曲 TRACK 08(secret)。
@@ -3104,7 +3118,7 @@ const CHAPTER_COVER_GATES={
    「已存 / 总数 · 体积」，REBUILD 清空后重新载入（换图后点一次就行）。
 ------------------------------------------------------------ */
 const COVER_CACHE='welkin_cover_img_v1';
-const COVER_REV=1;                    /* 换图但文件名没变：+1，旧条目自动作废 */
+const COVER_REV=2;                    /* 换图但文件名没变：+1，旧条目自动作废（12-10 Arrogation 换新图 → 2） */
 const COVER_TIMEOUT=4000;             /* Cache Storage 在微信 X5 上会「不抛错也不返回」 */
 const COVER_FETCH_TIMEOUT=15000;      /* 单张图现拉的死线 */
 const COVER_WARM_BATCH=3;             /* 后台补图最多三路，别跟音乐抢带宽 */
@@ -3751,7 +3765,7 @@ function closeSolo(){
 }
 
 /* ---------- EX · HOLO ----------
-   EX 从「一首 Still」扩成四首之后，这一页不再写死 STILL：
+   EX 从「一首 Still」扩到六首之后，这一页不再写死 STILL：
    曲目表 EX_SONGS、当前曲序 exIndex、下方科技风切换键（#exBus）。
    默认进来看见 EX_SONGS[EX_DEFAULT_INDEX]，也就是 Mr.Werewolf。 */
 const EX_SONGS=makeExSongs();
@@ -5151,6 +5165,9 @@ const CHART_META={
   pen:{duration:160.06,final:156.756},
   fb:{duration:138.57,final:136.034},
   cyber:{duration:201.51,final:194.395},
+  /* CyberAttack 2026-12-10 谱面更新：2285 键 / 98 长条（旧 2270 / 98），
+     最后一颗仍是 194.395s，所以 duration / final 不动；末尾那几个小节
+     重新对过时间轴（+23ms 上下），124.299–137.697s 那片黄键一个没动。 */
   /* EX 新增三首（2026-11-28）：
      duration 取音频实测「最后还有声音」的时刻（my 151.6s 之后只剩淡出尾巴，
      取 150.2 让结算别干等；winter 143.0；XBG 是硬切，到 119.25 就没了），
@@ -5160,7 +5177,10 @@ const CHART_META={
   xbg:{duration:119.25,final:118.055},
   /* Arrogation：音频 105.27s，103.5s 之后只剩 -40dB 以下的淡出尾巴，
      duration 取 104.0 让尾巴放完、结算别干等；final = 谱面最后一颗 100.142s。 */
-  arrogation:{duration:104.0,final:100.142}
+  arrogation:{duration:104.0,final:100.142},
+  /* Oshama Scramble!：音频 121.93s，121.0s 之后只剩淡出尾巴，duration 取 121.3；
+     final = 谱面最后一颗 120.191s。 */
+  os:{duration:121.3,final:120.191}
 };
 const KEYS=['c','v','b','n'];
 
@@ -5349,6 +5369,7 @@ function generateBeatmap(){
   else if(selectedSong&&selectedSong.chart==='pen')buildPenChart();
   else if(selectedSong&&selectedSong.chart==='fb')buildFbChart();
   else if(selectedSong&&selectedSong.chart==='cyber')buildCyberChart();
+  else if(selectedSong&&selectedSong.chart==='os')buildOsChart();
   else if(selectedSong&&selectedSong.chart==='mywolf')buildMywolfChart();
   else if(selectedSong&&selectedSong.chart==='winter')buildWinterChart();
   else if(selectedSong&&selectedSong.chart==='xbg')buildXBGChart();
@@ -6410,6 +6431,7 @@ const CHART_BUNDLE={
   pen:{fn:'buildPenChart',file:'pen_chart.js'},
   fb:{fn:'buildFbChart',file:'fb_chart.js'},
   cyber:{fn:'buildCyberChart',file:'cyber_chart.js'},
+  os:{fn:'buildOsChart',file:'os_chart.js'},
   mywolf:{fn:'buildMywolfChart',file:'mywolf_chart.js'},
   winter:{fn:'buildWinterChart',file:'winter_chart.js'},
   xbg:{fn:'buildXBGChart',file:'xbg_chart.js'},
