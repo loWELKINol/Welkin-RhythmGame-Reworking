@@ -1747,23 +1747,18 @@ const weather={code:0,temp:22,isDay:true,city:'LOCAL SECTOR',label:'CLEAR',live:
 let nowDate=new Date();
 let hourFloat=nowDate.getHours()+nowDate.getMinutes()/60+nowDate.getSeconds()/3600;
 
-let batteryLevel=.86,batteryCharging=false;
+/* 手机 UI 的电量固定 67%：这数字是画面的一部分（用户口径），不跟设备真实电量走，
+   也不跟充放电变化——所有皮肤、所有机型统一显示 67%（2026-12-11）。 */
+const BATTERY_PCT=67;
+let batteryLevel=BATTERY_PCT/100,batteryCharging=false;
 function updateBattery(){
-  const pct=Math.round(clamp(batteryLevel,0,1)*100);
+  const pct=BATTERY_PCT;
   const fill=$('#battFill'),txt=$('#battPct');
   if(fill)fill.style.width=pct+'%';
   if(txt)txt.textContent=pct+'%';
 }
 function initBattery(){
   updateBattery();
-  if(!navigator.getBattery)return;
-  navigator.getBattery().then(b=>{
-    batteryLevel=Number(b.level);
-    batteryCharging=!!b.charging;
-    updateBattery();
-    b.addEventListener('levelchange',()=>{batteryLevel=Number(b.level);updateBattery();});
-    b.addEventListener('chargingchange',()=>{batteryCharging=!!b.charging;updateBattery();});
-  }).catch(()=>{});
 }
 function updateCalendar(){
   const mo=$('#calMonth'),dy=$('#calDay'),dw=$('#calDow'),yr=$('#calYear');
@@ -2636,10 +2631,12 @@ function makeMainSongs(prefix,levels,bossLevel){
 const CH2_COVER_FILES=['init.avif','an.avif','La.avif','bn.avif','pen.avif','fb.avif','ca.avif'];
 /* 承章七首正式接入：顺序 TRACK 01→06 = init / 时逝 / Lamentation / Grievous Lady /
    Pentiment / Tempestissimo，魔王曲 = CyberAttack。曲绘沿用旧的短名文件（bn=Grievous Lady，
-   ca=CyberAttack）。id 沿用 ch2-2…ch2-6 / ch2-boss，La 用独立 id ch2-7，避免撞旧通关记录。 */
+   ca=CyberAttack）。id 沿用 ch2-2…ch2-6 / ch2-boss，La 用独立 id ch2-7，避免撞旧通关记录。
+   2026-12-11 Lamentation 难度 15 → 16（用户口径）：承章的难度阶梯变成
+   9 / 13 / 16 / 17 / 18 / 19 / 20，第三关和第四关之间不再挤在 15-17 那两格。 */
 const CH2_INIT={id:'ch2-2',chapterId:'ch2',no:'TRACK 01',title:'init()',artist:'WELKIN',charter:'Welkin',bpm:'180',length:'02:22',notes:915,level:9,boss:false,chart:'init',audio:'init.mp3',cover:'init.avif',state:'locked',fingers:'dual'};
 const CH2_AN={id:'ch2-3',chapterId:'ch2',no:'TRACK 02',title:'时逝',artist:'WELKIN',charter:'Welkin',bpm:'199',length:'02:09',notes:1152,level:13,boss:false,chart:'an',audio:'an.mp3',cover:'an.avif',state:'locked',fingers:'dual'};
-const CH2_LA={id:'ch2-7',chapterId:'ch2',no:'TRACK 03',title:'Lamentation',artist:'WELKIN',charter:'Welkin',bpm:'98',length:'02:22',notes:765,level:15,boss:false,chart:'la',audio:'La.mp3',cover:'La.avif',state:'locked',fingers:'multi'};
+const CH2_LA={id:'ch2-7',chapterId:'ch2',no:'TRACK 03',title:'Lamentation',artist:'WELKIN',charter:'Welkin',bpm:'98',length:'02:22',notes:765,level:16,boss:false,chart:'la',audio:'La.mp3',cover:'La.avif',state:'locked',fingers:'multi'};
 const CH2_LADY={id:'ch2-4',chapterId:'ch2',no:'TRACK 04',title:'Grievous Lady',artist:'WELKIN',charter:'Welkin',bpm:'106',length:'02:22',notes:1500,level:17,boss:false,chart:'lady',audio:'Lady.mp3',cover:'bn.avif',state:'locked',fingers:'multi'};
 const CH2_PEN={id:'ch2-5',chapterId:'ch2',no:'TRACK 05',title:'Pentiment',artist:'WELKIN',charter:'Welkin',bpm:'111',length:'02:41',notes:1213,level:18,boss:false,chart:'pen',audio:'pen.mp3',cover:'pen.avif',state:'locked',fingers:'dual'};
 const CH2_FB={id:'ch2-6',chapterId:'ch2',no:'TRACK 06',title:'Tempestissimo',artist:'WELKIN',charter:'Welkin',bpm:'116',length:'02:18',notes:1750,level:19,boss:false,chart:'fb',audio:'fb.mp3',cover:'fb.avif',state:'locked',fingers:'multi'};
@@ -2664,8 +2661,10 @@ const RIP={id:'ch1-4',chapterId:'ch1',no:'TRACK 04',title:'R.I.P.',artist:'—',
 const WELKIN={id:'ch1-5',chapterId:'ch1',no:'TRACK 06',title:'WELKIN',artist:'WELKIN',charter:'Welkin',bpm:'150',length:'04:12',notes:1662,level:16,boss:true,chart:'welkin',audio:'WELKIN.mp3',cover:'W.avif',state:'locked',fingers:'multi'};
 const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',artist:'—',charter:'WeIkin',bpm:'181',length:'02:45',notes:1400,level:15,boss:false,chart:'corr',audio:'Corrupted Entity.mp3',cover:'Corr.avif',state:'locked',fingers:'dual'};
 /* EX 章节 2026-11-28 扩成 4 首、11-29 补成 5 首、12-10 补成 6 首：
-   Mr.Werewolf / Arrogation / Oshama Scramble! / Princess of winter / XeroaBanner / Still，
-   按难度从低到高排（10 / 12 / 14 / 15 / 17 / 7 收尾），Still 永远是最后一关。
+   Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! / XeroaBanner / Still，
+   按难度从低到高排（10 / 12 / 15 / 16 / 17 / 7 收尾），Still 永远是最后一关。
+   （12-11 起 winter 和 Oshama 换了位置：winter 升到第三关，Oshama 退到第四关、
+   难度同时 14 → 16，见下面两首的注。）
    Still 的 id 仍然是 ex-1——老存档的清关记录、最佳成绩全挂在 id 上，改号不碰它们。
    三首新曲的曲绘都换成了 AVIF（原图 jpg/png 大 3~50 倍），webp 兜底由 imgUrl 自动切；
    notes 是谱面实际音符数（tap+长条），length 按音频实测尾音取整。
@@ -2690,23 +2689,28 @@ const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',art
    曲名按用户给的口径写 Arrogation（不带 qua 里那个 (Cut Ver.)）；
    曲师照旧不写，铺师 ？？？，多指。 */
 const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',artist:'—',charter:'？？？',bpm:'175',length:'01:45',notes:770,level:12,boss:false,chart:'arrogation',audio:'arrogation.mp3?v=192k',cover:'arrogation.avif',state:'locked',fingers:'multi'};
-/* 2026-12-10 新增 Oshama Scramble!（t+pazolite），插在第三关：
-   难度 14 正好落在 Arrogation(12) 和 Princess of winter(15) 中间，EX 的曲序
-   仍是「由易到难、Still 收尾」，后面的 winter / XBG / Still 整体顺延
-   TRACK 04→06（id 一律不动，老存档的成绩挂在 id 上）。
+/* 2026-12-10 新增 Oshama Scramble!（t+pazolite），当时插在第三关；
+   2026-12-11 按用户口径和 Princess of winter 换了位置：winter 升到第三关，
+   Oshama 退到第四关，难度同时 14 → 16。换完 EX 的难度阶梯是
+   10 / 12 / 15 / 16 / 17（Still 7 收尾），仍是「由易到难、Still 收尾」。
+   no 只改标签，id 一律不动（老存档的清关记录 / 最佳成绩都挂在 id 上）。
    谱面 os.qua：1170 键 / 23 长条、190 BPM，第一颗 0.507s、最后一颗 120.191s；
    音乐 os.mp3 121.93s（192k），121.0s 之后只剩淡出尾巴，duration 取 121.3。
    曲绘 os.png 1280×720 有 1.05MB，AVIF crf30 压到 21KB（webp 46KB 兜底）。
    取景走默认居中：两个人脸一左一右分居 20%~90%，居中裁切 56% 的宽正好都留住，
    底下那行 t+pazolite / Oshama Scramble! 的印字在 33%~70%，也切不到。
    曲师照旧不写，铺师 ？？？，多指。 */
-const EX_OS={id:'ex-os',chapterId:'ex',no:'TRACK 03',title:'Oshama Scramble!',artist:'—',charter:'？？？',bpm:'190',length:'02:01',notes:1170,level:14,boss:false,chart:'os',audio:'os.mp3?v=192k',cover:'os.avif',state:'locked',fingers:'multi'};
-const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 04',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:15,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
+const EX_OS={id:'ex-os',chapterId:'ex',no:'TRACK 04',title:'Oshama Scramble!',artist:'—',charter:'？？？',bpm:'190',length:'02:01',notes:1170,level:16,boss:false,chart:'os',audio:'os.mp3?v=192k',cover:'os.avif',state:'locked',fingers:'multi'};
+/* Princess of winter 2026-12-11 从第四关升到第三关（和 Oshama 换位），难度仍是 15。
+   id 不动：ex-winter 上挂着老存档的通关记录。 */
+const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 03',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:15,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
 const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 05',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
 const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 06',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
+   2026-12-11 起 winter 在 Oshama 前面：01 Mr.Werewolf / 02 Arrogation /
+   03 Princess of winter / 04 Oshama Scramble! / 05 XeroaBanner / 06 Still。
    进来默认选中哪一首见 EX_DEFAULT_INDEX。 */
-function makeExSongs(){return [EX_WOLF,EX_ARRO,EX_OS,EX_WINTER,EX_XBG,STILL];}
+function makeExSongs(){return [EX_WOLF,EX_ARRO,EX_WINTER,EX_OS,EX_XBG,STILL];}
 /* 主线序章：单曲章节，曲目 W。它有自己的选歌页（DATAFALL），和初章 TRACK 05 的占位互不影响。 */
 const PROLOGUE_W={id:'prologue-1',chapterId:'prologue',no:'TRACK 01',title:'W.',artist:'WELKIN',charter:'Welkin',bpm:'152',length:'01:26',notes:87,level:2,boss:false,chart:'w',audio:'w.（.mp3',cover:'wel.avif',state:'available',fingers:'dual'};
 /* 终章普通曲（占位）：TRACK 01→06，魔王曲 TRACK 07，收尾曲 TRACK 08(secret)。
@@ -2740,12 +2744,15 @@ const CHAPTERS=[
      （初章 = Effulgence，承章 = init()，终章 = recall.jpg 的 Recall）。
      artHead 是人物头部中心在图片里的归一化坐标，选章页按它把头像摆到竖直中间
      （见 paintChapterArt）；artZoom 只用来在宽画布里补一点横向余量。
-     终章 2026-11-29 补上曲绘：Recall 是 1888×1242 的横图，跟预览框（4:1）一样是
-     扁的，artZoom .65 让图居中、左右各留一条空档，空档走白金混色的科技 HUD
-     （见 CSS 的 #chapterPreview.sealed）。章节本身依旧永封，曲绘只作展示。 */
+     终章 2026-11-29 补上曲绘：Recall 是 1888×1242 的横图。
+     2026-12-11 口径：终章跟初章 / 承章走同一套画法——中间一幅曲绘、左右两条空档铺科技背景，
+     artZoom 也一样是 .65，所以三章的曲绘宽度一致（桌面各留 17.5% 空档）。
+     终章多给一条 artFillY：高度必须铺满预览框的上下两个方向；
+     手机竖屏这类窄画布里按 .65 会上下留空，就按框高放大到齐边（宽度随之顶满、左右各裁一点）。
+     章节本身依旧永封。 */
   {id:'ch1',no:'01',cn:'主线 · 初章',en:'ORIGIN',sub:'THE FIRST SIGNAL',theme:'ch1',layout:'HELIX',progress:'0 / 6',previewArt:'Effulgence.avif',artHead:[.41,.21],artZoom:0.65,songs:[WELKIN,EFFULGENCE,SPARK,CH1_T3,RIP,CORR]},
   {id:'ch2',no:'02',cn:'主线 · 承章',en:'ASCENT',sub:'THE SECOND CURRENT',theme:'ch2',layout:'ORBIT',progress:'0 / 7',previewArt:'init.avif',artHead:[.19,.12],artZoom:0.65,songs:makeCh2Songs()},
-  {id:'ch3',no:'03',cn:'主线 · 终章',en:'TERMINUS',sub:'THE LAST HORIZON',theme:'ch3',layout:'CIRCUIT',progress:'0 / 8',locked:true,previewArt:'recall.avif',artHead:[.526,.37],artZoom:0.65,songs:[...makeCh3Songs(),CH3_FINALE]},
+  {id:'ch3',no:'03',cn:'主线 · 终章',en:'TERMINUS',sub:'THE LAST HORIZON',theme:'ch3',layout:'CIRCUIT',progress:'0 / 8',locked:true,previewArt:'recall.avif',artHead:[.526,.37],artZoom:0.65,artFillY:true,songs:[...makeCh3Songs(),CH3_FINALE]},
   /* EX 的选章预览图 2026-11-28 换成 Mr.Werewolf 的曲绘（原来是 Still 那张）。
      这张是 1920×1246 的横图，预览框却是一条 4:1 的扁窗：cover 只能露出 37% 的高度。
      取景把少女（归一化 42% / 78%）摆到框高 52% 的位置——头顶留给星空，
@@ -2933,10 +2940,15 @@ const SS_POS_M={
   /* 窄屏终章同样改走 ch3Stack，这张表只是兜底。旧口径：画布 185%、普通卡 8.4%。 */
   ch3:[[50,8.5],[50,73.5],[70,62.8],[30,52.1],[70,41.4],[30,30.7],[70,20.0],[50,0.3]]
 };
+/* 这一章会不会在左右留空档（要铺科技 HUD）：预览曲绘按 artZoom<1 摆的章节才铺。
+   真的有没有空档还要 paintChapterArt 量完尺寸才算——预览框窄的时候空档会消失。 */
+const chapterHasGutters=ch=>!!(ch&&ch.previewArt&&(ch.artZoom&&ch.artZoom<1));
 function chapterPreviewHTML(ch){
   /* 只有真的留了空档（artZoom<1）的章节才铺两侧 HUD：
-     EX / 序章的图是铺满的，多画一层反而会露在画面上。 */
-  const gutters=!!(ch.previewArt&&ch.artZoom&&ch.artZoom<1);
+     EX / 序章的图是铺满的，多画一层反而会露在画面上。
+     空档真的存在时这一层才完整露出来；哪天预览框窄到没空档（手机竖屏的终章），
+     paintChapterArt 会给预览框挂 .solid，把导轨 / 竖排小字收掉、取景框改贴预览框本身。 */
+  const gutters=chapterHasGutters(ch);
   const tech=gutters
     ?`<div class="ch-tech" aria-hidden="true"><b class="bar l"></b><b class="bar r"></b><b class="scan"></b><i class="rail l"><span class="tag l">${esc(ch.en||'')} // CH.${esc(ch.no||'')}</span></i><i class="rail r"><span class="tag r">SIGNAL LOCK · ARCHIVE ${esc(ch.progress||'')}</span></i></div>`
     :'';
@@ -2961,8 +2973,9 @@ function chapterPreviewHTML(ch){
 const ART_INFO={
   'Effulgence.avif':{w:1311,h:1538,head:[.41,.21]},
   'init.avif':{w:1280,h:1348,head:[.19,.12]},
-  /* 终章预览用的 Recall：1888×1242 横图，少女站在画面正中偏下（头部中心 52.6% / 37%），
-     上方是银色手写标题，脚下是一片金色烛光。 */
+  /* 终章预览用的 Recall：1888×1242 横图，少女站在画面正中（头部中心 52.6% / 37%），
+     上方是银色手写标题，脚下是一片金色烛光。取景跟初章 / 承章同一套（artZoom .65），
+     只多一条 artFillY：窄画布里按框高放大到上下齐边，绝不上下留空。 */
   'recall.avif':{w:1888,h:1242,head:[.526,.37]},
   /* EX 预览用的 Mr.Werewolf：1920×1246 横图，少女的头顶中心在 42% / 78%
      （她站在画面左下角那块悬崖上，再往下就是地面）。 */
@@ -2985,15 +2998,22 @@ function paintChapterArt(retry){
     return;
   }
   if(!info)return;
-  const zoom=ch.artZoom||1;
-  const scale=Math.max(w/info.w,h/info.h)*zoom;
-  const iw=info.w*scale,ih=info.h*scale;
-  const head=ch.artHead||info.head;
-  const tx=w*(ch.artFocusX!=null?ch.artFocusX:.44);
-  const ty=h*(ch.artFocusY!=null?ch.artFocusY:.46);
-  /* artZoom<1 时图比画布窄/矮：居中铺余量，别被旧的 clamp(w-iw,0) 顶到右/下边 */
-  const px=iw>=w?clamp(tx-head[0]*iw,w-iw,0):(w-iw)/2;
-  const py=ih>=h?clamp(ty-head[1]*ih,h-ih,0):(h-ih)/2;
+  /* 取景：cover 再乘 artZoom（初章 / 承章 / 终章都是 .65），左右露出空档给科技 HUD。
+     终章另有 artFillY：算出来的高度要是比画布矮（窄屏按比例缩放就会这样），
+     直接按框高重新放大——宁可左右各裁一点，也不许上下留空。 */
+  let scale,iw,ih,px,py;
+  {
+    const zoom=ch.artZoom||1;
+    scale=Math.max(w/info.w,h/info.h)*zoom;
+    if(ch.artFillY)scale=Math.max(scale,h/info.h);
+    iw=info.w*scale;ih=info.h*scale;
+    const head=ch.artHead||info.head;
+    const tx=w*(ch.artFocusX!=null?ch.artFocusX:.44);
+    const ty=h*(ch.artFocusY!=null?ch.artFocusY:.46);
+    /* artZoom<1 时图比画布窄/矮：居中铺余量，别被旧的 clamp(w-iw,0) 顶到右/下边 */
+    px=iw>=w?clamp(tx-head[0]*iw,w-iw,0):(w-iw)/2;
+    py=ih>=h?clamp(ty-head[1]*ih,h-ih,0):(h-ih)/2;
+  }
   el.style.backgroundRepeat='no-repeat';
   el.style.backgroundSize=iw.toFixed(1)+'px '+ih.toFixed(1)+'px';
   el.style.backgroundPosition=px.toFixed(1)+'px '+py.toFixed(1)+'px';
@@ -3002,6 +3022,9 @@ function paintChapterArt(retry){
   pv.style.setProperty('--art-y',py.toFixed(1)+'px');
   pv.style.setProperty('--art-w',iw.toFixed(1)+'px');
   pv.style.setProperty('--art-h',ih.toFixed(1)+'px');
+  /* 左右真的空出来了才算「有空档」：手机竖屏的终章宽度顶满，这里顺手把导轨收掉 */
+  const gutterL=px,gutterR=w-(px+iw);
+  pv.classList.toggle('solid',!(gutterL>1.5&&gutterR>1.5));
 }
 let chapterArtTimer=0;
 function scheduleChapterArt(){
@@ -3028,6 +3051,9 @@ function updateChapterFocus(i){
   $('#chapterPreview').classList.toggle('attack',ch.id==='ch2');
   /* 终章（永封）走白金混色那一套 HUD，跟承章的黑灰、初章的冷青区分开 */
   $('#chapterPreview').classList.toggle('sealed',ch.id==='ch3');
+  /* 没空档的章节（EX / 序章）：空档类 HUD 收起、取景框贴预览框本身；
+     有空档的（初章 / 承章 / 终章）交给 paintChapterArt 量完尺寸再精确判断 */
+  $('#chapterPreview').classList.toggle('solid',!chapterHasGutters(ch));
   /* 插完 DOM 再量尺寸：曲绘要按真实画布大小算取景，不能提前算 */
   requestAnimationFrame(()=>paintChapterArt(0));
 }
@@ -3062,6 +3088,7 @@ function renderChapterSelect(){
   $('#chapterPreview').innerHTML=chapterPreviewHTML(CHAPTERS[chapterFocus]);
   $('#chapterPreview').classList.toggle('attack',CHAPTERS[chapterFocus].id==='ch2');
   $('#chapterPreview').classList.toggle('sealed',CHAPTERS[chapterFocus].id==='ch3');
+  $('#chapterPreview').classList.toggle('solid',!chapterHasGutters(CHAPTERS[chapterFocus]));
   requestAnimationFrame(()=>paintChapterArt(0));
   const totalTracks=CHAPTERS.reduce((n,ch)=>n+ch.songs.length,0);
   const cnt=$('#chStatusCount');

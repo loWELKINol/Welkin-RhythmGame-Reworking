@@ -2139,9 +2139,11 @@ body.perf-lite .ch-frame .sweep{animation:none;top:44%;opacity:.2}
 @media (prefers-reduced-motion:reduce){.ch-frame .sweep{animation:none;top:44%;opacity:.18}}
 @media (max-width:900px){.ch-tech .rail:after,.ch-tech .tag{display:none}}
 /* ---------- 选章预览 · 终章：白金混色科技风（2026-11-29） ----------
-   终章的预览曲绘 Recall 也是 artZoom<1，左右各留一条空档。别的章节空档是
-   冷青（初章）或中性灰（承章），终章这层改成「白金混色」：拉丝铂金底 +
-   香槟金刻度线，银白打底、金只做点缀，正好接上曲绘脚下那片金色烛光。
+   终章的预览曲绘 Recall 跟初章 / 承章同一套（artZoom .65）：图摆在正中间，
+   左右各留一条空档，空档走这套「白金混色」——拉丝铂金底 + 香槟金刻度线，
+   银白打底、金只做点缀，正好接上曲绘脚下那片金色烛光。
+   终章多一条 artFillY：窄屏（手机竖屏）宽度顶满、没有空档时，那一版由
+   paintChapterArt 挂 .solid 把这一层收起来（见下面的 #chapterPreview.solid）。
    章节本身依旧永封：这层只是把「封住的档案」做得更像一件陈列品。 */
 #chapterPreview.sealed{--tech-ac:#e9ecf1;--tech-ac2:#f5d79b;
   border-color:rgba(240,228,200,.30);background:#0a0907;
@@ -2149,8 +2151,8 @@ body.perf-lite .ch-frame .sweep{animation:none;top:44%;opacity:.2}
 #chapterPreview.sealed .ch-tech{background:
   linear-gradient(100deg,rgba(90,88,82,.95),rgba(110,108,101,.94) 30%,rgba(84,83,80,.95) 58%,rgba(102,100,94,.94) 82%,rgba(86,85,81,.95))}
 /* 空档里那层底纹：竖向细拉丝（金属）+ 铂金坐标格 + 每四格一道香槟金主线。
-   竖屏/平板时曲绘比窗口矮，上下会露出中间那条底，所以这一层不裁掉中间——
-   整块都当白金底板，曲绘只是嵌在上面的一扇窗。 */
+   终章现在保证曲绘上下齐边（artFillY），所以这一层只在左右两条空档里露出来；
+   遮罩把中间曲绘所在的那一段挖空，边缘自然过渡，不会在下巴底下透出格子。 */
 #chapterPreview.sealed .ch-tech:before{content:"";position:absolute;inset:0;
   background-image:
     repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 3px),
@@ -2205,6 +2207,14 @@ body.perf-lite .ch-frame .sweep{animation:none;top:44%;opacity:.2}
 #chapterPreview.sealed:hover .ch-info b{text-shadow:0 0 18px rgba(245,215,155,.7)}
 #chapterPreview.sealed .ch-progress{color:rgba(226,220,208,.72)}
 #chapterPreview.sealed .ch-progress b{color:#fdf7ea}
+/* ---------- 选章预览 · 没有空档时的收束（#chapterPreview.solid，2026-12-11） ----------
+   paintChapterArt 量完尺寸发现曲绘把预览框占满了（EX / 序章；手机竖屏的终章），
+   就把空档类的 HUD（两侧导轨、竖排小字）收掉，取景框改贴预览框本身，
+   只留四角卡口 + 扫描光 + 内描边，压在图上当前景。
+   终章在桌面 / 平板上是真有空档的，那边不挂这个类，白金导轨照常露出来。 */
+#chapterPreview.solid .ch-tech .rail,
+#chapterPreview.solid .ch-tech .tag{display:none}
+#chapterPreview.solid .ch-frame{left:0;top:0;width:100%;height:100%}
 .ch-preview .ch-info .ch-track{margin:7px 0 0;font:500 7.5px/1 var(--font-m);letter-spacing:.22em;color:rgba(206,228,242,.66);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-preview .ch-info .ch-track em{font-style:normal;color:var(--cy);margin-right:9px}
 .ch-card.prologue{border-color:rgba(168,85,247,.3);background:linear-gradient(150deg,rgba(30,14,48,.7),rgba(5,4,12,.86))}
@@ -3858,3 +3868,70 @@ body.perf-eco .boot-xr-fx *,
 body.perf-eco .boot-mark .xr-flare,
 body.perf-eco .boot-mark .xr-halo,
 body.perf-eco .boot-mark .xr-aura{animation:none!important}
+
+/* ============================================================
+   12.9) XR 血钻 · 进游戏那一眨（#wake，2026-12-11）
+   ============================================================
+   原版睁眼是冷青眼缝 + 冰白闪光。穿血钻（body.xr）时整条换成红钻：
+   眼皮内缘的血钻缝线、红宝石自发光闪光、眼皮上的机械刻度尺，
+   睁眼那 3.7s 再叠一层全息网格 + 一道扫描光，最后落在
+   「SIGNAL RESTORED // XR OPTIC ONLINE」。别的皮肤还是原来的冷青。 */
+body.xr .lid{background:#080002}
+body.xr .lid-top{box-shadow:0 30px 90px rgba(0,0,0,.95),0 18px 60px rgba(255,47,85,.16)}
+body.xr .lid-bottom{box-shadow:0 -30px 90px rgba(0,0,0,.95),0 -18px 60px rgba(255,47,85,.16)}
+/* 眼缝：中间一道白热的钻芯，两边血色衰减，比原版更窄更利 */
+body.xr .lid-top::after,
+body.xr .lid-bottom::after{height:2px;
+  background:linear-gradient(90deg,transparent 3%,rgba(255,47,85,.35) 26%,rgba(255,143,166,.85) 44%,rgba(255,246,248,.98) 50%,rgba(255,143,166,.85) 56%,rgba(255,47,85,.35) 74%,transparent 97%);
+  box-shadow:0 0 22px rgba(255,47,85,.85),0 0 64px rgba(255,47,85,.4),0 0 3px rgba(255,255,255,.85);
+  filter:blur(.35px)}
+/* 眼皮内缘的机械刻度：跟着眼皮上下走，像虹膜扫描仪在自检 */
+body.xr .lid-top::before,
+body.xr .lid-bottom::before{content:'';position:absolute;left:5%;right:5%;height:10px;
+  background:repeating-linear-gradient(90deg,rgba(255,143,166,.5) 0 1px,transparent 1px 18px);
+  opacity:.75}
+body.xr .lid-top::before{bottom:7px}
+body.xr .lid-bottom::before{top:7px}
+body.xr .wake.active .lid-top::before,
+body.xr .wake.active .lid-bottom::before{animation:xrLidTicks 1.4s linear infinite}
+@keyframes xrLidTicks{to{background-position:18px 0}}
+/* 闪光：红宝石自发光，别用原来的冰白 */
+body.xr .wake-flash{background:radial-gradient(circle at 50% 45%,rgba(255,244,246,.95),rgba(255,95,122,.55) 32%,rgba(190,0,46,.32) 56%,transparent 76%)}
+/* 全息网格：睁眼的一瞬浮出来，中间亮、四周散掉 */
+body.xr .wake::before{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;
+  background-image:
+    repeating-linear-gradient(90deg,rgba(255,70,110,.20) 0 1px,transparent 1px 72px),
+    repeating-linear-gradient(0deg,rgba(255,70,110,.13) 0 1px,transparent 1px 72px),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 4px);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 10%,rgba(0,0,0,.4) 48%,transparent 78%);
+  mask-image:radial-gradient(ellipse at 50% 50%,#000 10%,rgba(0,0,0,.4) 48%,transparent 78%);
+  mix-blend-mode:screen}
+body.xr .wake.active::before{animation:xrWakeGrid 3.6s ease-out both}
+@keyframes xrWakeGrid{
+  0%{opacity:0;transform:scale(1.18)}
+  24%{opacity:.9}
+  60%{opacity:.5}
+  100%{opacity:0;transform:scale(1)}}
+/* 扫描光：睁到一半从眼缝扫上去，再压下来，像光学对焦 */
+body.xr .wake::after{content:'';position:absolute;left:-8%;right:-8%;height:2px;top:50%;z-index:5;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,47,85,.5) 18%,rgba(255,240,244,.95) 50%,rgba(255,47,85,.5) 82%,transparent);
+  box-shadow:0 0 20px rgba(255,47,85,.9),0 0 60px rgba(255,47,85,.45)}
+body.xr .wake.active::after{animation:xrWakeScan 3.6s cubic-bezier(.45,0,.2,1) both}
+@keyframes xrWakeScan{
+  0%,20%{opacity:0;top:50%}
+  28%{opacity:1;top:50%}
+  58%{opacity:.85;top:3%}
+  80%{opacity:.55;top:97%}
+  100%{opacity:0;top:97%}}
+/* 提示字：血钻粉 + 一行 XR 后缀 */
+body.xr .wake-hint{color:rgba(255,180,196,.62);text-shadow:0 0 18px rgba(255,47,85,.45)}
+body.xr .wake-hint::after{content:' // XR OPTIC ONLINE';color:rgba(255,215,106,.5);text-shadow:0 0 14px rgba(255,215,106,.35)}
+/* 低配 / 减少动态：网格和扫描线留静态一点点亮，不整段闪 */
+@media (prefers-reduced-motion:reduce){
+  body.xr .wake.active::before,
+  body.xr .wake.active::after,
+  body.xr .wake.active .lid-top::before,
+  body.xr .wake.active .lid-bottom::before{animation:none}
+}
+body.perf-lite .wake.active::before{animation:none;opacity:.28;transform:none}
+body.perf-lite .wake.active::after{animation:none;opacity:.5;top:50%}
