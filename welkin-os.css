@@ -999,7 +999,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
      .ch-swap 一条 30% 高的冷光带 500ms 自上而下扫过，扫完自己淡掉
      .ch-edge 边框同时亮一下
    整段 380ms 左右落定（鼠标在五张卡上来回扫也不会拖泥带水）；
-   全部只动 opacity / transform，不碰布局；perf-lite 与 prefers-reduced-motion 下不播。 */
+   全部只动 opacity / transform，不碰布局。
+   2026-12-12 平板反馈「看不到换章动画」：原先 perf-lite 把 swap / edge 直接 display:none，
+   prefers-reduced-motion 又整片 animation:none；而 iPad 横屏短边 768~820 正好落进
+   perf-lite（iPadOS 报桌面 UA，命中靠的是「短边<820」那条），开了「减弱动态效果」更是
+   瞬间跳变。现在和引导面板 / EX 全息一个口径：两种模式都保留，只降级（见下面两段）。 */
 .ch-preview .ch-art{animation:chArtIn .3s cubic-bezier(.16,1,.3,1) both}
 .ch-preview .ch-veil{animation:chFadeIn .26s linear both}
 .ch-preview .ch-tech{animation:chFadeIn .34s ease-out both}
@@ -1019,11 +1023,37 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   box-shadow:inset 0 0 0 1px rgba(70,205,255,.72),inset 0 0 30px rgba(40,170,255,.16);
   opacity:0;animation:chEdgeFlash .42s ease-out both}
 @keyframes chEdgeFlash{0%{opacity:0}16%{opacity:1}100%{opacity:0}}
-body.perf-lite .ch-preview .ch-swap,body.perf-lite .ch-preview .ch-edge{display:none}
+/* 触屏 / 短边 <820（几乎等于所有平板）：不再把扫描带和边框闪藏起来 —— 那两下正是换章
+   最容易被看见的地方，藏了以后平板上只剩 300ms 的淡入，观感就是「瞬间跳了一下」。
+   mix-blend-mode:screen 在移动端合成很贵，这里换成普通叠加 + 稍高的亮度，观感一样；
+   时长比桌面放宽一点点（大屏上同等毫秒数看起来更快）。 */
+body.perf-lite .ch-preview .ch-swap{mix-blend-mode:normal;
+  background:linear-gradient(180deg,transparent,rgba(90,220,255,.15) 38%,rgba(206,248,255,.46) 62%,rgba(90,220,255,.15) 82%,transparent);
+  animation:chSwapSweep .54s cubic-bezier(.22,1,.36,1) both}
+body.perf-lite .ch-preview .ch-edge{animation:chEdgeFlash .54s ease-out both}
+body.perf-lite .ch-preview .ch-art{animation:chArtIn .36s cubic-bezier(.16,1,.3,1) both}
+body.perf-lite .ch-preview .ch-big{animation-duration:.44s}
+body.perf-lite .ch-preview .ch-info{animation-duration:.36s}
+body.perf-lite .ch-preview .ch-progress{animation-duration:.36s}
+/* 系统「减弱动态效果」：不整片 animation:none，只把位移 / 缩放换成纯透明度 ——
+   换个章照样看得出画面换了一版：曲绘平着淡进来、边框闪一下、上沿一条光带亮一下再退。 */
+@keyframes chSoftIn{from{opacity:0}to{opacity:1}}
+@keyframes chSwapGlow{0%{opacity:0}30%{opacity:.55}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){
-  .ch-preview .ch-art,.ch-preview .ch-veil,.ch-preview .ch-tech,.ch-preview .ch-frame,
-  .ch-preview .ch-big,.ch-preview .ch-info,.ch-preview .ch-progress{animation:none}
-  .ch-preview .ch-swap,.ch-preview .ch-edge{display:none}
+  /* 这三条要压过上面的 perf-lite 版（body.perf-lite … 的权重更高），
+     所以这里把同样的前缀再写一遍 —— 让「减弱动态效果」在平板上也算数。 */
+  .ch-preview .ch-art{animation:chSoftIn .46s linear both}
+  body.perf-lite .ch-preview .ch-art{animation:chSoftIn .46s linear both}
+  .ch-preview .ch-veil{animation:chSoftIn .4s linear both}
+  .ch-preview .ch-tech{animation:chSoftIn .46s linear both}
+  .ch-preview .ch-frame{animation:chSoftIn .46s linear both .04s}
+  .ch-preview .ch-big{animation:chSoftIn .5s linear both .02s}
+  .ch-preview .ch-info{animation:chSoftIn .48s linear both .06s}
+  .ch-preview .ch-progress{animation:chSoftIn .48s linear both .1s}
+  .ch-preview .ch-swap{mix-blend-mode:normal;animation:chSwapGlow .62s ease-out both}
+  body.perf-lite .ch-preview .ch-swap{mix-blend-mode:normal;animation:chSwapGlow .62s ease-out both}
+  .ch-preview .ch-edge{animation:chEdgeFlash .62s ease-out both}
+  body.perf-lite .ch-preview .ch-edge{animation:chEdgeFlash .62s ease-out both}
 }
 .ch-cards{position:absolute;left:clamp(20px,4vw,52px);right:clamp(20px,4vw,52px);bottom:8.5%;height:21%;z-index:4;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(9px,1.2vw,16px)}
 .ch-card{position:relative;border:1px solid rgba(120,225,255,.16);background:linear-gradient(150deg,rgba(10,30,44,.72),rgba(3,8,14,.82));padding:clamp(10px,1.2vw,15px);overflow:hidden;cursor:pointer;transition:.3s var(--ease);text-align:left}
