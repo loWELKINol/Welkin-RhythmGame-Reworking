@@ -2974,9 +2974,13 @@ function chapterPreviewHTML(ch){
     :'<div class="ch-art"></div>';
   const only=ch.songs&&ch.songs.length===1?ch.songs[0]:null;
   const track=only?`<p class="ch-track"><em>${only.no}</em> ${only.title}</p>`:'';
+  /* ch-swap / ch-edge：换章淡入那一下的扫描光带和边框闪光。
+     它们跟着这段 HTML 一起重画，CSS 里挂的一次性 animation 就每次都从头播，
+     JS 这边不需要记任何状态（见 welkin-os.css「选章切换：内容淡入 + 扫描带」）。 */
   return `${art}<div class="ch-big">${ch.no}</div>
     <div class="ch-info"><span>${ch.locked?'ACCESS DENIED':'NOW SELECTING'}</span><h2>${ch.cn}</h2><p>${ch.en} — ${ch.sub}</p>${track}<b>${ch.locked?'CHAPTER LOCKED':'ENTER CHAPTER →'}</b></div>
-    <div class="ch-progress"><b>${ch.progress}</b>CHAPTER PROGRESS</div>`;
+    <div class="ch-progress"><b>${ch.progress}</b>CHAPTER PROGRESS</div>
+    <b class="ch-swap" aria-hidden="true"></b><b class="ch-edge" aria-hidden="true"></b>`;
 }
 /* ---- 选章预览曲绘的取景 ------------------------------------------------------
    .ch-art 是一条宽而扁的窗口，曲绘都是竖图，cover 一裁就只剩中间一条。
@@ -3075,7 +3079,8 @@ function updateChapterFocus(i){
 }
 /* 选章缓冲的状态刷新：卡片的 .armed、预览框的 .armed、按钮文案。
    只认 chapterArmed===chapterFocus——鼠标悬停改了 chapterFocus 而没点过，
-   预览就还是「ENTER CHAPTER →」，不会出现「悬停一下就能进」的漏洞。 */
+   预览就还是「ENTER CHAPTER →」，不会出现「悬停一下就能进」的漏洞。
+   2026-12-12：武装态的提示去掉中文，只留 CLICK AGAIN →（跟按钮上其余英文同一套）。 */
 function syncChapterArmed(){
   const pv=$('#chapterPreview');if(!pv)return;
   const ch=CHAPTERS[chapterFocus];
@@ -3084,7 +3089,7 @@ function syncChapterArmed(){
   const cards=$$('#chapterCards .ch-card');
   for(let i=0;i<cards.length;i++)cards[i].classList.toggle('armed',i===chapterArmed);
   const b=pv.querySelector('.ch-info b');
-  if(b&&ch)b.textContent=ch.locked?'CHAPTER LOCKED':(on?'CLICK AGAIN · 再次点击进入 →':'ENTER CHAPTER →');
+  if(b&&ch)b.textContent=ch.locked?'CHAPTER LOCKED':(on?'CLICK AGAIN →':'ENTER CHAPTER →');
 }
 function enterChapter(ch){
   if(!ch)return;
