@@ -2663,7 +2663,7 @@ const WELKIN={id:'ch1-5',chapterId:'ch1',no:'TRACK 06',title:'WELKIN',artist:'WE
 const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',artist:'—',charter:'WeIkin',bpm:'181',length:'02:45',notes:1400,level:15,boss:false,chart:'corr',audio:'Corrupted Entity.mp3',cover:'Corr.avif',state:'locked',fingers:'dual'};
 /* EX 章节 2026-11-28 扩成 4 首、11-29 补成 5 首、12-10 补成 6 首、12-12 补成 7 首：
    Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! / XeroaBanner / CrossOver / Still，
-   按难度从低到高排（10 / 12 / 15 / 16 / 17 / 17 / 7 收尾），Still 永远是最后一关。
+   按难度从低到高排（10 / 12 / 15 / 16 / 17 / 18 / 7 收尾），Still 永远是最后一关。
    （12-11 起 winter 和 Oshama 换了位置：winter 升到第三关，Oshama 退到第四关、
    难度同时 14 → 16，见下面两首的注。）
    Still 的 id 仍然是 ex-1——老存档的清关记录、最佳成绩全挂在 id 上，改号不碰它们。
@@ -2693,7 +2693,7 @@ const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',arti
 /* 2026-12-10 新增 Oshama Scramble!（t+pazolite），当时插在第三关；
    2026-12-11 按用户口径和 Princess of winter 换了位置：winter 升到第三关，
    Oshama 退到第四关，难度同时 14 → 16。换完 EX 的难度阶梯是
-   10 / 12 / 15 / 16 / 17（12-12 加了 CrossOver 后是 17 / 17，Still 7 收尾），
+   10 / 12 / 15 / 16 / 17（12-12 加了 CrossOver、当日又按用户口径把它提到 18，所以是 17 / 18，Still 7 收尾），
    仍是「由易到难、Still 收尾」。
    no 只改标签，id 一律不动（老存档的清关记录 / 最佳成绩都挂在 id 上）。
    谱面 os.qua：1170 键 / 23 长条、190 BPM，第一颗 0.507s、最后一颗 120.191s；
@@ -2707,15 +2707,15 @@ const EX_OS={id:'ex-os',chapterId:'ex',no:'TRACK 04',title:'Oshama Scramble!',ar
    id 不动：ex-winter 上挂着老存档的通关记录。 */
 const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 03',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:15,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
 const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 05',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
-/* 2026-12-12 新增 CrossOver，难度 17，排在 XeroaBanner 之后、Still 之前：
-   EX 的难度阶梯变成 10 / 12 / 15 / 16 / 17 / 17 / 7（Still 仍是收尾的最后一关）。
+/* 2026-12-12 新增 CrossOver，难度 17（当日按用户口径改成 18），排在 XeroaBanner 之后、Still 之前：
+   EX 的难度阶梯变成 10 / 12 / 15 / 16 / 17 / 18 / 7（Still 仍是收尾的最后一关）。
    谱面 cs.qua：1360 键 / 32 长条、200 BPM，第一颗 0.581s、最后一颗 145.031s
    （最长长条收在 145.781s）；音乐 cs.mp3 总长 154.2s，150.333s 之后是纯静音，
    duration 取 150.55；曲绘 cs.jpg（1920×1084 横图，少女和小船在画面正中偏右，
    1:1 立绘框按默认居中裁切就能把人留在框里）。
    曲名、曲师、铺师按用户口径：CrossOver / 不写曲师 / ？？？，多指。
    no 从 TRACK 06 起，Still 顺延成 TRACK 07；id 全都不动。 */
-const EX_CROSS={id:'ex-cross',chapterId:'ex',no:'TRACK 06',title:'CrossOver',artist:'—',charter:'？？？',bpm:'200',length:'02:34',notes:1360,level:17,boss:false,chart:'cs',audio:'cs.mp3?v=192k',cover:'cs.jpg',state:'locked',fingers:'multi'};
+const EX_CROSS={id:'ex-cross',chapterId:'ex',no:'TRACK 06',title:'CrossOver',artist:'—',charter:'？？？',bpm:'200',length:'02:34',notes:1360,level:18,boss:false,chart:'cs',audio:'cs.mp3?v=192k',cover:'cs.jpg',state:'locked',fingers:'multi'};
 const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 07',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
    2026-12-12 起：01 Mr.Werewolf / 02 Arrogation / 03 Princess of winter /
