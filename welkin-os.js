@@ -3079,8 +3079,9 @@ function updateChapterFocus(i){
 }
 /* 选章缓冲的状态刷新：卡片的 .armed、预览框的 .armed、按钮文案。
    只认 chapterArmed===chapterFocus——鼠标悬停改了 chapterFocus 而没点过，
-   预览就还是「ENTER CHAPTER →」，不会出现「悬停一下就能进」的漏洞。
-   2026-12-12：武装态的提示去掉中文，只留 CLICK AGAIN →（跟按钮上其余英文同一套）。 */
+   武装态不会误亮，也就不会出现「悬停一下就能进」的漏洞。
+   2026-12-12：武装态不再换成 CLICK AGAIN，跟初始态共用同一句「ENTER CHAPTER →」，
+   所以按钮文案这里不看 on，只有锁章才换 CHAPTER LOCKED。 */
 function syncChapterArmed(){
   const pv=$('#chapterPreview');if(!pv)return;
   const ch=CHAPTERS[chapterFocus];
@@ -3089,7 +3090,7 @@ function syncChapterArmed(){
   const cards=$$('#chapterCards .ch-card');
   for(let i=0;i<cards.length;i++)cards[i].classList.toggle('armed',i===chapterArmed);
   const b=pv.querySelector('.ch-info b');
-  if(b&&ch)b.textContent=ch.locked?'CHAPTER LOCKED':(on?'CLICK AGAIN →':'ENTER CHAPTER →');
+  if(b&&ch)b.textContent=ch.locked?'CHAPTER LOCKED':'ENTER CHAPTER →';
 }
 function enterChapter(ch){
   if(!ch)return;
@@ -5256,6 +5257,8 @@ const MISS_DELAY=.180;
 const MUSIC_DELAY=.3;
 let AUDIO_DELAY=0;
 function audioTime(clock){return clock-MUSIC_DELAY-AUDIO_DELAY;}
+/* FINAL_CHORD_TIME = 谱面最后一颗音符的时间，只作数据记录。
+   2026-12-12：终结键外观和它的整屏白闪都已移除，别再拿它触发任何画面特效。 */
 let SONG_DURATION=242.0,FINAL_CHORD_TIME=239.0+CHART_OFFSET;
 /* 本次加载到的音频真实时长（秒），加载完歌曲时由 bgm.duration 填，resetGameData 拿它兜底。 */
 let AUDIO_LOADED_DURATION=0;
@@ -5296,7 +5299,7 @@ const CHART_META={
   os:{duration:121.3,final:120.191},
   /* CrossOver（2026-12-12 新增）：cs.mp3 总长 154.2s，但 150.333s 起就是纯静音，
      duration 取 150.55 让最后一声放完就结算；final = 谱面最后一颗 145.031s
-     （最长长条收在 145.781s，ending 闪光仍按最后一颗 tap 触发）。 */
+     （最长长条收在 145.781s）。 */
   cs:{duration:150.55,final:145.031}
 };
 const KEYS=['c','v','b','n'];
@@ -5308,7 +5311,7 @@ const V={w:0,h:0,x:0,laneW:0,trackW:0,judgeY:0,noteH:0,scrollSpeed:0,dpr:1,portr
 let game={
   clock:-3,perfect:0,good:0,bad:0,miss:0,combo:0,maxCombo:0,weightSum:0,
   feedback:'',feedbackType:'',feedbackTimer:0,comboScale:1,screenShake:0,
-  judgeLineGlow:0,bpmPulse:0,flashAlpha:0,whiteFlash:0,
+  judgeLineGlow:0,bpmPulse:0,whiteFlash:0,
   notes:[],effects:[],keyHold:[false,false,false,false],laneFlash:[0,0,0,0],
   lastDelta:0,lastType:'',lanePtr:[0,0,0,0]
 };
@@ -5609,7 +5612,6 @@ function judgeBreak(n){
   game.judgeLineGlow=1;game.screenShake=Math.max(game.screenShake,2);
   addHitFx(n.lane,0,n.is_chord,n.is_multi);ltzzChordShake(n);welkinChordShake(n);ch2ChordShake(n);ripChordShake(n);playBreakSfx(n.lane);
   if(game.combo>game.maxCombo)game.maxCombo=game.combo;
-  if(Math.abs(n.time-FINAL_CHORD_TIME)<.05)game.flashAlpha=.5;
 }
 function startHold(n,quality){
   n.headHit=true;n.holdActive=true;n.holdQuality=quality;n.judged=true;n.holdFailed=false;
@@ -5703,7 +5705,6 @@ function judgeLane(lane,stamp){
     if(bestDt>.012)game.lastType=dt>0?'EARLY':'LATE';
     game.feedbackTimer=.62;game.comboScale=1.5;feedbackYOffset=0;
     if(game.combo>game.maxCombo)game.maxCombo=game.combo;
-    if(Math.abs(n.time-FINAL_CHORD_TIME)<.05)game.flashAlpha=.5;
     if(game.combo>0&&game.combo%50===0)game.whiteFlash=Math.min(.14,game.whiteFlash+.06);
     return;
   }
@@ -6230,7 +6231,7 @@ function resetGameData(){
   game={
     clock:-3,perfect:0,good:0,bad:0,miss:0,combo:0,maxCombo:0,weightSum:0,
     feedback:'',feedbackType:'',feedbackTimer:0,comboScale:1,screenShake:0,
-    judgeLineGlow:0,bpmPulse:0,flashAlpha:0,whiteFlash:0,
+    judgeLineGlow:0,bpmPulse:0,whiteFlash:0,
     notes:[],effects:[],keyHold:[false,false,false,false],laneFlash:[0,0,0,0],
     lastDelta:0,lastType:'',lastShakeBeat:-1,ltzzChordShakeAt:-999,welkinChordShakeAt:-999,ch2ChordShakeAt:-999,ripChordShakeAt:-999,lanePtr:[0,0,0,0]
   };
@@ -6357,7 +6358,6 @@ function stepGame(dt){
   if(game.screenShake>0)game.screenShake=lerp(game.screenShake,0,dt*15);
   if(game.judgeLineGlow>0)game.judgeLineGlow=lerp(game.judgeLineGlow,0,dt*8);
   if(game.comboScale>1)game.comboScale=lerp(game.comboScale,1,dt*10);
-  if(game.flashAlpha>0)game.flashAlpha=lerp(game.flashAlpha,0,dt*5);
   if(game.whiteFlash>0)game.whiteFlash=Math.max(0,game.whiteFlash-dt*2.6);
   for(let i=0;i<4;i++)if(game.laneFlash[i]>0)game.laneFlash[i]=Math.max(0,game.laneFlash[i]-dt*4.5);
   if(game.feedbackTimer>0){game.feedbackTimer-=dt;feedbackYOffset+=dt*50;}
@@ -7445,7 +7445,7 @@ function drawGame(dt){
   if(isWelkin)drawWelkinGlitch(dt);
   drawCh2TextFx(dt);
 
-  if(game.flashAlpha>0){c.fillStyle='rgba(225,250,255,'+(game.flashAlpha*.3).toFixed(3)+')';c.fillRect(0,0,V.w,V.h);}
+  /* 终结白闪已随终结键一起移除：结尾那组键现在按普通键判/画，屏幕不再整帧闪白。 */
   if(game.whiteFlash>0){c.fillStyle='rgba(170,235,255,'+game.whiteFlash.toFixed(3)+')';c.fillRect(0,0,V.w,V.h);}
   if(isLtzz)drawLtzzEndFogVeil();
   drawCh2FinalVeil();
