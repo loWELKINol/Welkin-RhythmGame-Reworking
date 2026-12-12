@@ -2632,15 +2632,16 @@ const CH2_COVER_FILES=['init.avif','an.avif','La.avif','bn.avif','pen.avif','fb.
 /* 承章七首正式接入：顺序 TRACK 01→06 = init / 时逝 / Lamentation / Grievous Lady /
    Pentiment / Tempestissimo，魔王曲 = CyberAttack。曲绘沿用旧的短名文件（bn=Grievous Lady，
    ca=CyberAttack）。id 沿用 ch2-2…ch2-6 / ch2-boss，La 用独立 id ch2-7，避免撞旧通关记录。
-   2026-12-11 Lamentation 难度 15 → 16（用户口径）：承章的难度阶梯变成
-   9 / 13 / 16 / 17 / 18 / 19 / 20，第三关和第四关之间不再挤在 15-17 那两格。 */
+   2026-12-11 Lamentation 难度 15 → 16；2026-12-12 按用户口径又降回 15：
+   承章的难度阶梯回到 9 / 13 / 15 / 17 / 18 / 19 / 20，第三关和第四关之间留出两格。
+   谱面本身也换了新版本（765 键 / 155 长条，最后一颗仍在 132.397s），level 只动数字。 */
 const CH2_INIT={id:'ch2-2',chapterId:'ch2',no:'TRACK 01',title:'init()',artist:'WELKIN',charter:'Welkin',bpm:'180',length:'02:22',notes:915,level:9,boss:false,chart:'init',audio:'init.mp3',cover:'init.avif',state:'locked',fingers:'dual'};
 const CH2_AN={id:'ch2-3',chapterId:'ch2',no:'TRACK 02',title:'时逝',artist:'WELKIN',charter:'Welkin',bpm:'199',length:'02:09',notes:1152,level:13,boss:false,chart:'an',audio:'an.mp3',cover:'an.avif',state:'locked',fingers:'dual'};
-const CH2_LA={id:'ch2-7',chapterId:'ch2',no:'TRACK 03',title:'Lamentation',artist:'WELKIN',charter:'Welkin',bpm:'98',length:'02:22',notes:765,level:16,boss:false,chart:'la',audio:'La.mp3',cover:'La.avif',state:'locked',fingers:'multi'};
+const CH2_LA={id:'ch2-7',chapterId:'ch2',no:'TRACK 03',title:'Lamentation',artist:'WELKIN',charter:'Welkin',bpm:'98',length:'02:22',notes:765,level:15,boss:false,chart:'la',audio:'La.mp3',cover:'La.avif',state:'locked',fingers:'multi'};
 const CH2_LADY={id:'ch2-4',chapterId:'ch2',no:'TRACK 04',title:'Grievous Lady',artist:'WELKIN',charter:'Welkin',bpm:'106',length:'02:22',notes:1500,level:17,boss:false,chart:'lady',audio:'Lady.mp3',cover:'bn.avif',state:'locked',fingers:'multi'};
 const CH2_PEN={id:'ch2-5',chapterId:'ch2',no:'TRACK 05',title:'Pentiment',artist:'WELKIN',charter:'Welkin',bpm:'111',length:'02:41',notes:1213,level:18,boss:false,chart:'pen',audio:'pen.mp3',cover:'pen.avif',state:'locked',fingers:'dual'};
 const CH2_FB={id:'ch2-6',chapterId:'ch2',no:'TRACK 06',title:'Tempestissimo',artist:'WELKIN',charter:'Welkin',bpm:'116',length:'02:18',notes:1750,level:19,boss:false,chart:'fb',audio:'fb.mp3',cover:'fb.avif',state:'locked',fingers:'multi'};
-const CH2_CYBER={id:'ch2-boss',chapterId:'ch2',no:'TRACK 07',title:'CyberAttack',artist:'WELKIN',charter:'Welkin',bpm:'130',length:'03:21',notes:2285,level:20,boss:true,chart:'cyber',audio:'Cyber.mp3',cover:'ca.avif',state:'locked',fingers:'multi'};
+const CH2_CYBER={id:'ch2-boss',chapterId:'ch2',no:'TRACK 07',title:'CyberAttack',artist:'WELKIN',charter:'Welkin',bpm:'130',length:'03:21',notes:2280,level:20,boss:true,chart:'cyber',audio:'Cyber.mp3',cover:'ca.avif',state:'locked',fingers:'multi'};
 function makeCh2Songs(){return [CH2_CYBER,CH2_INIT,CH2_AN,CH2_LA,CH2_LADY,CH2_PEN,CH2_FB];}
 const EFFULGENCE={
   id:'ch1-2',chapterId:'ch1',no:'TRACK 01',title:'Effulgence',artist:'WELKIN',charter:'Welkin',
@@ -2660,9 +2661,9 @@ const CH1_T3={id:'ch1-7',chapterId:'ch1',no:'TRACK 03',title:'テリトリーバ
 const RIP={id:'ch1-4',chapterId:'ch1',no:'TRACK 04',title:'R.I.P.',artist:'—',charter:'@__@',bpm:'192',length:'02:30',notes:1060,level:14,boss:false,chart:'rip',audio:'rip.mp3',cover:'R.I.P.avif',state:'locked',fingers:'dual'};
 const WELKIN={id:'ch1-5',chapterId:'ch1',no:'TRACK 06',title:'WELKIN',artist:'WELKIN',charter:'Welkin',bpm:'150',length:'04:12',notes:1662,level:16,boss:true,chart:'welkin',audio:'WELKIN.mp3',cover:'W.avif',state:'locked',fingers:'multi'};
 const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',artist:'—',charter:'WeIkin',bpm:'181',length:'02:45',notes:1400,level:15,boss:false,chart:'corr',audio:'Corrupted Entity.mp3',cover:'Corr.avif',state:'locked',fingers:'dual'};
-/* EX 章节 2026-11-28 扩成 4 首、11-29 补成 5 首、12-10 补成 6 首：
-   Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! / XeroaBanner / Still，
-   按难度从低到高排（10 / 12 / 15 / 16 / 17 / 7 收尾），Still 永远是最后一关。
+/* EX 章节 2026-11-28 扩成 4 首、11-29 补成 5 首、12-10 补成 6 首、12-12 补成 7 首：
+   Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! / XeroaBanner / CrossOver / Still，
+   按难度从低到高排（10 / 12 / 15 / 16 / 17 / 17 / 7 收尾），Still 永远是最后一关。
    （12-11 起 winter 和 Oshama 换了位置：winter 升到第三关，Oshama 退到第四关、
    难度同时 14 → 16，见下面两首的注。）
    Still 的 id 仍然是 ex-1——老存档的清关记录、最佳成绩全挂在 id 上，改号不碰它们。
@@ -2692,7 +2693,8 @@ const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',arti
 /* 2026-12-10 新增 Oshama Scramble!（t+pazolite），当时插在第三关；
    2026-12-11 按用户口径和 Princess of winter 换了位置：winter 升到第三关，
    Oshama 退到第四关，难度同时 14 → 16。换完 EX 的难度阶梯是
-   10 / 12 / 15 / 16 / 17（Still 7 收尾），仍是「由易到难、Still 收尾」。
+   10 / 12 / 15 / 16 / 17（12-12 加了 CrossOver 后是 17 / 17，Still 7 收尾），
+   仍是「由易到难、Still 收尾」。
    no 只改标签，id 一律不动（老存档的清关记录 / 最佳成绩都挂在 id 上）。
    谱面 os.qua：1170 键 / 23 长条、190 BPM，第一颗 0.507s、最后一颗 120.191s；
    音乐 os.mp3 121.93s（192k），121.0s 之后只剩淡出尾巴，duration 取 121.3。
@@ -2705,12 +2707,21 @@ const EX_OS={id:'ex-os',chapterId:'ex',no:'TRACK 04',title:'Oshama Scramble!',ar
    id 不动：ex-winter 上挂着老存档的通关记录。 */
 const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 03',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:15,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
 const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 05',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
-const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 06',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
+/* 2026-12-12 新增 CrossOver，难度 17，排在 XeroaBanner 之后、Still 之前：
+   EX 的难度阶梯变成 10 / 12 / 15 / 16 / 17 / 17 / 7（Still 仍是收尾的最后一关）。
+   谱面 cs.qua：1360 键 / 32 长条、200 BPM，第一颗 0.581s、最后一颗 145.031s
+   （最长长条收在 145.781s）；音乐 cs.mp3 总长 154.2s，150.333s 之后是纯静音，
+   duration 取 150.55；曲绘 cs.jpg（1920×1084 横图，少女和小船在画面正中偏右，
+   1:1 立绘框按默认居中裁切就能把人留在框里）。
+   曲名、曲师、铺师按用户口径：CrossOver / 不写曲师 / ？？？，多指。
+   no 从 TRACK 06 起，Still 顺延成 TRACK 07；id 全都不动。 */
+const EX_CROSS={id:'ex-cross',chapterId:'ex',no:'TRACK 06',title:'CrossOver',artist:'—',charter:'？？？',bpm:'200',length:'02:34',notes:1360,level:17,boss:false,chart:'cs',audio:'cs.mp3?v=192k',cover:'cs.jpg',state:'locked',fingers:'multi'};
+const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 07',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
-   2026-12-11 起 winter 在 Oshama 前面：01 Mr.Werewolf / 02 Arrogation /
-   03 Princess of winter / 04 Oshama Scramble! / 05 XeroaBanner / 06 Still。
+   2026-12-12 起：01 Mr.Werewolf / 02 Arrogation / 03 Princess of winter /
+   04 Oshama Scramble! / 05 XeroaBanner / 06 CrossOver / 07 Still。
    进来默认选中哪一首见 EX_DEFAULT_INDEX。 */
-function makeExSongs(){return [EX_WOLF,EX_ARRO,EX_WINTER,EX_OS,EX_XBG,STILL];}
+function makeExSongs(){return [EX_WOLF,EX_ARRO,EX_WINTER,EX_OS,EX_XBG,EX_CROSS,STILL];}
 /* 主线序章：单曲章节，曲目 W。它有自己的选歌页（DATAFALL），和初章 TRACK 05 的占位互不影响。 */
 const PROLOGUE_W={id:'prologue-1',chapterId:'prologue',no:'TRACK 01',title:'W.',artist:'WELKIN',charter:'Welkin',bpm:'152',length:'01:26',notes:87,level:2,boss:false,chart:'w',audio:'w.（.mp3',cover:'wel.avif',state:'available',fingers:'dual'};
 /* 终章普通曲（占位）：TRACK 01→06，魔王曲 TRACK 07，收尾曲 TRACK 08(secret)。
@@ -2919,6 +2930,9 @@ function unlockExIfPossible(){
 }
 unlockExIfPossible();
 let currentChapter=CHAPTERS[0],chapterFocus=0,selectedChapter=CHAPTERS[0];
+/* 选章缓冲（12-12）：chapterArmed 记「已经被点过一次」的章，
+   第二次点同一张卡才真的进章。见 updateChapterFocus / syncChapterArmed。 */
+let chapterArmed=-1;
 let selectedSong=EFFULGENCE,detailSource='songselect',detailReadyAt=0,uiLockUntil=0;
 /* 第一章 6 张卡：画布 150%，普通卡 12%、魔王曲 14%（物理尺寸和 130% 时的 14/16 一样），
    彼此留 3.4% 空隙（约 37px），不再一张贴一张。
@@ -3056,6 +3070,21 @@ function updateChapterFocus(i){
   $('#chapterPreview').classList.toggle('solid',!chapterHasGutters(ch));
   /* 插完 DOM 再量尺寸：曲绘要按真实画布大小算取景，不能提前算 */
   requestAnimationFrame(()=>paintChapterArt(0));
+  /* 预览框的 innerHTML 刚换过，武装态/按钮文案要重新贴一遍 */
+  syncChapterArmed();
+}
+/* 选章缓冲的状态刷新：卡片的 .armed、预览框的 .armed、按钮文案。
+   只认 chapterArmed===chapterFocus——鼠标悬停改了 chapterFocus 而没点过，
+   预览就还是「ENTER CHAPTER →」，不会出现「悬停一下就能进」的漏洞。 */
+function syncChapterArmed(){
+  const pv=$('#chapterPreview');if(!pv)return;
+  const ch=CHAPTERS[chapterFocus];
+  const on=!!ch&&chapterArmed===chapterFocus;
+  pv.classList.toggle('armed',on&&!ch.locked);
+  const cards=$$('#chapterCards .ch-card');
+  for(let i=0;i<cards.length;i++)cards[i].classList.toggle('armed',i===chapterArmed);
+  const b=pv.querySelector('.ch-info b');
+  if(b&&ch)b.textContent=ch.locked?'CHAPTER LOCKED':(on?'CLICK AGAIN · 再次点击进入 →':'ENTER CHAPTER →');
 }
 function enterChapter(ch){
   if(!ch)return;
@@ -3085,6 +3114,8 @@ function enterChapter(ch){
   openSongSelect(ch);
 }
 function renderChapterSelect(){
+  /* 重新渲染选章页 = 回到「没武装」的初始态：从选歌页退回来也要重新点两次。 */
+  chapterArmed=-1;
   $('#chapterPreview').innerHTML=chapterPreviewHTML(CHAPTERS[chapterFocus]);
   $('#chapterPreview').classList.toggle('attack',CHAPTERS[chapterFocus].id==='ch2');
   $('#chapterPreview').classList.toggle('sealed',CHAPTERS[chapterFocus].id==='ch3');
@@ -3098,15 +3129,34 @@ function renderChapterSelect(){
   </button>`).join('');
   $$('#chapterCards .ch-card').forEach(el=>{
     const i=Number(el.dataset.i);
-    el.addEventListener('mouseenter',()=>{if(i!==chapterFocus)updateChapterFocus(i);});
-    el.addEventListener('focus',()=>{if(i!==chapterFocus)updateChapterFocus(i);});
+    el.addEventListener('mouseenter',()=>{
+      if(i!==chapterFocus){
+        /* 鼠标移到别的卡 = 放弃上一张的武装，避免「点 1 再点 2 直接进 2」这类串台 */
+        if(chapterArmed!==-1&&chapterArmed!==i)chapterArmed=-1;
+        updateChapterFocus(i);
+      }
+    });
+    el.addEventListener('focus',()=>{
+      if(i!==chapterFocus){
+        if(chapterArmed!==-1&&chapterArmed!==i)chapterArmed=-1;
+        updateChapterFocus(i);
+      }
+    });
     el.addEventListener('click',()=>{
       if(performance.now()<uiLockUntil)return;
-      const ch=CHAPTERS[i];chapterFocus=i;
+      const ch=CHAPTERS[i];
+      /* 第二次点同一张卡才进；第一次只把它选中、停在预览图上。 */
+      if(chapterArmed===i&&chapterFocus===i){
+        enterChapter(ch);
+        return;
+      }
+      chapterFocus=i;
+      chapterArmed=i;
       updateChapterFocus(i);
-      enterChapter(ch);
+      uiSound(.7);
     });
   });
+  syncChapterArmed();
 }
 /* 进章前把该章所有曲绘先解码一遍，别让选歌页里的 <img> 一张张往外跳。
    列表直接从该章的 songs 里按顺序取（去重、跳过没曲绘的），
@@ -3792,7 +3842,7 @@ function closeSolo(){
 }
 
 /* ---------- EX · HOLO ----------
-   EX 从「一首 Still」扩到六首之后，这一页不再写死 STILL：
+   EX 从「一首 Still」扩到七首之后，这一页不再写死 STILL：
    曲目表 EX_SONGS、当前曲序 exIndex、下方科技风切换键（#exBus）。
    默认进来看见 EX_SONGS[EX_DEFAULT_INDEX]，也就是 Mr.Werewolf。 */
 const EX_SONGS=makeExSongs();
@@ -3809,8 +3859,22 @@ function exTitleClass(t){
 function exMetaText(){
   return 'EX · '+String(exIndex+1).padStart(2,'0')+' / '+String(EX_SONGS.length).padStart(2,'0');
 }
-/* 下方的科技风切换键：四格 + 左右箭头 + 一块跟着走的游标。
-   按键只建一次，之后每次只改高亮和游标位置（游标靠 CSS transition 滑过去）。 */
+/* 下方切换键一次只显示 5 首（12-12 起 EX 有 7 首）：
+   窗口跟着当前曲目滑动——只有选中项撞到窗口边缘才翻一页。
+   这样「只看见 5 格、靠左右箭头看其它歌」和「点哪格选哪首」同时在，
+   也不会让游标每切一首就横跨半屏。 */
+const EX_BUS_VISIBLE=5;
+let exBusWin=0;
+function exBusWindowStart(){
+  const n=EX_SONGS.length,vis=Math.min(EX_BUS_VISIBLE,n);
+  if(n<=vis)return 0;
+  if(exIndex<exBusWin)exBusWin=exIndex;
+  else if(exIndex>=exBusWin+vis)exBusWin=exIndex-vis+1;
+  return exBusWin=clamp(exBusWin,0,n-vis);
+}
+/* 下方的科技风切换键：五格 + 左右箭头 + 一块跟着走的游标。
+   按键只建一次，之后每次只改高亮、显隐和游标位置（游标靠 CSS transition 滑过去）。
+   翻页那一帧把游标的 transition 关掉，避免它从上一页的位置横着飞过来。 */
 function renderExBus(){
   const box=$('#exTabs');if(!box)return;
   if(!box.dataset.built){
@@ -3819,15 +3883,30 @@ function renderExBus(){
     box.dataset.built='1';
   }
   const tabs=box.querySelectorAll('.ex-tab');
+  const n=EX_SONGS.length,vis=Math.min(EX_BUS_VISIBLE,n);
+  const prevWin=exBusWin;
+  const start=exBusWindowStart();
   for(let i=0;i<tabs.length;i++){
     const on=i===exIndex;
+    const shown=i>=start&&i<start+vis;
     tabs[i].classList.toggle('on',on);
     tabs[i].classList.toggle('clear',EX_SONGS[i].state==='clear');
+    tabs[i].classList.toggle('out',!shown);
+    tabs[i].tabIndex=shown?0:-1;
     tabs[i].setAttribute('aria-selected',on?'true':'false');
   }
   const cur=$('#exBusCur'),on=tabs[exIndex];
-  if(cur&&on){cur.style.width=on.offsetWidth+'px';cur.style.transform='translateX('+on.offsetLeft+'px)';}
+  if(cur&&on){
+    const moved=start!==prevWin;
+    if(moved)cur.style.transition='none';
+    cur.style.width=on.offsetWidth+'px';
+    cur.style.transform='translateX('+on.offsetLeft+'px)';
+    if(moved){void cur.offsetWidth;cur.style.transition='';}
+  }
 }
+window.addEventListener('resize',()=>{
+  if(exScreen&&exScreen.classList.contains('active'))renderExBus();
+});
 function renderExScreen(){
   const s=exSong();
   const art=$('#exCover');
@@ -3922,6 +4001,7 @@ function showExScreen(){
   selectedChapter=ex||CHAPTERS[CHAPTERS.length-1];
   /* 每次从选章页进来都回到默认曲目（Mr.Werewolf），从详情页退回来则保持当前选择 */
   exIndex=EX_DEFAULT_INDEX;
+  exBusWin=0;
   stopPrologueRain();
   retireNavLayer(chapterScreen);
   retireNavLayer(prologueScreen);
@@ -4007,6 +4087,7 @@ function retireNavLayer(el){
 function openChapterSelect(){
   if(state==='GAME'||state==='PAUSED'||state==='RESULT'||state==='CHAPTER'||state==='SONGSELECT'||state==='LOADING')return;
   chapterFocus=0;selectedChapter=CHAPTERS[0];
+  chapterArmed=-1;
   state='CHAPTER';
   uiLockUntil=performance.now()+300;
   navBaseOn();
@@ -5192,9 +5273,9 @@ const CHART_META={
   pen:{duration:160.06,final:156.756},
   fb:{duration:138.57,final:136.034},
   cyber:{duration:201.51,final:194.395},
-  /* CyberAttack 2026-12-10 谱面更新：2285 键 / 98 长条（旧 2270 / 98），
-     最后一颗仍是 194.395s，所以 duration / final 不动；末尾那几个小节
-     重新对过时间轴（+23ms 上下），124.299–137.697s 那片黄键一个没动。 */
+  /* CyberAttack 2026-12-12 谱面更新：2280 键 / 98 长条（上一版 2285 / 98），
+     最后一颗仍是 194.395s，所以 duration / final 不动。
+     2026-12-10 那轮末尾小节的 +23ms 校正保留在新谱面里（124.299–137.697s 的黄键没动）。 */
   /* EX 新增三首（2026-11-28）：
      duration 取音频实测「最后还有声音」的时刻（my 151.6s 之后只剩淡出尾巴，
      取 150.2 让结算别干等；winter 143.0；XBG 是硬切，到 119.25 就没了），
@@ -5207,7 +5288,11 @@ const CHART_META={
   arrogation:{duration:104.0,final:100.142},
   /* Oshama Scramble!：音频 121.93s，121.0s 之后只剩淡出尾巴，duration 取 121.3；
      final = 谱面最后一颗 120.191s。 */
-  os:{duration:121.3,final:120.191}
+  os:{duration:121.3,final:120.191},
+  /* CrossOver（2026-12-12 新增）：cs.mp3 总长 154.2s，但 150.333s 起就是纯静音，
+     duration 取 150.55 让最后一声放完就结算；final = 谱面最后一颗 145.031s
+     （最长长条收在 145.781s，ending 闪光仍按最后一颗 tap 触发）。 */
+  cs:{duration:150.55,final:145.031}
 };
 const KEYS=['c','v','b','n'];
 
@@ -5397,6 +5482,7 @@ function generateBeatmap(){
   else if(selectedSong&&selectedSong.chart==='fb')buildFbChart();
   else if(selectedSong&&selectedSong.chart==='cyber')buildCyberChart();
   else if(selectedSong&&selectedSong.chart==='os')buildOsChart();
+  else if(selectedSong&&selectedSong.chart==='cs')buildCrossOverChart();
   else if(selectedSong&&selectedSong.chart==='mywolf')buildMywolfChart();
   else if(selectedSong&&selectedSong.chart==='winter')buildWinterChart();
   else if(selectedSong&&selectedSong.chart==='xbg')buildXBGChart();
@@ -6459,6 +6545,7 @@ const CHART_BUNDLE={
   fb:{fn:'buildFbChart',file:'fb_chart.js'},
   cyber:{fn:'buildCyberChart',file:'cyber_chart.js'},
   os:{fn:'buildOsChart',file:'os_chart.js'},
+  cs:{fn:'buildCrossOverChart',file:'cs_chart.js'},
   mywolf:{fn:'buildMywolfChart',file:'mywolf_chart.js'},
   winter:{fn:'buildWinterChart',file:'winter_chart.js'},
   xbg:{fn:'buildXBGChart',file:'xbg_chart.js'},
@@ -9195,65 +9282,94 @@ function drawLadyRain(mt){
   }
   c.restore();
 }
-/* ---------- fb：开局风暴（0-17s 循环，11s 起 200%） ---------- */
-function fbWindLevel(mt){
-  if(mt<0||mt>17)return 0;
-  const a=clamp(mt/.8,0,1);
-  const boost=mt>=11?2:1;
-  return Math.min(1,a*boost);
+/* ---------- 雨幕 helper：一帧只建 3 条路径（按透明度分三档），不做物理 ----------
+   fb 的暴雨要几百滴。逐滴 beginPath+stroke 会变成每帧几百次绘制调用，
+   这里把同一档的雨滴塞进一条路径里一次 stroke 画完，三次就结束。
+   雨滴长度公式和 lady 完全一致（11~21px、1px 线宽）——用户口径「雨滴大小不变」，
+   只把数量、下落速度提上去。 */
+function rainFade(mt,t0,t1,fadeIn,fadeOut){
+  if(mt<t0||mt>t1)return 0;
+  const a=fadeIn>0?clamp((mt-t0)/fadeIn,0,1):1;
+  const b=fadeOut>0?clamp((t1-mt)/fadeOut,0,1):1;
+  return Math.min(a,b);
 }
-const FB_WIND_ALPHA=.10;   // fb 气流整体可见度：1=原亮度，.10=只剩 10%（三层流线与风痕同比例淡出）
-function drawFbWind(mt){
-  const l=fbWindLevel(mt);if(l<=.01)return;
-  const c=sctx,w=V.w,h=V.h;
-  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,l)*FB_WIND_ALPHA;
-  const boost=mt>=11?1:0;
-  const gust=.5+.5*Math.sin(mt*1.9);                 // 阵风包络
-  const amp=8+14*gust+16*boost;                      // 起伏幅度随阵风增大
-  const layers=V.lowFx?2:3;
-  for(let layer=0;layer<layers;layer++){
-    const yy=h*(.15+layer*.24);
-    const ribbons=V.lowFx?4:6;
-    for(let r=0;r<ribbons;r++){
-      const seed=r*2.399+layer*1.7;
-      const y0=yy+Math.sin(seed)*h*.05;
-      const ra=amp*(.5+.5*Math.sin(seed*1.3));
-      const wl=2.1+((r*7+layer*5)%18)/10;            // 波长
-      const phase=seed+mt*(1.8+boost*1.2);
-      const len=w*.5+((r*53+layer*37)%Math.floor(w*.55));
-      const head=((r*173+layer*91)%Math.floor(w*.7))+mt*(w*.14)*(1+boost*.7);
-      const x0=-len+head%(w+len*2);
-      c.beginPath();
-      const SEG=26;
-      for(let s=0;s<=SEG;s++){
-        const f=s/SEG,xx=x0+len*f;
-        const yy2=y0+Math.sin(f*wl*Math.PI*2+phase)*ra
-                 +Math.sin(f*wl*4*Math.PI-phase*.6+mt*3.1)*ra*.38;
-        if(s===0)c.moveTo(xx,yy2);else c.lineTo(xx,yy2);
-      }
-      // 外圈软光 + 内芯亮线，形成气流的两层质感（再压一档透明，让风更「空气感」而不是一片实色）
-      c.strokeStyle='rgba(150,220,255,'+(.088+.034*Math.sin(mt*3+r)).toFixed(3)+')';
-      c.lineWidth=(V.lowFx?12:20)+layer*4.0;
-      c.stroke();
-      c.strokeStyle='rgba(222,248,255,'+(.170+.060*Math.sin(mt*2.6+r*1.3)).toFixed(3)+')';
-      c.lineWidth=(V.lowFx?5.2:7.4);
-      c.stroke();
-    }
+/* 雨滴的静态分布只算一次：横向位置、下落相位、速度系数、长度都是 0~1 的伪随机数。
+   以前用 i*97.3 / i*137.7 直接取模，i 与 i 之间是等差的，画出来会看到一条条斜向的
+   「雨带」；改成四条独立随机流（x / 相位 / 速度 / 长度各一条），互不相关。
+   注意不能只用一条 LCG：连续输出在二维上有晶格相关性，x 和相位来自相邻值时
+   恰好又会画出斜带。 */
+const _rainField={count:0,x:null,ph:null,sp:null,len:null};
+function rainRng(seed){
+  let a=seed|0;
+  return function(){
+    a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function rainField(count){
+  if(_rainField.count===count)return _rainField;
+  const x=new Float32Array(count),ph=new Float32Array(count),sp=new Float32Array(count),len=new Uint8Array(count);
+  const rx=rainRng(0x1a2b3c4d),rp=rainRng(0x5e6f7a8b),rs=rainRng(0x9c0d1e2f),rl=rainRng(0x3f4a5b6c);
+  for(let i=0;i<count;i++){
+    x[i]=rx();
+    ph[i]=rp();
+    sp[i]=rs();
+    len[i]=11+(rl()*11|0);
   }
-  // 快速掠过的风痕：短促亮线，随阵风加速
-  const streaks=V.lowFx?10:20;
-  for(let i=0;i<streaks;i++){
-    const sp=(1.6+((i*17)%24)/10)*(1+boost);
-    const x=((i*211+mt*sp*900)%(w+260))-130;
-    const y=((i*149)%Math.floor(h*.85))+h*.04;
-    const sl=26+((i*7)%34)*(1+boost*.6);
-    const gg=c.createLinearGradient(x-sl,0,x,0);
-    gg.addColorStop(0,'rgba(190,244,255,0)');
-    gg.addColorStop(1,'rgba(230,252,255,'+(.152+.055*Math.sin(mt*5+i)).toFixed(3)+')');
-    c.strokeStyle=gg;c.lineWidth=(V.lowFx?4.8:6.6)+(i%2)*2.6;
-    c.beginPath();c.moveTo(x-sl,y+Math.sin(i+mt*2)*2);c.lineTo(x,y);c.stroke();
+  _rainField.count=count;_rainField.x=x;_rainField.ph=ph;_rainField.sp=sp;_rainField.len=len;
+  return _rainField;
+}
+function drawRainSheet(mt,env,count,speedMin,speedSpan,alphaBase){
+  if(env<=.01)return;
+  const c=sctx,w=V.w,h=V.h;
+  const f=rainField(count);
+  const span=h+46;
+  c.save();
+  c.globalCompositeOperation='lighter';
+  c.globalAlpha=env*alphaBase;
+  c.lineWidth=1;
+  for(let tier=0;tier<3;tier++){
+    c.strokeStyle='rgba(172,216,246,'+(.46+tier*.16).toFixed(2)+')';
+    c.beginPath();
+    for(let i=tier;i<count;i+=3){
+      const x=f.x[i]*w;
+      const y=((mt*(speedMin+speedSpan*f.sp[i])+f.ph[i]*span)%span)-23;
+      const len=f.len[i];
+      c.moveTo(x,y);c.lineTo(x-1.6,y+len);
+    }
+    c.stroke();
   }
   c.restore();
+}
+/* ---------- fb：开局暴雨（0-14s）----------
+   2026-12-12 用户口径：开头那段风特效整个删掉，换成 14 秒持续的大雨。
+   雨滴数量按画布面积给（桌面 600+ 滴、手机 150+ 滴，是 lady 的 5~13 倍），
+   雨滴大小照抄 lady；1.2s 淡入、最后 1.8s 淡出，开场不砸、收尾不硬切。
+   数量再大也只走 drawRainSheet 的 3 条路径，不做逐滴绘制 / 渐变 / 阴影。 */
+const FB_STORM_RAIN_END=14;
+function fbStormRainCount(){
+  const n=Math.round(clamp(V.w*V.h/2000,240,680));
+  return V.lowFx?Math.round(n*.65):n;
+}
+function fbStormRainLevel(mt){
+  return rainFade(mt,0,FB_STORM_RAIN_END,1.2,1.8);
+}
+function drawFbStormRain(mt){
+  const env=fbStormRainLevel(mt);if(env<=.01)return;
+  drawRainSheet(mt,env,fbStormRainCount(),820,520,.92);
+}
+/* ---------- mywolf：EX 第一关全程细雨 ----------
+   频率压得很低（桌面 16 滴 / lowFx 10），整首都在下；开头 4s 淡入、最后 3s 淡出。
+   一帧仍然只有 3 条路径、几十个线段，手机也不掉帧。 */
+function wolfRainLevel(mt){
+  const end=SONG_DURATION>0?SONG_DURATION:150.2;
+  return rainFade(mt,0,end,4,3);
+}
+function drawWolfRain(mt){
+  const env=wolfRainLevel(mt);if(env<=.01)return;
+  drawRainSheet(mt,env,V.lowFx?10:16,560,280,.52);
 }
 function penEpicAmp(mt){
   if(mt>=70&&mt<80)return Math.min(clamp((mt-70)/2.5,0,1),clamp((80-mt)/2,0,1));
@@ -9362,8 +9478,11 @@ function drawCh2Ambient(){
   const chart=selectedSong.chart,mt=game.clock-MUSIC_DELAY;
   if(chart==='init'){drawInitBurst(mt);drawInitPillars(mt);}
   else if(chart==='lady')drawLadyRain(mt);
-  else if(chart==='fb')drawFbWind(mt);
+  /* fb：原来的开局风特效 2026-12-12 整个删掉，换 0-14s 暴雨（见 drawFbStormRain）。 */
+  else if(chart==='fb')drawFbStormRain(mt);
   else if(chart==='pen')drawPenEpic(mt);
+  /* EX 第一关（Mr.Werewolf）全程细雨 */
+  else if(chart==='mywolf')drawWolfRain(mt);
 }
 /* ---------- cyber：文字特效（No Sign / Cyberattack / 灰白乱码） ---------- */
 function cyberGlyphStr(a,b){
@@ -9875,6 +9994,14 @@ function wireUI(){
   bind('#ssBack','click',closeSongSelect);
   bind('#chapterPreview','click',()=>{
     if(performance.now()<uiLockUntil)return;
+    /* 预览框跟卡片走同一套缓冲：没武装过就先选中，第二次点才进。
+       这样「点完 1 号卡、鼠标飘到预览框」不会把当前预览的章直接送进去。 */
+    if(chapterArmed!==chapterFocus){
+      chapterArmed=chapterFocus;
+      syncChapterArmed();
+      uiSound(.7);
+      return;
+    }
     enterChapter(CHAPTERS[chapterFocus]);
   });
   bind('#letterOverlay','click',e=>{if(e.target===e.currentTarget)closeStillLetter();});
