@@ -5610,7 +5610,7 @@ function judgeBreak(n){
   game.perfect++;game.weightSum+=1;game.combo++;
   game.feedback='PERFECT';game.feedbackType='P';game.feedbackTimer=.62;game.comboScale=1.5;feedbackYOffset=0;
   game.judgeLineGlow=1;game.screenShake=Math.max(game.screenShake,2);
-  addHitFx(n.lane,0,n.is_chord,n.is_multi);ltzzChordShake(n);welkinChordShake(n);ch2ChordShake(n);ripChordShake(n);playBreakSfx(n.lane);
+  addHitFx(n.lane,0,n.is_chord,n.is_multi);ltzzChordShake(n);welkinChordShake(n);ch2ChordShake(n);ripChordShake(n);exChordShake(n);playBreakSfx(n.lane);
   if(game.combo>game.maxCombo)game.maxCombo=game.combo;
 }
 function startHold(n,quality){
@@ -5620,7 +5620,7 @@ function startHold(n,quality){
   game.feedback=quality==='P'?'PERFECT':'GOOD';game.feedbackType=quality==='P'?'P':'G';
   game.feedbackTimer=.62;game.comboScale=1.5;feedbackYOffset=0;
   game.judgeLineGlow=quality==='P'?1:.6;game.screenShake=quality==='P'?2:1.5;
-  addHitFx(n.lane,quality==='P'?0:1,n.is_chord,n.is_multi);ltzzChordShake(n);welkinChordShake(n);ch2ChordShake(n);ripChordShake(n);
+  addHitFx(n.lane,quality==='P'?0:1,n.is_chord,n.is_multi);ltzzChordShake(n);welkinChordShake(n);ch2ChordShake(n);ripChordShake(n);exChordShake(n);
   playHitSfx(n.lane,quality==='P'?0:1);
   if(game.combo>game.maxCombo)game.maxCombo=game.combo;
 }
@@ -5693,11 +5693,11 @@ function judgeLane(lane,stamp){
     if(bestDt<=PERFECT_WINDOW){
       game.perfect++;game.weightSum+=1;game.combo++;
       game.feedback='PERFECT';game.feedbackType='P';game.judgeLineGlow=1;game.screenShake=2.0;
-      addHitFx(lane,0,n.is_chord,n.is_multi);ltzzChordShake(n);welkinChordShake(n);ch2ChordShake(n);ripChordShake(n);playHitSfx(lane,0);
+      addHitFx(lane,0,n.is_chord,n.is_multi);ltzzChordShake(n);welkinChordShake(n);ch2ChordShake(n);ripChordShake(n);exChordShake(n);playHitSfx(lane,0);
     }else if(bestDt<=GOOD_WINDOW){
       game.good++;game.weightSum+=.65;game.combo++;
       game.feedback='GOOD';game.feedbackType='G';game.judgeLineGlow=.6;game.screenShake=1.5;
-      addHitFx(lane,1,n.is_chord,n.is_multi);ltzzChordShake(n);welkinChordShake(n);ch2ChordShake(n);ripChordShake(n);playHitSfx(lane,1);
+      addHitFx(lane,1,n.is_chord,n.is_multi);ltzzChordShake(n);welkinChordShake(n);ch2ChordShake(n);ripChordShake(n);exChordShake(n);playHitSfx(lane,1);
     }else{
       game.bad++;game.combo=0;game.feedback='BAD';game.feedbackType='B';
       addHitFx(lane,2,n.is_chord,n.is_multi);
@@ -5886,6 +5886,21 @@ function ripChordShake(n){
   if(Math.abs(mt-game.ripChordShakeAt)<0.03)return;
   game.ripChordShakeAt=mt;
   game.screenShake=Math.max(game.screenShake,size>=3?7:6);
+}
+/* EX 章（TRACK 01–06：Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! /
+   XeroaBanner / CrossOver）— 双押/多押「点击」时轻抖，从第一个音到最后一个音全程覆盖，不分时间段。
+   幅度比前面各章都小（双押 5 / 三押 6 / 四押起 7，基准 720 高，是「指尖的麻」不是砸屏）：
+   EX 铺面双押密，抖大了读谱会糊。单点不抖；still（TRACK 07）不在范围内。
+   只在命中(P/G)时触发；同一次和弦靠 exChordShakeAt 去重，双押的两个键不会各抖一次。 */
+const EX_SHAKE_CHARTS={mywolf:1,arrogation:1,winter:1,os:1,xbg:1,cs:1};
+function exChordShake(n){
+  if(!selectedSong||!EX_SHAKE_CHARTS[selectedSong.chart])return;
+  const size=n.chordSize||1;
+  if(size<2)return;
+  const mt=n.time-MUSIC_DELAY;
+  if(Math.abs(mt-game.exChordShakeAt)<0.03)return;
+  game.exChordShakeAt=mt;
+  game.screenShake=Math.max(game.screenShake,size>=4?7:size>=3?6:5);
 }
 function addMissFx(lane){
   const x=V.x+lane*V.laneW+V.laneW/2;
@@ -6233,7 +6248,7 @@ function resetGameData(){
     feedback:'',feedbackType:'',feedbackTimer:0,comboScale:1,screenShake:0,
     judgeLineGlow:0,bpmPulse:0,whiteFlash:0,
     notes:[],effects:[],keyHold:[false,false,false,false],laneFlash:[0,0,0,0],
-    lastDelta:0,lastType:'',lastShakeBeat:-1,ltzzChordShakeAt:-999,welkinChordShakeAt:-999,ch2ChordShakeAt:-999,ripChordShakeAt:-999,lanePtr:[0,0,0,0]
+    lastDelta:0,lastType:'',lastShakeBeat:-1,ltzzChordShakeAt:-999,welkinChordShakeAt:-999,ch2ChordShakeAt:-999,ripChordShakeAt:-999,exChordShakeAt:-999,lanePtr:[0,0,0,0]
   };
   generateBeatmap();
   // Mirror：谱面沿 y 轴左右翻转（只翻转显示/判定用的轨道，不改谱面配置与计分）。
@@ -8660,21 +8675,6 @@ function fxGlowDot(c,x,y,r,inner){
   c.fillStyle=g;
   c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
 }
-/* 上帝光：从 (cx,cy) 沿 ang 方向铺开的锥形柔光，近端收窄、远端散开，无硬边。 */
-function fxGodRay(c,cx,cy,len,spread,ang,colA,colB){
-  c.save();c.translate(cx,cy);c.rotate(ang);
-  const g=c.createLinearGradient(0,0,len,0);
-  g.addColorStop(0,colA);
-  g.addColorStop(1,colB);
-  c.fillStyle=g;
-  c.beginPath();
-  c.moveTo(0,-spread*.14);
-  c.quadraticCurveTo(len*.5,-spread,len,-spread);
-  c.lineTo(len,spread);
-  c.quadraticCurveTo(len*.5,spread,0,spread*.14);
-  c.closePath();c.fill();
-  c.restore();
-}
 function drawLtzzNobleLight(){
   const mt=game.clock-MUSIC_DELAY;
   if(mt<30||mt>36)return;
@@ -8695,27 +8695,9 @@ function drawLtzzNobleLight(){
   flare.addColorStop(.28,'rgba(255,232,172,.11)');
   flare.addColorStop(1,'rgba(255,232,172,0)');
   c.fillStyle=flare;c.fillRect(0,0,w,h);
-  // 高贵光「冠冕」：向上、左右对称展开的柔光扇——与 pen 的冷白下坠光柱方向/色相都相反
-  const n=V.lowFx?6:11;
-  for(let i=0;i<n;i++){
-    const f=i/(n-1)-.5;
-    const ang=-Math.PI/2+f*1.9+Math.sin(mt*.22+i*2.3)*.02;
-    const len=Math.min(w,h)*(.58+.14*Math.sin(mt*.34+i*1.7));
-    const spread=V.laneW*(.52+.12*Math.sin(mt*.26+i*2.1));
-    const baseX=cx+Math.sin(mt*.2+i*2.4)*w*.012;
-    fxGodRay(c,baseX,cy,len,spread,ang,
-      'rgba(255,206,120,.16)',
-      'rgba(255,200,112,0)');
-    // 光束中心亮芯
-    c.save();c.translate(baseX,cy);c.rotate(ang);
-    const cc=c.createLinearGradient(0,0,len,0);
-    cc.addColorStop(0,'rgba(255,246,208,.20)');
-    cc.addColorStop(.55,'rgba(255,228,160,.055)');
-    cc.addColorStop(1,'rgba(255,228,160,0)');
-    c.fillStyle=cc;
-    c.beginPath();c.moveTo(0,-spread*.05);c.lineTo(len,-spread*.36);c.lineTo(len,spread*.36);c.lineTo(0,spread*.05);c.closePath();c.fill();
-    c.restore();
-  }
+  /* 2026-12-13 用户口径：向上那把「光芒花 / 扇子」整片撤掉（原来这里是一圈向上展开的
+     锥形柔光 + 光束中心亮芯），只留背景的金色光芒。
+     现在这一刻的「史诗感」全部由上面两层径向光晕 + 下面那条地平线光带承担。 */
   // 上升的金色光尘：圆形柔光点，不是方块
   const dust=V.lowFx?16:30;
   for(let k=0;k<dust;k++){
