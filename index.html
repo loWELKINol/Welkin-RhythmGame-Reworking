@@ -805,7 +805,7 @@ try{
         </div>
       </div>
       <div class="set-row">
-        <div class="set-name">AUDIO CACHE <small id="songCacheInfo">歌曲永久缓存 · 听过一次不再重下</small></div>
+        <div class="set-name">AUDIO CACHE <small id="songCacheInfo">歌曲与 UI 音乐永久缓存 · 加载一次不再重下</small></div>
         <div class="set-control save-ctl">
           <button class="set-mini" id="btnSongCache">CLEAR</button>
         </div>
@@ -1076,11 +1076,13 @@ try{
 </section>
 
 <audio id="bgm" preload="none"></audio>
-<audio id="uiMusic" src="Ui.mp3" loop preload="auto" playsinline style="position:fixed;left:-9999px;top:0;width:1px;height:1px"></audio>
-<!-- Store 音乐：?v= 是为了让浏览器丢掉旧缓存，真去读更新后的 Store.mp3 -->
-<audio id="storeMusic" src="Store.mp3?v=20261125" loop preload="auto" playsinline style="position:fixed;left:-9999px;top:0;width:1px;height:1px"></audio>
+<!-- UI 音乐不写 src：地址统一由开机 loading 里的永久缓存接上（blob:），
+     否则浏览器解析到这儿就先发一次网络请求，等于每次开机都重下。 -->
+<audio id="uiMusic" loop preload="auto" playsinline style="position:fixed;left:-9999px;top:0;width:1px;height:1px"></audio>
+<!-- Store 音乐同样走永久缓存：?v= 仍保留在地址里，换 Store.mp3 时 +1 即可作废旧缓存 -->
+<audio id="storeMusic" loop preload="auto" playsinline style="position:fixed;left:-9999px;top:0;width:1px;height:1px"></audio>
 <!-- SSS 奖品「大厅奢华钢琴」：独立一条音轨，循环；反复进出只续播不重载 -->
-<audio id="lobbyBgm" src="Audio.mp3" loop preload="auto" playsinline style="position:fixed;left:-9999px;top:0;width:1px;height:1px"></audio>
+<audio id="lobbyBgm" loop preload="auto" playsinline style="position:fixed;left:-9999px;top:0;width:1px;height:1px"></audio>
 
 <script src="corr_chart.js?v=20261125f"></script>
 <script src="still_chart.js"></script>
@@ -1102,6 +1104,6 @@ try{
 <script src="os_chart.js?v=20261210a"></script>
 <script src="cs_chart.js?v=20261212a"></script>
 <script src="welkin-save.js?v=20261126a"></script>
-<script src="welkin-os.js?v=20261213a"></script>
+<script src="welkin-os.js?v=20261215a"></script>
 </body>
 </html>
