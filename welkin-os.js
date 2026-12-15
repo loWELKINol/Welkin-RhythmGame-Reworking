@@ -4483,13 +4483,20 @@ function closeSong(){closeSongDetail();}
 function renderSong(){renderSongDetail(selectedSong);}
 
 let imClosing=false;
-function openIM(){
+/* 切 iM 页签：01 STORE / 02 FOR YOU / 03 MY SIGNAL。
+   打开时也要把高亮同步过去，别出现「内容在 02、灯还亮在 01」的情况。 */
+function setIMTab(tab){
+  if(tab!=='feed'&&tab!=='mine')tab='store';
+  $$('.im-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  renderFeed(tab);
+}
+function openIM(tab){
   if(imApp.classList.contains('active')||imClosing)return;
   imApp.classList.remove('im-closing');
   imApp.classList.add('active');
   state='IM';
   $('#imDetail').classList.remove('active');
-  renderFeed('store');
+  setIMTab(tab==='feed'||tab==='mine'?tab:'store');
   playUIMusic('im',true);
   uiSound(1.1);
 }
@@ -4860,12 +4867,31 @@ function likeButton(p){
     <span>${likeCount(p)}</span>
   </button>`;
 }
+/* iM 四个人的头像也走曲绘永久缓存（welkin_cover_img_v1）：
+   开机 loading 已把四张图拉过一次并入库，这里直接拿 imgUrl() 的 blob:，
+   之后每次进 iM 都不再发网络请求。万一还没进表（比如刚清过缓存），
+   先给原地址兜底，coverImAvatars() 再异步拉一次并顺手入库。 */
+function imAvatarImg(p){
+  const src=imgUrl(p.avatar);
+  return `<img class="im-avatar" data-avatar="${esc(p.avatar)}" src="${src}" alt="" loading="eager" decoding="sync" onerror="this.style.display='none'">`;
+}
+function coverImAvatars(root){
+  if(!root)return;
+  $$('img.im-avatar[data-avatar]',root).forEach(img=>{
+    if(/^blob:/.test(img.getAttribute('src')||''))return;
+    const name=img.getAttribute('data-avatar');
+    if(!name)return;
+    coverUrlFor(name).then(u=>{
+      if(u&&img.getAttribute('src')!==u)img.setAttribute('src',u);
+    }).catch(()=>{});
+  });
+}
 function postHero(p){
   return `<article class="im-hero" data-post="${p.id}">
     <div class="im-index">#001</div>
     <div class="im-hero-main">
       <div class="im-head">
-        <img class="im-avatar" src="${p.avatar}" alt="" loading="eager" decoding="sync" onerror="this.style.display='none'">
+        ${imAvatarImg(p)}
         <div class="im-name">${esc(p.name)}<small>${esc(p.role)} · ${esc(p.time)}</small></div>
       </div>
       <div class="im-hero-text">${esc(p.text)}</div>
@@ -4879,7 +4905,7 @@ function postRow(p,idx){
     <div class="im-index">#${String(idx).padStart(3,'0')}</div>
     <div class="im-row-main">
       <div class="im-head">
-        <img class="im-avatar" src="${p.avatar}" alt="" loading="eager" decoding="sync" onerror="this.style.display='none'">
+        ${imAvatarImg(p)}
         <div class="im-name">${esc(p.name)}<small>${esc(p.role)} · ${esc(p.time)}</small></div>
       </div>
       <div class="im-text">${esc(p.text)}</div>
@@ -4906,6 +4932,7 @@ function renderFeed(tab){
   const pinned=IM_POSTS.find(p=>p.pinned)||IM_POSTS[0];
   const rest=IM_POSTS.filter(p=>p!==pinned);
   feed.innerHTML=summary+postHero(pinned)+rest.map((p,i)=>postRow(p,i+2)).join('')+`<div class="im-end">END OF LOCAL FEED · ${String(IM_POSTS.length).padStart(2,'0')} SIGNALS</div>`;
+  coverImAvatars(feed);
   feed.querySelectorAll('.im-hero,.im-row').forEach(card=>{
     card.addEventListener('click',e=>{
       if(e.target.closest('.im-like'))return;
@@ -4993,7 +5020,7 @@ function openPost(id){
     <div class="im-detail-wrap">
       <div class="im-detail-index">SIGNAL #${String(idx).padStart(3,'0')} / ${esc(p.role)}</div>
       <div class="im-detail-head">
-        <img class="im-avatar" src="${p.avatar}" alt="" loading="eager" decoding="sync" onerror="this.style.display='none'">
+        ${imAvatarImg(p)}
         <div class="im-name">${esc(p.name)}<small>${esc(p.role)} · ${esc(p.time)}</small></div>
       </div>
       <div class="im-detail-text">${esc(p.text)}</div>
@@ -5009,6 +5036,7 @@ function openPost(id){
       </div>
     </div>`;
   $('#imDetail').classList.add('active');
+  coverImAvatars($('#imDetailBody'));
   /* 评论礼盒：点击 / 回车都能领，领完当场变成「已领取」 */
   $$('#imDetailBody .im-gift').forEach(g=>{
     if(g.classList.contains('got'))return;
@@ -10046,7 +10074,7 @@ function wireUI(){
   },{passive:true});
   bind('#btnSet','click',()=>openSettings('PHONE'));
   bind('#btnIM','click',openIM);
-  bind('#pwMsg','click',()=>{if(state==='PHONE'){phoneRig.classList.remove('is-hidden');openIM();}});
+  bind('#pwMsg','click',()=>{if(state==='PHONE'){phoneRig.classList.remove('is-hidden');openIM('feed');}});
   /* Dock activation is defined FIRST and assigned to window before any coordinate listener is registered,
      so no later wiring failure can ever leave the dock dead while the hide-phone toggle keeps working. */
   const CTRL_IDS='#btnPlay,#btnIM,#btnSet,#pwMsg,#btnEnter,#chapterBack,#ssBack,#songBack,#imBack,#setBack,#btnStartGame,#btnSongSet,#btnPauseSet,#slCancel';
@@ -10069,7 +10097,7 @@ function wireUI(){
       case 'btnPlay':openSong();break;
       case 'btnIM':openIM();break;
       case 'btnSet':openSettings('PHONE');break;
-      case 'pwMsg':{const r=$('#phoneRig');if(r)r.classList.remove('is-hidden');openIM();}break;
+      case 'pwMsg':{const r=$('#phoneRig');if(r)r.classList.remove('is-hidden');openIM('feed');}break;
       case 'btnEnter':enterTerminal();break;
       case 'chapterBack':closeChapterSelect();break;
       case 'ssBack':closeSongSelect();break;
@@ -10131,8 +10159,7 @@ function wireUI(){
   bind('#imBack','click',closeIM);
   bind('#imDetailBack','click',()=>{$('#imDetail').classList.remove('active');uiSound(.9);});
   $$('.im-tab').forEach(tab=>tab.addEventListener('click',()=>{
-    $$('.im-tab').forEach(t=>t.classList.toggle('active',t===tab));
-    renderFeed(tab.dataset.tab);
+    setIMTab(tab.dataset.tab);
     uiSound(1);
   }));
 
