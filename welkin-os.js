@@ -610,8 +610,6 @@ function playStoreMusic(){
     storeMusicWant=true;
     storeMusicEl.loop=true;
     storeMusicEl.volume=uiMusicVolume();
-    /* 兜底：开机预载没赶上时也把永久缓存的 blob: 地址挂上（缓存不可用就退回原地址） */
-    if(!storeMusicEl.getAttribute('src')){try{storeMusicEl.src=uiAudioSrc(UI_AUDIO_FILES.store);}catch(e){}}
     /* 已经在响就别从头再来：同一个商店里 syncUIMusic 被多叫一次也不会打断 */
     if(!storeMusicEl.paused)return;
     /* 二次进入时音频可能已被浏览器回收（networkState 回到 EMPTY）或残留上次 error，
@@ -2437,16 +2435,18 @@ function waitImage(src){
   return coverImage(src).then(img=>{ASSET_IMAGES[src]=img;return img;});
 }
 function preload(){
-  /* UI 音乐（选章 / iM / 设置 / 手机 / 商店 / 大厅钢琴）全部走永久缓存：
-     第一次开机 loading 下载并写进 Cache Storage，元素 src 挂 blob:；
-     以后每次开机（含重开浏览器）只从本地读，切音乐也只 pause / play。 */
+  /* 上一版误存进歌曲缓存桶的六首 UI 音乐，开机顺手清掉 */
+  purgeLegacyUIMusicCache();
+  /* 大厅 BGM 已经换成钢琴曲时，开机就直接预载 Audio.mp3（phone.mp3 等要用再按需加载） */
+  const lobbyJob=lobbyMusicAllowed()
+    ?{label:'LOBBY PIANO',w:.18,run:()=>waitAudioReady(lobbyBgm,14000)}
+    :{label:'PHONE CHANNEL',w:.18,run:()=>waitAudioReady(getUITrack('phone'),10000)};
   const jobs=[
-    {label:'SELECT CHANNEL',w:.20,run:()=>preloadUIAudioKey('select',14000)},
-    {label:'PHONE CHANNEL',w:.10,run:()=>preloadUIAudioKey('phone',10000)},
-    {label:'CONFIG CHANNEL',w:.06,run:()=>preloadUIAudioKey('setting',10000)},
-    {label:'NEURAL FEED',w:.10,run:()=>preloadUIAudioKey('im',10000)},
-    {label:'STORE CHANNEL',w:.08,run:()=>preloadUIAudioElement(storeMusicEl,UI_AUDIO_FILES.store,10000)},
-    {label:'LOBBY PIANO',w:.08,run:()=>preloadUIAudioElement(lobbyBgm,UI_AUDIO_FILES.lobby,14000)},
+    {label:'SELECT CHANNEL',w:.26,run:()=>waitAudioReady(getUITrack('select'),14000)},
+    lobbyJob,
+    {label:'CONFIG CHANNEL',w:.08,run:()=>waitAudioReady(getUITrack('setting'),10000)},
+    {label:'NEURAL FEED',w:.18,run:()=>waitAudioReady(getUITrack('im'),10000)},
+    {label:'UI AUDIO BUS',w:.02,run:()=>{try{uiPlayer.src=UI_TRACK_FILES.select;uiPlayer.load();uiPlayerKey='select';}catch(e){}}},
     /* 曲绘永久缓存：只把 Cache Storage 里存过的读成 blob: URL（纯磁盘，不联网）。
        这一步过了，选章预览 / 选曲卡 / 详情页拿到的地址就已经是本地图。 */
     {label:'COVER MEMORY',w:.07,run:()=>coverRestore()},
@@ -3486,10 +3486,6 @@ function songAudioList(){
       (ch.songs||[]).forEach(s=>{if(s&&s.audio)names.push(s.audio);});
     });
   }catch(e){}
-  /* UI 音乐（选章 / iM / 设置 / 手机 / 商店 / 大厅钢琴）跟歌曲共用一个缓存桶 */
-  try{
-    Object.keys(UI_AUDIO_FILES).forEach(k=>{if(UI_AUDIO_FILES[k])names.push(UI_AUDIO_FILES[k]);});
-  }catch(e){}
   const seen=Object.create(null),out=[];
   names.forEach(n=>{
     const key=songCacheUrl(n);
@@ -3546,7 +3542,7 @@ function paintSongCacheInfo(){
   if(!el)return;
   if(!coverCachePossible()){el.textContent='当前环境不支持';return;}
   const total=SONG_STAT.total||songAudioList().length;
-  if(!SONG_STAT.files)el.textContent='0 / '+total+' · 还没存过 · 进一次游戏就补上';
+  if(!SONG_STAT.files)el.textContent='0 / '+total+' · 还没存过 · 进一次歌就补上';
   else el.textContent=SONG_STAT.files+' / '+total+' · '+fmtBytes(SONG_STAT.bytes);
 }
 function clearSongCache(){
@@ -3566,6 +3562,26 @@ function clearSongCache(){
     paintSongCacheInfo();
     return true;
   }).catch(()=>false),SONG_CACHE_TIMEOUT,false);
+}
+/* 上一版把六首 UI 音乐也写进了歌曲缓存桶；退回旧版后这些条目不再读取，
+   开机顺手清掉（只清带 x-welkin-ui-rev 头的旧 UI 条目），别一直占着磁盘。 */
+const LEGACY_UI_CACHE_NAMES=['Ui.mp3','iM.mp3','phone.mp3','setting.mp3','Store.mp3','Audio.mp3'];
+function purgeLegacyUIMusicCache(){
+  try{
+    if(typeof caches==='undefined'||!caches||typeof caches.has!=='function'||typeof caches.open!=='function')return;
+    caches.has(SONG_CACHE).then(has=>{
+      if(!has)return null;
+      return caches.open(SONG_CACHE).then(c=>c.keys().then(reqs=>Promise.all(reqs.map(req=>{
+        let name='';
+        try{name=decodeURIComponent(new URL(req.url).pathname.split('/').pop());}catch(e){return false;}
+        if(!LEGACY_UI_CACHE_NAMES.includes(name))return false;
+        return c.match(req).then(r=>{
+          if(!r||!r.headers.has('x-welkin-ui-rev'))return false;
+          return c.delete(req);
+        }).catch(()=>false);
+      }))));
+    }).catch(()=>{});
+  }catch(e){}
 }
 /* 验收 / 排查用的只读口子，跟 WKCOVER 一个路子 */
 try{
@@ -5150,121 +5166,13 @@ function royalSfx(kind){
 /* ============================================================
    8b. independent UI music (phone / settings / iM)
    ============================================================ */
-/* 所有 UI 音乐（选章 / iM / 设置 / 手机 / 商店 / 大厅钢琴）都进歌曲同一个
-   永久缓存桶：开机 loading 里 fetch 一次 → Cache Storage 永久保存 → 生成
-   blob: 地址交给 <audio>。之后每次开机（含重开浏览器）只读本地缓存，不再
-   发网络请求；切音乐也只是 pause / play，不再重新 load。
-   换文件但文件名没变时把 UI_AUDIO_REV +1，旧条目会自动作废重下。 */
-const UI_AUDIO_FILES={phone:'phone.mp3',setting:'setting.mp3',im:'iM.mp3',select:'Ui.mp3',store:'Store.mp3?v=20261125',lobby:'Audio.mp3'};
-const UI_TRACK_FILES={phone:UI_AUDIO_FILES.phone,setting:UI_AUDIO_FILES.setting,im:UI_AUDIO_FILES.im,select:UI_AUDIO_FILES.select};
-const UI_AUDIO_REV=1;
-const UI_AUDIO_URL=Object.create(null);      /* 文件 → blob: URL（本轮会话一直有效） */
-const UI_AUDIO_PENDING=Object.create(null);  /* 正在读取 / 下载的 Promise */
-const uiTracks={};                           /* key → 独立 <audio>，切歌只 pause / play */
+const UI_TRACK_FILES={phone:'phone.mp3',setting:'setting.mp3',im:'iM.mp3',select:'Ui.mp3'};
+const uiTracks={};
 const uiPlayer=$('#uiMusic');
 uiPlayer.loop=true;uiPlayer.preload='auto';uiPlayer.volume=0;
 uiPlayer.playsInline=true;uiPlayer.setAttribute('playsinline','');
-uiTracks.select=uiPlayer;                    /* 选章音乐直接用页面里那条 #uiMusic */
-let uiCurrent='',uiFadeToken=0;
+let uiCurrent='',uiFadeToken=0,uiPlayerKey='select';
 function uiMusicVolume(){return clamp(settings.volume/100*.9,0,1);}
-function uiAudioSrc(file){return UI_AUDIO_URL[file]||file;}
-function uiAudioCacheGet(file){
-  return withTimeout(songCacheOpen().then(c=>{
-    if(!c)return null;
-    return c.match(file).then(r=>{
-      if(!r)return null;
-      if(Number(r.headers.get('x-welkin-ui-rev')||0)!==UI_AUDIO_REV){
-        try{c.delete(file);}catch(e){}   /* 换过音乐：旧条目作废 */
-        return null;
-      }
-      return r.blob();
-    }).catch(()=>null);
-  }).then(b=>(b&&b.size)?b:null).catch(()=>null),SONG_CACHE_TIMEOUT,null);
-}
-function uiAudioCacheSave(file,blob){
-  if(!file||!blob||!blob.size)return Promise.resolve(false);
-  return withTimeout(songCacheOpen().then(c=>{
-    if(!c)return false;
-    let res=null;
-    try{
-      res=new Response(blob,{headers:{
-        'content-type':'audio/mpeg',
-        'content-length':String(blob.size),
-        'x-welkin-song-size':String(blob.size),
-        'x-welkin-ui-rev':String(UI_AUDIO_REV)
-      }});
-    }catch(e){return false;}
-    return c.put(file,res).then(()=>true).catch(()=>false);
-  }).catch(()=>false),SONG_CACHE_TIMEOUT,false);
-}
-/* 现拉一首 UI 音乐：45 秒硬上限；真正判卡死交给 readBlobTracked 的 8 秒无字节判定 */
-function uiAudioFetch(file){
-  return new Promise(resolve=>{
-    let done=false;
-    const fin=v=>{if(done)return;done=true;clearTimeout(t);resolve(v);};
-    let ac=null;
-    try{if(typeof AbortController!=='undefined')ac=new AbortController();}catch(e){}
-    const t=setTimeout(()=>{try{if(ac)ac.abort();}catch(e){}fin(null);},45000);
-    fetch(file,ac?{signal:ac.signal}:undefined).then(res=>{
-      if(!res.ok)throw new Error('HTTP '+res.status);
-      return readBlobTracked(res);
-    }).then(b=>fin(b&&b.size?b:null),()=>fin(null));
-  });
-}
-/* 确保一首 UI 音乐已经在本地：缓存命中只读磁盘；没有才下载一次并入库。
-   返回 blob: 地址；环境不支持（file:// 等）或失败时退回原文件地址。 */
-function ensureUIAudio(file){
-  if(!file)return Promise.resolve('');
-  if(UI_AUDIO_URL[file])return Promise.resolve(UI_AUDIO_URL[file]);
-  if(!coverCachePossible())return Promise.resolve(file);
-  if(UI_AUDIO_PENDING[file])return UI_AUDIO_PENDING[file];
-  const job=(async()=>{
-    let out=file;
-    try{
-      let blob=await uiAudioCacheGet(file);
-      if(!blob){
-        blob=await uiAudioFetch(file);
-        if(blob&&blob.size)await uiAudioCacheSave(file,blob);
-      }
-      if(blob&&blob.size){
-        try{out=URL.createObjectURL(blob);UI_AUDIO_URL[file]=out;}catch(e){}
-      }
-    }catch(e){}
-    delete UI_AUDIO_PENDING[file];
-    return out;
-  })();
-  UI_AUDIO_PENDING[file]=job;
-  return job;
-}
-function uiAudioMount(el,file,timeout){
-  if(!el)return Promise.resolve(false);
-  return ensureUIAudio(file).then(url=>{
-    const src=url||file;
-    if((el.getAttribute('src')||'')!==src){try{el.src=src;}catch(e){}}
-    return waitAudioReady(el,timeout);
-  });
-}
-function preloadUIAudioElement(el,file,timeout){return uiAudioMount(el,file,timeout);}
-function preloadUIAudioKey(key,timeout){
-  const file=UI_TRACK_FILES[key];if(!file)return Promise.resolve(false);
-  return ensureUIAudio(file).then(()=>uiAudioMount(getUITrack(key),file,timeout));
-}
-/* 验收 / 排查用：看每首 UI 音乐是不是 blob:、缓存桶里有没有 */
-try{
-  window.WKUIAUDIO={
-    rev:UI_AUDIO_REV,
-    files:()=>Object.assign({},UI_AUDIO_FILES),
-    status:()=>{
-      const tracks={};
-      Object.keys(UI_AUDIO_FILES).forEach(k=>{
-        const f=UI_AUDIO_FILES[k];
-        tracks[k]={file:f,blob:!!UI_AUDIO_URL[f],src:uiAudioSrc(f)};
-      });
-      return {cache:SONG_CACHE,rev:UI_AUDIO_REV,tracks};
-    },
-    ensure:ensureUIAudio
-  };
-}catch(e){}
 /* ---- 大厅奢华钢琴 BGM（SSS 奖品 · Audio.mp3） -------------------------------
    独立一条 <audio id="lobbyBgm">，不跟 uiPlayer 共用同一个元素：
    反复进出商店 / 设置 / 选曲再回到大厅，只 pause / resume，不会重新 load 把进度清零，
@@ -5278,8 +5186,6 @@ function playLobbyBgm(){
   try{
     lobbyBgm.loop=true;
     lobbyBgm.volume=uiMusicVolume();
-    /* 兜底：开机预载没赶上时也把永久缓存的 blob: 地址挂上（缓存不可用就退回原地址） */
-    if(!lobbyBgm.getAttribute('src')){try{lobbyBgm.src=uiAudioSrc(UI_AUDIO_FILES.lobby);}catch(e){}}
     /* 被浏览器回收（networkState EMPTY）或残留 error 时先重新 load 一次，
        否则 play() 会静默失败——这正是「再进来就没音乐」的老毛病。 */
     if(lobbyBgm.error||lobbyBgm.networkState===0){
@@ -5303,17 +5209,15 @@ function retryLobbyBgm(){
 function getUITrack(key){
   if(uiTracks[key])return uiTracks[key];
   const file=UI_TRACK_FILES[key];if(!file)return null;
-  const a=new Audio();
+  const a=new Audio(file);
   a.loop=true;a.preload='auto';a.volume=0;
   a.addEventListener('error',()=>{a.dataset.failed='1';});
-  const src=uiAudioSrc(file);
-  if(src)try{a.src=src;}catch(e){}
   uiTracks[key]=a;
   return a;
 }
 function kickUIMusic(){
-  const a=uiTracks[uiCurrent];if(!a||!a.paused)return;
-  try{a.play().then(()=>fadeInUIMusic(a)).catch(()=>{});}catch(e){}
+  if(!uiCurrent||!uiPlayer.paused)return;
+  try{uiPlayer.play().then(()=>fadeInUIMusic(uiPlayer)).catch(()=>{});}catch(e){}
 }
 function fadeInUIMusic(a){
   const token=++uiFadeToken;
@@ -5330,45 +5234,34 @@ function fadeInUIMusic(a){
   };
   requestAnimationFrame(step);
 }
-/* 每条 UI 音乐都有自己的 <audio>（开机预载时已挂好 blob:），切歌只把别的暂停，
-   不碰 src、不调 load()：这就是「加载一次，之后不再加载」的那一半。 */
-function pauseUITracks(exceptKey){
-  Object.keys(uiTracks).forEach(k=>{
-    if(k===exceptKey)return;
-    const a=uiTracks[k];if(!a)return;
-    try{a.pause();}catch(e){}
-    try{a.volume=0;}catch(e){}
-  });
-}
 function playUIMusic(key,restart=false){
   key=key||'';
   /* 选曲 / 设置 / 商店 / iM 任一 UI 音乐要接管时，大厅钢琴先退场（它有自己的元素） */
   stopLobbyBgm();
   if(!key){
     uiFadeToken++;
-    pauseUITracks();
+    try{uiPlayer.pause();uiPlayer.volume=0;}catch(e){}
     uiCurrent='';
     return;
   }
   const file=UI_TRACK_FILES[key];if(!file)return;
-  const a=getUITrack(key);if(!a)return;
-  const switching=uiCurrent!==key;
-  if(!switching&&!restart&&!a.paused)return;
-  uiFadeToken++;
-  pauseUITracks(key);
+  const switching=uiPlayerKey!==key;
+  if(!switching&&!restart&&!uiPlayer.paused&&uiCurrent===key)return;
+  if(switching){
+    try{uiPlayer.pause();}catch(e){}
+    uiPlayerKey=key;
+    uiPlayer.src=file;
+    try{uiPlayer.load();}catch(e){}
+  }
   uiCurrent=key;
-  try{a.currentTime=0;}catch(e){}
-  a.loop=true;
-  a.volume=0;
+  try{uiPlayer.currentTime=0;}catch(e){}
+  uiPlayer.volume=0;
   const start=()=>{
     if(uiCurrent!==key)return;
-    a.volume=0;
-    try{
-      const p=a.play();
-      if(p&&p.then)p.then(()=>{if(uiCurrent===key)fadeInUIMusic(a);}).catch(()=>{});
-    }catch(e){}
+    uiPlayer.volume=0;
+    try{const p=uiPlayer.play();if(p&&p.then)p.then(()=>fadeInUIMusic(uiPlayer)).catch(()=>{});}catch(e){}
   };
-  a.oncanplay=()=>{if(uiCurrent===key&&a.paused)start();};
+  uiPlayer.oncanplay=()=>{if(uiCurrent===key&&uiPlayer.paused)start();};
   start();
 }
 function syncUIMusic(restart=false){
@@ -5377,10 +5270,10 @@ function syncUIMusic(restart=false){
   if(imApp.classList.contains('active')&&!imApp.classList.contains('im-closing'))return playUIMusic('im',restart);
   if(state==='PHONE'){
     if(lobbyMusicAllowed()){
-      /* 钢琴曲接管大厅 BGM：其它 UI 音轨全部静音，只播这一条。
+      /* 钢琴曲接管大厅 BGM：uiPlayer 上的 phone.mp3 静音，只播这一条。
          已经响着就别动它——重复回大厅、反复开关设置都不会从头开始。 */
       uiFadeToken++;
-      pauseUITracks();
+      try{uiPlayer.pause();uiPlayer.volume=0;}catch(e){}
       uiCurrent='';
       playLobbyBgm();
       return;
@@ -5396,16 +5289,11 @@ function retryUIMusic(){
   retryLobbyBgm();
   kickStoreMusic();
   if(!uiCurrent)return;
-  const a=uiTracks[uiCurrent];if(!a)return;
-  if(a.paused){
-    try{a.currentTime=0;}catch(e){}
-    a.volume=0;
-    try{const p=a.play();if(p&&p.then)p.then(()=>{if(uiTracks[uiCurrent]===a)fadeInUIMusic(a);}).catch(()=>{});}catch(e){}
-  }
+  if(uiPlayer.paused){try{uiPlayer.currentTime=0;}catch(e){}uiPlayer.volume=0;try{const p=uiPlayer.play();if(p&&p.then)p.then(()=>fadeInUIMusic(uiPlayer)).catch(()=>{});}catch(e){}}
 }
 function stopAllUIMusic(){
   uiFadeToken++;
-  pauseUITracks();
+  try{uiPlayer.pause();uiPlayer.volume=0;}catch(e){}
   uiCurrent='';
   stopLobbyBgm();
 }
@@ -10067,9 +9955,8 @@ function wireUI(){
 
   bind('#btnPlay','click',openSong);
   document.addEventListener('pointerdown',()=>{
-    const cur=uiCurrent?uiTracks[uiCurrent]:null;
-    if(cur&&cur.paused&&!songLoading.classList.contains('active')){
-      try{const p=cur.play();if(p&&p.then)p.then(()=>{if(uiTracks[uiCurrent]===cur)fadeInUIMusic(cur);}).catch(()=>{});}catch(e){}
+    if(uiCurrent&&uiPlayer.paused&&!songLoading.classList.contains('active')){
+      try{const p=uiPlayer.play();if(p&&p.then)p.then(()=>fadeInUIMusic(uiPlayer)).catch(()=>{});}catch(e){}
     }
   },{passive:true});
   bind('#btnSet','click',()=>openSettings('PHONE'));
@@ -10264,7 +10151,7 @@ function wireUI(){
   bind('#btnSongCache','click',async()=>{
     uiSound(1.3);
     if(!coverCachePossible()){showExNotice('NO CACHE','当前环境不支持本地缓存');return;}
-    showExNotice('AUDIO CACHE','歌曲 / UI 音乐缓存已清空 · 下次进游戏重新下载');
+    showExNotice('AUDIO CACHE','歌曲缓存已清空 · 下次进歌重新下载');
     try{await clearSongCache();}catch(e){}
   });
   bind('#saveModalCancel','click',closeSaveModal);
