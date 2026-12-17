@@ -532,6 +532,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 /* ================= GAME ================= */
 .game-wrap{position:fixed;inset:0;z-index:60;background:#02040a;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s var(--ease),visibility .45s}
 .game-wrap.active{opacity:1;visibility:visible;pointer-events:auto}
+/* While the opaque game view is up, stop painting/animation of the lobby below it. */
+body.in-game .room,body.in-game .nav-base{display:none!important}
 #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
 .game-hud{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .35s}
 .game-hud.active{opacity:1}
@@ -4011,3 +4013,42 @@ body.xr .wake-hint::after{content:' // XR OPTIC ONLINE';color:rgba(255,215,106,.
 }
 body.perf-lite .wake.active::before{animation:none;opacity:.28;transform:none}
 body.perf-lite .wake.active::after{animation:none;opacity:.5;top:50%}
+
+/* ================= WEAK GPU (desktop integrated graphics) =================
+   A hybrid laptop often runs the browser on the integrated Radeon/UHD part.
+   Keep the look, drop the compositor-expensive bits: big blurred layers,
+   backdrop-filter glass, the SVG noise film, and continuous filter animations.
+   The layout is unchanged; only GPU-heavy eye-candy is simplified. */
+body.weak-gpu .room-noise{display:none!important}
+body.weak-gpu .desk-glass::after,
+body.weak-gpu .desk-reflect,
+body.weak-gpu .desk-edge,
+body.weak-gpu .phone-rig::before,
+body.weak-gpu .phone-rig::after,
+body.weak-gpu .phone::after,
+body.weak-gpu .decor-plant,
+body.weak-gpu .pw-weather{filter:none!important}
+body.weak-gpu .desk-glass::before{mask-image:none!important;-webkit-mask-image:none!important;opacity:.55}
+body.weak-gpu .city-glare{mix-blend-mode:normal!important;opacity:.5}
+body.weak-gpu .phone,
+body.weak-gpu .pw-widget,
+body.weak-gpu .decor-poster,
+body.weak-gpu .back-btn,
+body.weak-gpu .pause-btn,
+body.weak-gpu .im-card,
+body.weak-gpu .set-panel,
+body.weak-gpu .login-box,
+body.weak-gpu .gd,
+body.weak-gpu .im-detail{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.weak-gpu .pw-widget{background:linear-gradient(150deg,rgba(16,38,58,.86),rgba(6,14,24,.78))}
+body.weak-gpu .pw-app::before,
+body.weak-gpu .phone,
+body.weak-gpu .decor-poster::after,
+body.weak-gpu .play-ring,
+body.weak-gpu .play-scan,
+body.weak-gpu .dock-core::before,
+body.weak-gpu .dock-core::after,
+body.weak-gpu .core-orb .orbit,
+body.weak-gpu .core-orb span,
+body.weak-gpu .pw-bars i{animation:none!important}
+

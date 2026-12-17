@@ -93,6 +93,31 @@ let settingsReturn='PHONE';
 let noMusicMode=false;
 const PERF_LITE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||Math.min(window.innerWidth||999,window.innerHeight||999)<820;
 document.body.classList.toggle('perf-lite',PERF_LITE);
+/* Display cadence probe: never lower the resolution to chase an FPS number that is
+   above what the panel can show. rAF can't fire faster than the display, so the
+   fastest observed gap is a safe lower bound for the refresh interval. A 165Hz
+   laptop panel then targets a stable 2-vsync cadence instead of the 60Hz default. */
+let _refreshMs=16.667;
+const _cityRafVals=[];let _cityRafLast=0;
+/* The lobby rAF loop runs on every display frame (it only repaints the window
+   at ~30Hz), so its own timestamps expose the real panel cadence without an
+   extra probe. We only ever lower the estimate; heavy game frames cannot fake
+   a faster display. */
+function noteCityRaf(ts){
+  if(_cityRafLast){
+    const g=ts-_cityRafLast;
+    if(g>2&&g<40){
+      _cityRafVals.push(g);
+      if(_cityRafVals.length>=40){
+        const s=_cityRafVals.slice().sort((a,b)=>a-b);
+        const q=s[4];
+        if(q<_refreshMs)_refreshMs=q;
+        _cityRafVals.length=0;
+      }
+    }else if(g>=40)_cityRafVals.length=0;
+  }
+  _cityRafLast=ts;
+}
 /* crash diary: record the last uncaught error / rejection so a UI freeze can be diagnosed later */
 try{
   window.addEventListener('error',e=>{
@@ -1848,7 +1873,7 @@ setInterval(()=>{if(Date.now()-weather.updated>1800000)loadWeather();},600000);
 /* ============================================================
    3. futuristic city (window canvas)
    ============================================================ */
-const city={w:0,h:0,dpr:1,buildings:[],stars:[],cars:[],rain:[],snow:[],t:0,last:0,flash:0,hue:0};
+const city={w:0,h:0,dpr:1,buildings:[],stars:[],cars:[],rain:[],snow:[],t:0,last:0,flash:0,hue:0,buildingCache:null,buildingCacheKey:''};
 const CITY_RNG=(seed)=>{let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};};
 
 function hexToRgb(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
@@ -1888,8 +1913,13 @@ function skyPalette(h){
 function buildCity(){
   const rect=cityCanvas.getBoundingClientRect();
   const w=Math.max(1,rect.width),h=Math.max(1,rect.height);
-  const dpr=clamp(window.devicePixelRatio||1,1,Math.min(w,h)<820?(Math.min(w,h)>=700?1.15:1.25):2);
+  /* The lobby skyline used to re-draw thousands of window rectangles every
+     frame. It is now cached as one image (see cityBuildingLayer), and on
+     integrated GPUs the offscreen resolution is capped a little lower. */
+  const dprCap=PERF_LITE?(Math.min(w,h)<820?(Math.min(w,h)>=700?1.15:1.25):2):(detectIntegratedGpu()?1.0:2);
+  const dpr=clamp(window.devicePixelRatio||1,1,dprCap);
   city.w=w;city.h=h;city.dpr=dpr;
+  city.buildingCache=null;city.buildingCacheKey='';
   cityCanvas.width=Math.round(w*dpr);cityCanvas.height=Math.round(h*dpr);
   cityCtx.setTransform(dpr,0,0,dpr,0,0);
   city.buildings=[];
@@ -1925,6 +1955,75 @@ function buildCity(){
   for(let i=0;i<60;i++)city.snow.push({x:Math.random()*w,y:Math.random()*h,r:.8+Math.random()*1.8,sp:8+Math.random()*22,p:Math.random()*6.28});
 }
 
+/* Cached skyline silhouettes + lit windows (no animated holo panels).
+   Day bucket follows pal.light in ~5% steps so the window pattern is rebuilt
+   only around dawn/dusk transitions, not every frame. */
+function cityBuildingLayer(pal,golden){
+  const w=city.w,h=city.h,dpr=city.dpr;
+  const bucket=golden?'gold':Math.round(clamp((pal&&pal.light)||0,0,1)*20);
+  const key=Math.round(w)+'x'+Math.round(h)+'@'+dpr+'|'+(golden?'g':'b')+bucket;
+  if(city.buildingCache&&city.buildingCacheKey===key)return city.buildingCache;
+  const cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(w*dpr));cv.height=Math.max(1,Math.round(h*dpr));
+  const ctx=cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  for(let L=0;L<city.buildings.length;L++){
+    const arr=city.buildings[L];
+    for(const b of arr){
+      if(golden){
+        ctx.fillStyle=L===0?'rgba(22,14,5,'+b.alpha+')':L===1?'rgba(17,11,4,'+b.alpha+')':'rgba(13,8,2,'+b.alpha+')';
+        ctx.fillRect(b.x,b.top,b.w,b.h);
+        if(b.spire){
+          ctx.fillStyle='rgba(30,20,8,.95)';
+          ctx.fillRect(b.x+b.w*.46,b.top-h*.06,b.w*.08,h*.06);
+          ctx.fillStyle='rgba(255,196,80,.8)';
+          ctx.fillRect(b.x+b.w*.47,b.top-h*.065,2,2);
+        }
+        if(b.neon){
+          ctx.fillStyle='rgba(255,186,74,.42)';
+          ctx.fillRect(b.x+2,b.top+4,1.2,b.h*.4);
+        }
+        const cols=Math.max(1,Math.floor(b.w/7)),rows=Math.max(1,Math.floor(b.h/10));
+        for(let r=0;r<rows;r++){
+          for(let c=0;c<cols;c++){
+            if(!b.lit[r*cols+c])continue;
+            const wx=b.x+3+c*((b.w-6)/cols);
+            const wy=b.top+5+r*((b.h-8)/rows);
+            ctx.fillStyle=(c*3+r)%7===0?'rgba(255,236,190,.82)':'rgba(255,196,96,.55)';
+            ctx.fillRect(wx,wy,1.6,2.2);
+          }
+        }
+        continue;
+      }
+      ctx.fillStyle=L===0?'rgba(4,10,18,'+b.alpha+')':L===1?'rgba(5,12,21,'+b.alpha+')':'rgba(3,7,13,'+b.alpha+')';
+      ctx.fillRect(b.x,b.top,b.w,b.h);
+      if(b.spire){
+        ctx.fillStyle='rgba(5,12,21,.9)';
+        ctx.fillRect(b.x+b.w*.46,b.top-h*.06,b.w*.08,h*.06);
+        ctx.fillStyle='rgba(255,90,120,.55)';
+        ctx.fillRect(b.x+b.w*.47,b.top-h*.065,2,2);
+      }
+      if(b.neon&&pal.light>.2){
+        ctx.fillStyle='rgba(34,228,255,'+(.18+pal.light*.25)+')';
+        ctx.fillRect(b.x+2,b.top+4,1.2,b.h*.4);
+      }
+      const cols=Math.max(1,Math.floor(b.w/7)),rows=Math.max(1,Math.floor(b.h/10));
+      const litStrength=pal.light>0.35?0.12:0.75;
+      for(let r=0;r<rows;r++){
+        for(let c=0;c<cols;c++){
+          if(!b.lit[r*cols+c])continue;
+          if(((r*7+c*13+L)%5)===0&&pal.light>0.4)continue;
+          const wx=b.x+3+c*((b.w-6)/cols);
+          const wy=b.top+5+r*((b.h-8)/rows);
+          ctx.fillStyle=(c*3+r)%7===0?'rgba(255,198,120,'+(litStrength*.75)+')':'rgba(120,226,255,'+(litStrength*.55)+')';
+          ctx.fillRect(wx,wy,1.6,2.2);
+        }
+      }
+    }
+  }
+  city.buildingCache=cv;city.buildingCacheKey=key;
+  return cv;
+}
 function drawWindowCity(ts){
   const w=city.w||cityCanvas.clientWidth,h=city.h||cityCanvas.clientHeight;
   if(!w||!h)return;
@@ -2026,35 +2125,11 @@ function drawWindowCity(ts){
   }
   ctx.restore();
 
-  // buildings
+  // buildings: cached silhouettes + windows, then only the animated holo panels
+  ctx.drawImage(cityBuildingLayer(pal,false),0,0,w,h);
   for(let L=0;L<city.buildings.length;L++){
     const arr=city.buildings[L];
     for(const b of arr){
-      const base=pal.light>0.35?'#03070d':'#050b14';
-      ctx.fillStyle=L===0?'rgba(4,10,18,'+b.alpha+')':L===1?'rgba(5,12,21,'+b.alpha+')':'rgba(3,7,13,'+b.alpha+')';
-      ctx.fillRect(b.x,b.top,b.w,b.h);
-      if(b.spire){
-        ctx.fillStyle='rgba(5,12,21,.9)';
-        ctx.fillRect(b.x+b.w*.46,b.top-h*.06,b.w*.08,h*.06);
-        ctx.fillStyle='rgba(255,90,120,.55)';
-        ctx.fillRect(b.x+b.w*.47,b.top-h*.065,2,2);
-      }
-      if(b.neon&&pal.light>.2){
-        ctx.fillStyle='rgba(34,228,255,'+(.18+pal.light*.25)+')';
-        ctx.fillRect(b.x+2,b.top+4,1.2,b.h*.4);
-      }
-      const cols=Math.max(1,Math.floor(b.w/7)),rows=Math.max(1,Math.floor(b.h/10));
-      const litStrength=pal.light>0.35?0.12:0.75;
-      for(let r=0;r<rows;r++){
-        for(let c=0;c<cols;c++){
-          if(!b.lit[r*cols+c])continue;
-          if(((r*7+c*13+L)%5)===0&&pal.light>0.4)continue;
-          const wx=b.x+3+c*((b.w-6)/cols);
-          const wy=b.top+5+r*((b.h-8)/rows);
-          ctx.fillStyle=(c*3+r)%7===0?'rgba(255,198,120,'+(litStrength*.75)+')':'rgba(120,226,255,'+(litStrength*.55)+')';
-          ctx.fillRect(wx,wy,1.6,2.2);
-        }
-      }
       if(b.holo&&b.w>30&&b.h>h*.15){
         const hs=b.holoSeed,mag=hs>3.3;
         const c1=mag?'255,110,190':'120,245,255';
@@ -2252,32 +2327,11 @@ function drawGoldenCity(ts){
   }
   ctx.restore();
 
-  // 金色楼宇
+  // 金色楼宇：缓存剪影+窗灯，动态的全息招牌单独画
+  ctx.drawImage(cityBuildingLayer(pal,true),0,0,w,h);
   for(let L=0;L<city.buildings.length;L++){
     const arr=city.buildings[L];
     for(const b of arr){
-      ctx.fillStyle=L===0?'rgba(22,14,5,'+b.alpha+')':L===1?'rgba(17,11,4,'+b.alpha+')':'rgba(13,8,2,'+b.alpha+')';
-      ctx.fillRect(b.x,b.top,b.w,b.h);
-      if(b.spire){
-        ctx.fillStyle='rgba(30,20,8,.95)';
-        ctx.fillRect(b.x+b.w*.46,b.top-h*.06,b.w*.08,h*.06);
-        ctx.fillStyle='rgba(255,196,80,.8)';
-        ctx.fillRect(b.x+b.w*.47,b.top-h*.065,2,2);
-      }
-      if(b.neon){
-        ctx.fillStyle='rgba(255,186,74,.42)';
-        ctx.fillRect(b.x+2,b.top+4,1.2,b.h*.4);
-      }
-      const cols=Math.max(1,Math.floor(b.w/7)),rows=Math.max(1,Math.floor(b.h/10));
-      for(let r=0;r<rows;r++){
-        for(let c=0;c<cols;c++){
-          if(!b.lit[r*cols+c])continue;
-          const wx=b.x+3+c*((b.w-6)/cols);
-          const wy=b.top+5+r*((b.h-8)/rows);
-          ctx.fillStyle=(c*3+r)%7===0?'rgba(255,236,190,.82)':'rgba(255,196,96,.55)';
-          ctx.fillRect(wx,wy,1.6,2.2);
-        }
-      }
       if(b.holo&&b.w>30&&b.h>h*.15){
         const hs=b.holoSeed;
         const hw=Math.min(b.w*.86,86),hh=Math.max(10,Math.min(h*.105,b.h*.16));
@@ -2385,12 +2439,16 @@ function drawGoldenCity(ts){
 
 function cityLoop(ts){
   requestAnimationFrame(cityLoop);
-  if(document.hidden)return;
+  if(document.hidden){_cityRafLast=0;return;}
+  noteCityRaf(ts);
   if(gameWrap.classList.contains('active')||imApp.classList.contains('active')||settingsApp.classList.contains('active')||songScreen.classList.contains('active')||chapterScreen.classList.contains('active')||songSelectScreen.classList.contains('active'))return;
   const storeAppEl=document.getElementById('storeApp');
   if(storeAppEl&&storeAppEl.classList.contains('active'))return;
   if(Math.min(window.innerWidth,window.innerHeight)<820&&ts-city.last<50)return;
   if(settings.motion&&ts-city.last<400)return;
+  /* Integrated GPU: the window is a purely decorative background. Updating it
+     at 30Hz cuts its fill-rate/CPU cost in half while the UI above stays smooth. */
+  if(detectIntegratedGpu()&&ts-city.last<33)return;
   city.last=ts;
   if(account.sceneryOn)drawGoldenCity(ts);else drawWindowCity(ts);
 }
@@ -5365,7 +5423,7 @@ let game={
   notes:[],effects:[],keyHold:[false,false,false,false],laneFlash:[0,0,0,0],
   lastDelta:0,lastType:'',lanePtr:[0,0,0,0]
 };
-const hudCache={score:'',acc:'',time:'',prog:-1};
+const hudCache={score:'',acc:'',time:'',prog:-1,ts:0};
 let isPlaying=false;
 let audioStarted=false,audioUnlocked=false;
 let audioGate=false,audioGateSince=0,audioGateDone=false;
@@ -5970,6 +6028,51 @@ function updateScrollSpeed(){
   if(!V.judgeY)return;
   V.scrollSpeed=V.judgeY/(.6667/Math.max(.5,settings.speed));
 }
+/* One-time GPU probe. The page's 2D canvas follows the browser's active GPU, so
+   on hybrid laptops it may run on the integrated Radeon/UHD part even when a
+   discrete RTX card exists. Integrated parts are fill-rate bound: start them at
+   a pixel budget instead of the 1.25x high cap, and let the countdown governor
+   trim further only if needed. Discrete NVIDIA / Radeon RX are left untouched. */
+let _gpuIntegrated=null,_gpuRendererName='',_gpuKnown=false;
+function detectIntegratedGpu(){
+  if(_gpuIntegrated!==null)return _gpuIntegrated;
+  _gpuIntegrated=false;_gpuKnown=false;
+  try{
+    const cv=document.createElement('canvas');
+    // default powerPreference: must follow the same GPU choice as the 2D canvas
+    const gl=cv.getContext('webgl')||cv.getContext('experimental-webgl');
+    if(!gl)return _gpuIntegrated;
+    let name='';
+    try{
+      const ext=gl.getExtension('WEBGL_debug_renderer_info');
+      name=String(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):(gl.getParameter(gl.RENDERER)||''));
+    }catch(e){}
+    _gpuRendererName=name;
+    const s=name.toLowerCase();
+    if(/swiftshader|basic render|llvmpipe|software|microsoft basic/.test(s)){_gpuIntegrated=true;_gpuKnown=true;}
+    else if(/nvidia|geforce|quadro|rtx|gtx/.test(s)){_gpuIntegrated=false;_gpuKnown=true;}
+    else if(/radeon\s*(rx|pro)|firepro|instinct/.test(s)){_gpuIntegrated=false;_gpuKnown=true;}
+    else if(/intel arc/.test(s)){_gpuIntegrated=false;_gpuKnown=true;}
+    else if(/intel|amd|radeon|vega|uhd|iris|mali|adreno|powervr/.test(s)){_gpuIntegrated=true;_gpuKnown=true;}
+    try{const lose=gl.getExtension('WEBGL_lose_context');if(lose)lose.loseContext();}catch(e){}
+  }catch(e){}
+  return _gpuIntegrated;
+}
+/* strong dGPU = known and not integrated; everything else (integrated / unknown) may trim dpr */
+function gpuMayAdaptDpr(){detectIntegratedGpu();return !(_gpuKnown&&!_gpuIntegrated);}
+function perfTargetMs(){
+  const r=_refreshMs||16.667;
+  // High-refresh panel: land on every second vsync once 1-vsync is out of reach;
+  // 60Hz panel: stay near 60. This keeps frame spacing even instead of jittering
+  // between 2 and 3 vsync intervals.
+  return r<10?Math.max(11.2,r*1.72):Math.max(16.7,r*1.08);
+}
+function gamePixelBudget(){
+  // conservative fill-rate budgets (device pixels) for integrated GPUs
+  if(V.ultraFx)return 0.65e6;
+  if(V.lowFx)return 1.05e6;
+  return 1.45e6;
+}
 function layoutGame(){
   const w=Math.max(320,window.innerWidth||360),h=Math.max(360,window.innerHeight||640);
   const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||Math.min(w,h)<820;
@@ -5978,7 +6081,15 @@ function layoutGame(){
   V.ultraFx=settings.perfMode==='ultra';
   V.lowFx=V.ultraFx?true:(settings.perfMode==='low'?true:(settings.perfMode==='high'?false:mobile));
   const dprCap=V.ultraFx?0.75:(V.lowFx?1:1.25);
-  const dpr=clamp(window.devicePixelRatio||1,1,dprCap);
+  /* Cap only; the frame governor (applyGameDpr) may lower V.dpr further while
+     keeping this cap. On a 2x/3x display we never render above the old caps. */
+  let cap=Math.min(window.devicePixelRatio||1,dprCap);
+  V.weakGpu=detectIntegratedGpu();
+  V.gpuAdapt=gpuMayAdaptDpr();
+  V.chartDpr={};
+  if(V.weakGpu)cap=Math.min(cap,Math.sqrt(gamePixelBudget()/Math.max(1,w*h)));
+  V.dprCap=Math.max(0.5,cap);
+  const dpr=V.dprCap;
   V.w=w;V.h=h;V.dpr=dpr;V.portrait=h>w*1.02;
   const aspect=w/h;
   if(V.portrait)V.trackW=Math.min(w*(tablet?.97:.985),h*(tablet?.60:.62),tablet?800:700);
@@ -5993,10 +6104,39 @@ function layoutGame(){
   stage.width=Math.round(w*dpr);stage.height=Math.round(h*dpr);
   stage.style.width=w+'px';stage.style.height=h+'px';
   stageGeo.stale=true;
-  bgCache=null;
-  pfCache=null;
+  bgCache=null;bgCacheKey='';
+  pfCache=null;pfCacheKey='';
+  bgFrameKey='';
   buildGameSprites();
   buildStars();
+  resetPerfMeter();
+}
+/* Dynamic-resolution step used by the frame governor. Changing only DPR (not CSS
+   size) keeps layout/input geometry untouched; the next frame rebuilds sprites and
+   both static caches at the new pixel budget. */
+function applyGameDpr(dpr){
+  if(!V.w||!V.h)return false;
+  const cap=V.dprCap||1.25;
+  dpr=clamp(Number(dpr)||cap,0.5,cap);
+  if(Math.abs(dpr-V.dpr)<0.006)return false;
+  V.dpr=dpr;
+  stage.width=Math.max(1,Math.round(V.w*dpr));
+  stage.height=Math.max(1,Math.round(V.h*dpr));
+  stageGeo.stale=true;
+  bgCache=null;bgCacheKey='';
+  pfCache=null;pfCacheKey='';
+  bgFrameKey='';
+  resetPerfMeter();
+  buildGameSprites();
+  return true;
+}
+/* Shared dim factor: the dim pass used to be a full-screen black fill every frame.
+   It is now baked into the static scene / track caches, and dynamic pieces scale
+   their own intensity by this same factor. Keep the 0.58 coefficient in sync with
+   buildBackdropCache(). */
+function gameDimK(){return 1-clamp(settings.dim||0,0,80)/100*.58;}
+function resetPerfMeter(){
+  perfSamples=[];perfCooldownUntil=0;perfSkip=14;
 }
 function makeSprite(w,h,paint){
   const c=document.createElement('canvas');
@@ -6282,6 +6422,76 @@ function buildStars(){
 /* ============================================================
    13. gameplay —loop & state flow
    ============================================================ */
+/* Build the per-chart offscreen masks / cached layers during the wipe (before
+   the countdown starts) instead of the first time a mid-song effect appears,
+   so a heavy section doesn't pay a one-time canvas-allocation hitch. */
+function prewarmChartFx(chart){
+  if(!chart)return;
+  try{
+    if(chart==='effulgence'){stageLightLayer();effFogMask();}
+    else if(chart==='ltzz'){ltzzNobleMask();}
+    else if(chart==='welkin'){welkinVignetMask(.7425);}
+    else if(chart==='corr'){glitchLayer('corr',1e9,()=>{});}
+    else if(chart==='w'){glitchLayer('w',1e9,()=>{});}
+    else if(chart==='cyber'){
+      ch2FogMask();
+      glitchLayer('cybergray',1e9,()=>{});
+      buildShatteredText('Cyberattack',clamp(V.w*.09,44,120));
+    }else if(chart==='pen'){
+      ch2FogMask();
+      if(_penEpicLayer.w!==V.w||_penEpicLayer.h!==V.h||!_penEpicLayer.main){
+        _penEpicLayer.w=V.w;_penEpicLayer.h=V.h;
+        _penEpicLayer.main=buildPenEpicLayer(false,V.w,V.h);
+        _penEpicLayer.weak=buildPenEpicLayer(true,V.w,V.h);
+      }
+    }else if(chart==='an'||chart==='la'||chart==='lady'||chart==='fb'){ch2FogMask();}
+  }catch(e){}
+}
+/* Draw each heavy chart effect once under the wipe overlay (song start only):
+   this compiles the canvas/GPU paths for gradients, lighter blends, huge
+   shadowed glyphs and section layers before the player reaches those seconds,
+   turning the old one-off 0.3-0.9s mid-song hitch into hidden load time. */
+function warmChartRenderFx(){
+  if(!selectedSong)return;
+  const chart=selectedSong.chart,keepClock=game.clock;
+  try{
+    const c=sctx;
+    c.save();
+    c.setTransform(V.dpr,0,0,V.dpr,0,0);
+    c.globalCompositeOperation='source-over';c.globalAlpha=1;c.filter='none';
+    const at=t=>{game.clock=t+MUSIC_DELAY;};
+    if(chart==='effulgence'){
+      at(5);drawFog();drawStageLight();drawSectionFx();
+      at(28);drawSectionFx();
+      at(62);drawSectionFx();
+      at(80);drawSectionFx();
+    }else if(chart==='spark'){
+      at(50);drawSectionFx();at(85);drawSectionFx();
+    }else if(chart==='corr'){
+      at(1);drawCorrFog();at(162);drawCorrFog();drawCorrGlitch();
+    }else if(chart==='still'){
+      at(74);drawStillFog();at(76.5);drawStillRays();
+    }else if(chart==='w'){
+      at(30);drawWFog();at(55.5);drawWFlash();at(80);drawWFog();drawWGlitch();
+    }else if(chart==='welkin'){
+      at(0);drawWelkinFog();at(60);drawWelkinVignette();at(250);drawWelkinVignette();
+    }else if(chart==='ltzz'){
+      at(32);drawLtzzNobleLight();at(120);drawLtzzEndFog();
+    }else if(chart==='cyber'){
+      at(12);drawCh2Fog();at(2);drawNoSign(2);at(109);drawCyberTitle(109);
+      at(196);drawCh2Fog();drawCyberGrayGlitch(0.016);
+    }else if(chart==='an'){at(72);drawCh2Fog();}
+    else if(chart==='la'){at(20);drawCh2Fog();at(82);drawCh2Fog();}
+    else if(chart==='lady'){at(17);drawCh2Fog();at(5);drawLadyRain(5);}
+    else if(chart==='pen'){at(55);drawCh2Fog();at(75);drawCh2Ambient();at(110);drawCh2Ambient();}
+    else if(chart==='fb'){at(5);drawCh2Ambient();at(86);drawCh2Ambient();}
+    else if(chart==='mywolf'){at(30);drawCh2Ambient();}
+    else if(chart==='init'){at(1.5);drawInitBurst(1.5);at(70);drawInitPillars(70);}
+    at(5);drawStageLight();drawFog();
+    c.restore();
+  }catch(e){}
+  game.clock=keepClock;
+}
 function resetGameData(){
   const meta=CHART_META[selectedSong&&selectedSong.chart]||CHART_META.effulgence;
   SONG_DURATION=meta.duration;
@@ -6292,6 +6502,16 @@ function resetGameData(){
   LTZZ_END_FOG.ready=false; // 尾杀黑雾的区间每局按当前谱面重新算
   welkinPopups=[];
   ch2ResetFxCaches(); // 承章各曲的「最后一根长条」区间每局按当前谱面重算
+  /* Each song starts at the resolution the governor last settled on for that
+     chart (or the full cap the first time). Heavy charts keep their lower res,
+     light charts stay sharp, and replays don't re-trigger the adaptation. */
+  resetPerfMeter();
+  if(selectedSong&&selectedSong.chart&&V.chartDpr&&V.chartDpr[selectedSong.chart]){
+    if(Math.abs(V.dpr-V.chartDpr[selectedSong.chart])>0.006)applyGameDpr(V.chartDpr[selectedSong.chart]);
+  }else if(V.dprCap&&V.dpr>V.dprCap+0.006){
+    applyGameDpr(V.dprCap);
+  }
+  prewarmChartFx(selectedSong&&selectedSong.chart);
   AUDIO_DELAY=(selectedSong&&selectedSong.chart==='corr')?0.2:0;
   game={
     clock:-3,perfect:0,good:0,bad:0,miss:0,combo:0,maxCombo:0,weightSum:0,
@@ -6311,6 +6531,7 @@ function resetGameData(){
   }
   // 换歌/重开时按当前 V 重建音符贴图：避免上一局中浏览器 UI 变化（地址栏/旋转）
   // 留下的旧尺寸贴图在下一首歌里表现为“变小 + 半透明”的残留。
+  if(wipeEl.classList.contains('on'))warmChartRenderFx();
   buildGameSprites();
   displayScore=0;displayAcc=100;feedbackYOffset=0;
   const hudSong=document.querySelector('.gh-song b'),hudArtist=document.querySelector('.gh-song small');
@@ -6329,22 +6550,53 @@ function startGameLoop(){
   lastTime=performance.now();
   gameRaf=requestAnimationFrame(gameFrame);
 }
-let perfAcc=0,perfN=0;
+let perfSamples=[],perfCooldownUntil=0,perfSkip=0;
+const PERF_MIN_DPR=0.5;
+/* Real rAF cadence sampler. A trimmed mean (drop the best 10% and worst 10%)
+   ignores one-off GC/compositor spikes while still catching sustained load.
+   Unlike the old countdown-only governor this also reacts when a heavy section
+   starts mid-song, and it aims at the panel's refresh cadence instead of a fixed
+   FPS number (see perfTargetMs). */
+function perfGovernor(rawDt){
+  if(!V.gpuAdapt)return;
+  if(perfSkip>0){perfSkip--;return;}
+  if(!(rawDt>0.0005))return;
+  if(rawDt>0.25){perfSamples.length=0;return;}
+  perfSamples.push(rawDt);
+  if(perfSamples.length<36)return;
+  const s=perfSamples.slice().sort((a,b)=>a-b);
+  const lo=Math.floor(s.length*.1),hi=Math.max(lo+1,Math.floor(s.length*.9));
+  let sum=0;for(let i=lo;i<hi;i++)sum+=s[i];
+  const avg=sum/(hi-lo);
+  perfSamples.length=0;
+  const now=performance.now();
+  if(now<perfCooldownUntil)return;
+  const target=perfTargetMs()/1000;
+  if(avg>target*1.05){
+    if(V.dpr>PERF_MIN_DPR+0.004){
+      /* proportional step, clamped so one bad window can't flatten the image */
+      const k=clamp(target/avg*0.97,0.68,0.88);
+      applyGameDpr(Math.max(PERF_MIN_DPR,V.dpr*k));
+      if(selectedSong&&selectedSong.chart&&V.chartDpr)V.chartDpr[selectedSong.chart]=V.dpr;
+      perfCooldownUntil=now+1200;
+    }else if(settings.perfMode==='auto'&&avg>target*1.45&&!V.lowFx){
+      V.lowFx=true;buildStars();perfCooldownUntil=now+1500;
+    }
+  }
+}
 function gameFrame(t){
   if(state!=='GAME'&&state!=='RESUMING'&&state!=='PAUSED'){gameRaf=0;return;}
-  let dt=(t-lastTime)/1000;lastTime=t;
+  const rawDt=(t-lastTime)/1000;
+  let dt=rawDt;lastTime=t;
   if(!isFinite(dt)||dt<0)dt=0;
   if(dt>.1)dt=.1;
   if(state==='GAME'||state==='RESUMING')stepGame(dt);
   if(state==='GAME'&&!stageGeo.stale&&performance.now()-stageGeo.ts>500)refreshStageGeo();
-  if(state==='GAME'&&isPlaying){
-    perfAcc+=dt;perfN++;
-    if(perfN>=90){
-      const avg=perfAcc/perfN;
-      if(settings.perfMode==='auto'&&avg>.027)V.lowFx=true;
-      perfAcc=0;perfN=0;
-    }
-  }else{perfAcc=0;perfN=0;}
+  /* Adaptive resolution governor: runs through the whole song (not only the
+     countdown), so a section that suddenly gets heavy can still be smoothed out.
+     Lowering DPR never touches layout/input geometry. */
+  if(state==='GAME'||state==='RESUMING')perfGovernor(rawDt);
+  else perfSamples.length=0;
   if(state!=='PAUSED')drawGame(dt);
   updateGameHud();
   gameRaf=requestAnimationFrame(gameFrame);
@@ -6478,6 +6730,12 @@ function stepGame(dt){
   if(game.clock>SONG_DURATION+MUSIC_DELAY+.2)endGame();
 }
 function updateGameHud(){
+  /* DOM updates are throttled to ~30 Hz. They used to touch four HUD nodes every
+     rAF frame, forcing style/paint work on the text layer while the canvas was
+     already busy; the canvas HUD (combo/judgement) still updates every frame. */
+  const now=performance.now();
+  if(now-(hudCache.ts||0)<32)return;
+  hudCache.ts=now;
   const sc=pad7(displayScore);
   if(sc!==hudCache.score){hudCache.score=sc;$('#ghScore').textContent=sc;}
   const ac=clamp(displayAcc,0,100).toFixed(2)+'%';
@@ -7087,6 +7345,12 @@ function loadSongForSession(song,done){
     fail('LINK ERROR');
   });
 }
+/* Hide the animated lobby underneath the opaque game view. Compositor-side CSS
+   animations keep ticking even when covered; display:none removes them entirely
+   for the duration of play (and restores the room instantly on exit). */
+function syncGameStageClass(){
+  document.body.classList.toggle('in-game',gameWrap.classList.contains('active'));
+}
 function beginSession(){
   stopAllUIMusic();
   state='LOADING';
@@ -7096,6 +7360,7 @@ function beginSession(){
     songSelectScreen.classList.remove('active');
     songLoading.classList.remove('active');
     gameWrap.classList.add('active');
+    syncGameStageClass();
     gameHud.classList.add('active');
     resultLayer.classList.remove('active');
     pauseLayer.classList.remove('active');
@@ -7168,6 +7433,7 @@ function quitToSong(){
   abortSongDownload();   /* 只停下载/监听，保留 blob —— 同曲再进热复用 */
   stopAllUIMusic();
   gameWrap.classList.remove('active');
+  syncGameStageClass();
   gameHud.classList.remove('active');
   wipe(()=>{
     openSongDetail(selectedSong,detailSource);
@@ -7263,6 +7529,7 @@ function backToSong(){
   abortSongDownload();
   stopAllUIMusic();
   gameWrap.classList.remove('active');
+  syncGameStageClass();
   gameHud.classList.remove('active');
   openSongDetail(selectedSong,detailSource);
   uiSound(.9);
@@ -7462,9 +7729,9 @@ function drawGame(dt){
   clearWelkinDesat();
   c.setTransform(V.dpr,0,0,V.dpr,0,0);
   c.globalCompositeOperation='source-over';c.globalAlpha=1;
-  let bgFilter='';
-  if(mono>0.001)bgFilter='grayscale('+mono.toFixed(3)+')';
-  if(bgFilter)c.filter=bgFilter;
+  c.filter='none';
+  const corrLayerDesat=isCorr&&mono>0.001&&V.weakGpu&&welkinBlendOk(c);
+  _corrMono=corrLayerDesat?mono:0;
   drawBackdrop();
   if(isLtzz&&!V.ultraFx)drawLtzzNobleLight();
 
@@ -7475,11 +7742,24 @@ function drawGame(dt){
   if(isLtzz){const wa=ltzzWaterAmp(mt);if(wa>0){const s=V.h/720;c.translate(Math.sin(mt*2.0)*wa*10*s,Math.sin(mt*1.4)*wa*8*s);}}
   if(isWelkin){const wa=welkinWaterAmp(mt);if(wa>0){const s=V.h/720;c.translate(Math.sin(mt*2.4)*wa*16*s,Math.sin(mt*1.7)*wa*12*s);}}
   drawPlayfield();
-  c.filter='none';
-  if(settings.dim>0){
-    c.fillStyle='rgba(0,0,0,'+(settings.dim/100*.58).toFixed(3)+')';
-    c.fillRect(0,0,V.w,V.h);
+  /* Corr 的灰化过去用 c.filter='grayscale' 挂在每个画布操作上：drawBackdrop 里
+     一百多次小绘制每次都要过一遍滤镜，合成器直接卡死。现在改为背景+轨道画完后
+     一次性用 saturation 混合模式铺灰（与 WELKIN 收尾同一套），音符仍保持彩色。 */
+  if(isCorr&&mono>0.001&&!corrLayerDesat){
+    if(welkinBlendOk(c)){
+      c.save();
+      c.setTransform(V.dpr,0,0,V.dpr,0,0);
+      c.globalCompositeOperation='saturation';
+      c.globalAlpha=mono;
+      c.fillStyle='#808080';
+      c.fillRect(0,0,V.w,V.h);
+      c.restore();
+    }else{
+      stage.style.filter='grayscale('+mono.toFixed(3)+')';
+    }
   }
+  _corrMono=0;
+  // dim + vignette are baked into bgCache / pfCache; no full-screen fill here
   if(!V.ultraFx){drawFog();drawStageLight();}
   if(isCorr)drawCorrFog();
   if(isW)drawWFlash();
@@ -7693,6 +7973,12 @@ function drawBackground(){
 }
 
 let bgCache=null,bgCacheKey='';
+/* Integrated-GPU path: backdrop dynamics are composited in a smaller offscreen
+   buffer and scaled up, while the track strip and notes stay at full dpr. */
+let bgFrame=null,bgFrameCtx=null,bgFrameKey='';
+/* Corr grayscale: on the integrated path it is applied to the small backdrop
+   buffer + the track strip instead of one full-screen main-canvas blend pass. */
+let _corrMono=0;
 function buildBackdropCache(w,h){
   const cv=document.createElement('canvas');
   cv.width=Math.max(1,Math.round(w*V.dpr));
@@ -7716,14 +8002,48 @@ function buildBackdropCache(w,h){
     g.strokeStyle='rgba(46,180,232,'+(.1*(1-tt)*.6).toFixed(3)+')';
     g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();
   }
+  /* ---- static layers folded into the scene cache --------------------------
+     All of these used to be full-screen / full-width fills every frame. */
+  // ghost W watermark (was drawn in drawBackdrop on every frame)
+  g.save();
+  g.globalAlpha=.035;g.fillStyle='#7fe6ff';
+  g.font='700 '+(h*.62).toFixed(0)+'px '+FONT_D;
+  g.textAlign='center';g.textBaseline='middle';
+  g.fillText('W',w/2,h*.52);
+  g.restore();
+  // edge vignette (was the last pass of drawBackdrop)
+  const vg=g.createRadialGradient(w/2,h*.5,h*.16,w/2,h*.5,h*.92);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.66)');
+  g.fillStyle=vg;g.fillRect(0,0,w,h);
+  // track halo + under-glow: static mean of the old beat pulse, now cached once
+  const sk=getTrackSkin(),A=(sk&&sk.a)||[34,228,255];
+  const tx=V.x,tw=V.trackW,ty=V.judgeY;
+  const halo=g.createRadialGradient(tx+tw/2,ty,0,tx+tw/2,ty,tw*.95);
+  halo.addColorStop(0,rgba(A,.17));halo.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=halo;g.fillRect(0,0,w,h);
+  const under=g.createRadialGradient(tx+tw/2,ty,0,tx+tw/2,ty,tw*.7);
+  under.addColorStop(0,rgba(A,.21));under.addColorStop(.5,rgba(A,.05));under.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=under;g.fillRect(tx-tw*.2,ty-tw*.6,tw*1.4,tw*1.2);
+  /* Dim is baked here instead of a full-screen fill each frame. The track cache
+     dims itself with source-atop (same multiplier, alpha preserved), and dynamic
+     layers use gameDimK() so the result matches the old post-composite dim. */
+  const dimA=clamp(settings.dim||0,0,80)/100*.58;
+  if(dimA>1e-4){g.fillStyle='rgba(0,0,0,'+dimA.toFixed(3)+')';g.fillRect(0,0,w,h);}
   return cv;
 }
-function drawBackdrop(){
-  const c=sctx,t=game.clock,pulse=game.bpmPulse,w=V.w,h=V.h;
-  const key=Math.round(w)+'x'+Math.round(h)+'@'+V.dpr;
+/* scratch bins for batched backdrop particles (reused every frame to avoid GC) */
+const _bdBins=Array.from({length:8},()=>[]);
+const _bdStreamA=[],_bdStreamB=[];
+function paintBackdrop(c,t,pulse){
+  const w=V.w,h=V.h;
+  const key=Math.round(w)+'x'+Math.round(h)+'@'+V.dpr+'#'+activeTrackSkin+'#'+Math.round(settings.dim||0);
   if(!bgCache||bgCacheKey!==key){bgCache=buildBackdropCache(w,h);bgCacheKey=key;}
   c.drawImage(bgCache,0,0,w,h);
-  if(pulse>.01){c.save();c.globalAlpha=pulse*.06;c.fillStyle='rgba(20,120,180,1)';c.fillRect(0,0,w,h);c.restore();}
+  /* bgCache already carries vignette + dim + halo. Dynamic backdrop pieces stay
+     authored at full brightness and are folded into the same dim factor here. */
+  c.save();
+  c.globalAlpha=gameDimK();
+  if(pulse>.01){c.save();c.globalAlpha*=pulse*.06;c.fillStyle='rgba(20,120,180,1)';c.fillRect(0,0,w,h);c.restore();}
 
   // vertical light shafts
   c.save();c.globalCompositeOperation='lighter';
@@ -7738,11 +8058,21 @@ function drawBackdrop(){
   }
   c.restore();
 
-  // stars
+  // stars: one path per brightness bin instead of ~150 tiny fillRect calls
+  for(let b=0;b<8;b++)_bdBins[b].length=0;
   for(const s of V.stars){
     const tw=.5+.5*Math.sin(t*1.5+s.p);
-    c.fillStyle='rgba(165,228,255,'+((.1+.5*s.z)*tw).toFixed(3)+')';
-    c.fillRect(s.x,s.y,s.r,s.r);
+    const a=(.1+.5*s.z)*tw;
+    if(a<=.002)continue;
+    const arr=_bdBins[Math.min(7,(a/.6*8)|0)];
+    arr.push(s.x,s.y,s.r,s.r);
+  }
+  for(let b=0;b<8;b++){
+    const arr=_bdBins[b];if(!arr.length)continue;
+    c.fillStyle='rgba(165,228,255,'+((b+.5)/8*.6).toFixed(3)+')';
+    c.beginPath();
+    for(let i=0;i<arr.length;i+=4)c.rect(arr[i],arr[i+1],arr[i+2],arr[i+3]);
+    c.fill();
   }
 
   // perspective floor — static grid is cached; only the moving scan-lines stay dynamic
@@ -7757,29 +8087,35 @@ function drawBackdrop(){
     c.restore();
   }
 
-  // lane beat pulses travelling down the conduit
+  // lane beat pulses travelling down the conduit (one shared gradient)
   const phase=((t%.4)+.4)%.4/0.4;
   c.save();c.globalCompositeOperation='lighter';
-  for(let i=0;i<4;i++){
-    const lx=V.x+i*V.laneW;
-    const py=phase*V.judgeY;
-    const lg=c.createLinearGradient(0,py-120,0,py+30);
-    lg.addColorStop(0,'rgba(34,228,255,0)');
-    lg.addColorStop(.7,'rgba(60,225,255,'+(.11*(1-phase)+.03)+')');
-    lg.addColorStop(1,'rgba(34,228,255,0)');
-    c.fillStyle=lg;c.fillRect(lx,py-120,V.laneW,150);
-  }
+  const py=phase*V.judgeY;
+  const lg=c.createLinearGradient(0,py-120,0,py+30);
+  lg.addColorStop(0,'rgba(34,228,255,0)');
+  lg.addColorStop(.7,'rgba(60,225,255,'+(.11*(1-phase)+.03)+')');
+  lg.addColorStop(1,'rgba(34,228,255,0)');
+  c.fillStyle=lg;
+  for(let i=0;i<4;i++)c.fillRect(V.x+i*V.laneW,py-120,V.laneW,150);
   c.restore();
 
-  // side data streams
+  // side data streams (batched per colour)
   c.save();c.globalCompositeOperation='lighter';
   const streamN=V.lowFx?7:14;
+  _bdStreamA.length=0;_bdStreamB.length=0;
   for(let i=0;i<streamN;i++){
     const left=i<Math.ceil(streamN/2);
     const x=left?18+((i*37)%90):w-18-((i*53)%90);
     const y=((t*(28+i*3)+i*97)%(h+120))-60;
-    c.fillStyle=i%3===0?'rgba(255,77,157,.18)':'rgba(34,228,255,.16)';
-    c.fillRect(x,y,1,14+((i*7)%16));
+    const arr=(i%3===0?_bdStreamA:_bdStreamB);
+    arr.push(x,y,1,14+((i*7)%16));
+  }
+  for(let k=0;k<2;k++){
+    const arr=k?_bdStreamB:_bdStreamA;if(!arr.length)continue;
+    c.fillStyle=k?'rgba(34,228,255,.16)':'rgba(255,77,157,.18)';
+    c.beginPath();
+    for(let i=0;i<arr.length;i+=4)c.rect(arr[i],arr[i+1],arr[i+2],arr[i+3]);
+    c.fill();
   }
   c.restore();
 
@@ -7797,19 +8133,22 @@ function drawBackdrop(){
     c.strokeStyle='rgba(130,235,255,'+(.26+pulse*.14)+')';
     c.beginPath();c.ellipse(0,0,r*1.01,r*.365,0,0,Math.PI*2);c.stroke();
     c.setLineDash([]);
+    c.fillStyle='rgba(180,250,255,'+(.35+pulse*.25)+')';
+    c.beginPath();
     for(let k=0;k<4;k++){
       const ang=k*Math.PI/2+t*(.25+i*.08);
       const px=Math.cos(ang)*r,py=Math.sin(ang)*r*.36;
-      c.fillStyle='rgba(180,250,255,'+(.35+pulse*.25)+')';
-      c.beginPath();c.arc(px,py,1.4,0,Math.PI*2);c.fill();
+      c.moveTo(px+1.4,py);c.arc(px,py,1.4,0,Math.PI*2);
     }
+    c.fill();
     c.restore();
   }
   c.restore();
 
-  // inward tunnel particles
+  // inward tunnel particles (batched into 8 brightness bins)
   c.save();c.globalCompositeOperation='lighter';
   const dustN=V.lowFx?24:V.dust.length;
+  for(let b=0;b<8;b++)_bdBins[b].length=0;
   for(let di=0;di<dustN;di++){
     const d=V.dust[di];
     const r=((d.r0+t*d.sp)%1);
@@ -7817,18 +8156,20 @@ function drawBackdrop(){
     const x=w/2+Math.cos(d.a)*rad*1.3;
     const y=h*.5+Math.sin(d.a)*rad*.62;
     const a=(1-r)*.55;
-    c.fillStyle='rgba(130,225,255,'+a.toFixed(3)+')';
-    c.fillRect(x,y,d.size,d.size);
+    if(a<=.002)continue;
+    const arr=_bdBins[Math.min(7,(a/.55*8)|0)];
+    arr.push(x,y,d.size,d.size);
+  }
+  for(let b=0;b<8;b++){
+    const arr=_bdBins[b];if(!arr.length)continue;
+    c.fillStyle='rgba(130,225,255,'+((b+.5)/8*.55).toFixed(3)+')';
+    c.beginPath();
+    for(let i=0;i<arr.length;i+=4)c.rect(arr[i],arr[i+1],arr[i+2],arr[i+3]);
+    c.fill();
   }
   c.restore();
 
-  // ghost V
-  c.save();
-  c.globalAlpha=.035;c.fillStyle='#7fe6ff';
-  c.font='700 '+(h*.62).toFixed(0)+'px '+FONT_D;
-  c.textAlign='center';c.textBaseline='middle';
-  c.fillText('W',w/2,h*.52);
-  c.restore();
+  // ghost V is baked into bgCache now
 
   // beat shockwave at the judgement line
   if(pulse>.01){
@@ -7850,11 +8191,40 @@ function drawBackdrop(){
   sg.addColorStop(1,'rgba(34,228,255,0)');
   c.fillStyle=sg;c.fillRect(0,sy-70,w,140);
   c.fillStyle='rgba(120,235,255,.10)';c.fillRect(0,sy,w,1);
-
-  // edge vignette
-  const vg=c.createRadialGradient(w/2,h*.5,h*.16,w/2,h*.5,h*.92);
-  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.66)');
-  c.fillStyle=vg;c.fillRect(0,0,w,h);
+  // edge vignette is baked into bgCache
+  c.restore();
+}
+function drawBackdrop(){
+  const c=sctx,t=game.clock,pulse=game.bpmPulse;
+  /* Weak GPU: the whole backdrop (static cache + its many small animated
+     passes) is rendered into a smaller offscreen buffer and upscaled. The
+     track strip, notes, hit line and HUD remain at full canvas resolution, so
+     gameplay clarity is untouched while the fill-heavy background gets cheap. */
+  if(V.weakGpu&&!V.ultraFx){
+    const scale=V.lowFx?0.5:0.62;
+    const gw=Math.max(1,Math.round(V.w*V.dpr*scale)),gh=Math.max(1,Math.round(V.h*V.dpr*scale));
+    const key=Math.round(V.w)+'x'+Math.round(V.h)+'@'+V.dpr.toFixed(3)+'#'+activeTrackSkin+'#'+Math.round(settings.dim||0)+'|'+scale;
+    if(!bgFrame||bgFrameKey!==key||bgFrame.width!==gw||bgFrame.height!==gh){
+      if(!bgFrame){bgFrame=document.createElement('canvas');bgFrameCtx=bgFrame.getContext('2d');}
+      bgFrame.width=gw;bgFrame.height=gh;bgFrameKey=key;
+    }
+    const g=bgFrameCtx,s=V.dpr*scale;
+    g.setTransform(1,0,0,1,0,0);
+    g.globalAlpha=1;g.globalCompositeOperation='source-over';
+    g.setTransform(s,0,0,s,0,0);
+    paintBackdrop(g,t,pulse);
+    if(_corrMono>0.001){
+      g.save();
+      g.globalCompositeOperation='saturation';
+      g.globalAlpha=_corrMono;
+      g.fillStyle='#808080';
+      g.fillRect(0,0,V.w,V.h);
+      g.restore();
+    }
+    c.drawImage(bgFrame,0,0,V.w,V.h);
+    return;
+  }
+  paintBackdrop(c,t,pulse);
 }
 
 /* ---- 20 track skins: WELKIN conduit theme pack ------------------------ */
@@ -8020,11 +8390,13 @@ function drawCrystalBorderSurge(c,clock){
 }
 let pfCache=null,pfCacheKey='';
 function buildPlayfieldCache(){
-  const w=V.w,h=V.h,x=V.x,tw=V.trackW;
+  /* Track-only cache (local x=0) instead of a full-screen transparent layer:
+     drawImage now blends only the conduit strip, not ~36% dead pixels around it. */
+  const h=V.h,tw=V.trackW,x=0;
   const sk=getTrackSkin();
   const A=sk.a,B=sk.b,C=sk.c||sk.a;
   const cv=document.createElement('canvas');
-  cv.width=Math.max(1,Math.round(w*V.dpr));
+  cv.width=Math.max(1,Math.round(tw*V.dpr));
   cv.height=Math.max(1,Math.round(h*V.dpr));
   const c=cv.getContext('2d');
   c.setTransform(V.dpr,0,0,V.dpr,0,0);
@@ -8112,29 +8484,34 @@ function buildPlayfieldCache(){
   c.setLineDash([]);
   c.strokeStyle=rgba(A,.32);
   c.beginPath();c.moveTo(x+.5,0);c.lineTo(x+.5,h);c.moveTo(x+tw-.5,0);c.lineTo(x+tw-.5,h);c.stroke();
-  if(activeTrackSkin===20){drawGoldenFiligree(c,x,tw,h,V.laneW);}
-  else if(activeTrackSkin===21){drawBloodDiamondFiligree(c,x,tw,h,V.laneW);}
+  if(activeTrackSkin===20){drawGoldenFiligree(c,0,tw,h,V.laneW);}
+  else if(activeTrackSkin===21){drawBloodDiamondFiligree(c,0,tw,h,V.laneW);}
+  /* Dim this layer with source-atop: RGB is multiplied while the layer alpha is
+     preserved, so compositing it over the already-dimmed bgCache matches the old
+     single full-screen dim pass (even for translucent lane fills). */
+  const dimA=clamp(settings.dim||0,0,80)/100*.58;
+  if(dimA>1e-4){
+    c.save();
+    c.globalCompositeOperation='source-atop';
+    c.fillStyle='rgba(0,0,0,'+dimA.toFixed(3)+')';
+    c.fillRect(0,0,tw,h);
+    c.restore();
+  }
   return cv;
 }
 function drawPlayfield(){
   const c=sctx,x=V.x,w=V.trackW,y=V.judgeY;
-  const pulse=game.bpmPulse;
   const sk=getTrackSkin();
   const A=sk.a,B=sk.b;
 
-  const halo=c.createRadialGradient(x+w/2,y,0,x+w/2,y,w*.95);
-  halo.addColorStop(0,rgba(A,(.13+pulse*.08)));halo.addColorStop(1,'rgba(0,0,0,0)');
-  c.fillStyle=halo;c.fillRect(0,0,V.w,V.h);
-  const under=c.createRadialGradient(x+w/2,y,0,x+w/2,y,w*.7);
-  under.addColorStop(0,rgba(A,(.16+pulse*.1)));
-  under.addColorStop(.5,rgba(A,.05));
-  under.addColorStop(1,'rgba(0,0,0,0)');
-  c.fillStyle=under;c.fillRect(x-w*.2,y-w*.6,w*1.4,w*1.2);
-
-  // static lane columns + dividers, cached (rebuilds on resize / skin change)
-  const key=Math.round(w)+'x'+Math.round(V.h)+'@'+V.dpr+'#'+activeTrackSkin;
+  // halo/under-glow + dim are baked into bgCache now; draw only the cached track strip here
+  const key=Math.round(w)+'x'+Math.round(V.h)+'@'+V.dpr+'#'+activeTrackSkin+'#'+Math.round(settings.dim||0);
   if(!pfCache||pfCacheKey!==key){pfCache=buildPlayfieldCache();pfCacheKey=key;}
-  c.drawImage(pfCache,0,0,V.w,V.h);
+  c.drawImage(pfCache,x,0,w,V.h);
+
+  // dynamic overlays below are authored for the undimmed surface
+  c.save();
+  c.globalAlpha*=gameDimK();
 
   // holds / lane flash
   for(let i=0;i<4;i++){
@@ -8164,13 +8541,27 @@ function drawPlayfield(){
   // 暗红钻石水晶 · 边框水晶能力涌动（逐帧，层叠在缓存轨道之上）
   if(activeTrackSkin===21){drawCrystalBorderSurge(c,game.clock);}
 
-  // side brackets / ticks
+  // side brackets / ticks (one stroked path instead of ~40 strokes)
   c.strokeStyle=rgba(A,.22);
   const tick=(game.clock*40)%26;
+  c.beginPath();
   for(let yy=-26+tick;yy<V.h;yy+=26){
     if(yy<0)continue;
-    c.beginPath();c.moveTo(x-6,yy);c.lineTo(x-1,yy);c.moveTo(x+w+1,yy);c.lineTo(x+w+6,yy);c.stroke();
+    c.moveTo(x-6,yy);c.lineTo(x-1,yy);c.moveTo(x+w+1,yy);c.lineTo(x+w+6,yy);
   }
+  c.stroke();
+  /* Corr: desaturate only the track strip here (the backdrop buffer already did
+     its own small-pass grayscale) instead of a full-screen blend in drawGame. */
+  if(_corrMono>0.001){
+    c.save();
+    c.beginPath();c.rect(x,0,w,V.h);c.clip();
+    c.globalCompositeOperation='saturation';
+    c.globalAlpha=_corrMono;
+    c.fillStyle='#808080';
+    c.fillRect(x,0,w,V.h);
+    c.restore();
+  }
+  c.restore();
 }
 
 function drawHoldObject(n,cx,y,ty,alpha,isFinal,bodyOnly){
@@ -8401,12 +8792,14 @@ function drawHitLine(){
   c.strokeStyle='rgba(34,228,255,'+(.25+glow*.3).toFixed(3)+')';c.lineWidth=1;
   c.beginPath();c.moveTo(x-w*.16,y);c.lineTo(x-6,y);c.moveTo(x+w+6,y);c.lineTo(x+w*1.16,y);c.stroke();
 
-  // travelling ticks
+  // travelling ticks (one filled path)
+  c.fillStyle='rgba(160,245,255,'+(.14+glow*.2)+')';
+  c.beginPath();
   for(let i=0;i<16;i++){
     const px=((game.clock*110+i*w/16)%w+w)%w;
-    c.fillStyle='rgba(160,245,255,'+(.14+glow*.2)+')';
-    c.fillRect(x+px,y-2.5,1.2,5);
+    c.rect(x+px,y-2.5,1.2,5);
   }
+  c.fill();
 }
 
 function drawReceptors(){
@@ -8569,6 +8962,23 @@ function effLightLevel(){
   if(t<32)return 1-(t-31);
   return 0;
 }
+/* Full-screen radial fogs are smooth and low-frequency: rasterise the gradient
+   once into a small mask, then scale it up with a cheap textured blit. This
+   removes a per-pixel radial-gradient evaluation on every frame (and every
+   gradient object allocation), while alpha multiplication stays exact. */
+let _effFogMask=null,_effFogKey='';
+function effFogMask(){
+  const key=Math.round(V.w)+'x'+Math.round(V.h);
+  if(_effFogMask&&_effFogKey===key)return _effFogMask;
+  const cw=384,ch=Math.max(48,Math.round(384*V.h/Math.max(1,V.w)));
+  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+  const g=cv.getContext('2d');
+  const rg=g.createRadialGradient(cw/2,ch*.5,ch*.1,cw/2,ch*.5,Math.hypot(cw,ch)*.68);
+  rg.addColorStop(0,'rgba(0,3,7,.42)');rg.addColorStop(.62,'rgba(0,3,7,.78)');rg.addColorStop(1,'rgba(0,2,5,1)');
+  g.fillStyle=rg;g.fillRect(0,0,cw,ch);
+  _effFogMask=cv;_effFogKey=key;
+  return cv;
+}
 function drawFog(){
   if(!selectedSong||selectedSong.chart!=='effulgence')return;
   const c=sctx,t=effAudioTime();
@@ -8578,11 +8988,10 @@ function drawFog(){
   else if(t>=140&&t<160)fog=.80*clamp((t-140)/20,0,1);
   else if(t>=160)fog=.80;
   if(fog<=0)return;
-  const g=c.createRadialGradient(V.w/2,V.h*.5,V.h*.1,V.w/2,V.h*.5,Math.hypot(V.w,V.h)*.68);
-  g.addColorStop(0,'rgba(0,3,7,'+(fog*.42).toFixed(3)+')');
-  g.addColorStop(.62,'rgba(0,3,7,'+(fog*.78).toFixed(3)+')');
-  g.addColorStop(1,'rgba(0,2,5,'+fog.toFixed(3)+')');
-  c.fillStyle=g;c.fillRect(0,0,V.w,V.h);
+  c.save();
+  c.globalAlpha=fog;
+  c.drawImage(effFogMask(),0,0,V.w,V.h);
+  c.restore();
 }
 /* CORRUPTED ENTITY exclusive FX — never drawn for other charts. */
 function corrFogLevel(mt){
@@ -8616,7 +9025,9 @@ function drawCorrFog(){
     const r=Math.max(60,Math.min(V.w,V.h)*.22);
     const rg=c.createRadialGradient(xx,yy,0,xx,yy,r);
     rg.addColorStop(0,'rgba(0,0,0,'+(l*.6).toFixed(3)+')');rg.addColorStop(1,'rgba(0,0,0,0)');
-    c.fillStyle=rg;c.fillRect(0,0,V.w,V.h);
+    c.fillStyle=rg;
+    // only the blob's bounding square can contain any ink (was 5 full-screen fills)
+    c.fillRect(xx-r,yy-r,r*2,r*2);
   }
   g=c.createLinearGradient(0,0,0,V.h*.18);
   g.addColorStop(0,'rgba(0,0,0,'+(l*.8).toFixed(3)+')');g.addColorStop(1,'rgba(0,0,0,0)');
@@ -8625,6 +9036,29 @@ function drawCorrFog(){
   g.addColorStop(0,'rgba(0,0,0,'+(l*.8).toFixed(3)+')');g.addColorStop(1,'rgba(0,0,0,0)');
   c.fillStyle=g;c.fillRect(0,V.h*.82,V.w,V.h*.18);
   c.restore();
+}
+/* 乱码墙：随机字符/字号/位置每帧重新生成，字号大、数量多时一帧上百次
+   fillText，是晚段掉帧的主因之一。现在把字符墙画进一张半分辨率离屏画布，
+   以约 20Hz 刷新随机内容，每帧只做一次整屏贴图；观感仍是乱码翻动。 */
+const _glitchLayers={};
+function glitchLayer(id,interval,paint){
+  let L=_glitchLayers[id];
+  const gw=Math.max(1,V.w>>1),gh=Math.max(1,V.h>>1),key=gw+'x'+gh;
+  if(!L){L=_glitchLayers[id]={cv:document.createElement('canvas'),ctx:null,key:'',last:-1e9};}
+  if(L.key!==key){
+    L.cv.width=gw;L.cv.height=gh;L.ctx=L.cv.getContext('2d');L.key=key;L.last=-1e9;
+  }
+  const now=performance.now();
+  if(!L.ctx)L.ctx=L.cv.getContext('2d');
+  if(now-L.last>=interval){
+    const g=L.ctx;
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,gw,gh);
+    g.save();g.scale(.5,.5);
+    paint(g);
+    g.restore();
+    L.last=now;
+  }
+  return L.cv;
 }
 const CORR_GLYPH='█▓▒░#%&@$XYZ0123456789αβγΔΦΨ01';
 function drawCorrGlitch(){
@@ -8636,14 +9070,17 @@ function drawCorrGlitch(){
   c.save();
   c.fillStyle='rgba(0,0,0,'+(l*.55).toFixed(3)+')';
   c.fillRect(0,0,V.w,V.h);
-  for(let i=0;i<n;i++){
-    const x=Math.random()*V.w;
-    const y=Math.random()*V.h;
-    const sz=8+Math.random()*22;
-    c.font='700 '+sz.toFixed(0)+'px '+FONT_M;
-    c.fillStyle=Math.random()<.35?'rgba(255,70,110,'+(.12+Math.random()*.3).toFixed(3)+')':'rgba(180,240,255,'+(.10+Math.random()*.3).toFixed(3)+')';
-    c.fillText(CORR_GLYPH[(Math.random()*CORR_GLYPH.length)|0],x,y);
-  }
+  const cv=glitchLayer('corr',45,g=>{
+    for(let i=0;i<n;i++){
+      const x=Math.random()*V.w;
+      const y=Math.random()*V.h;
+      const sz=8+Math.random()*22;
+      g.font='700 '+sz.toFixed(0)+'px '+FONT_M;
+      g.fillStyle=Math.random()<.35?'rgba(255,70,110,'+(.12+Math.random()*.3).toFixed(3)+')':'rgba(180,240,255,'+(.10+Math.random()*.3).toFixed(3)+')';
+      g.fillText(CORR_GLYPH[(Math.random()*CORR_GLYPH.length)|0],x,y);
+    }
+  });
+  c.drawImage(cv,0,0,V.w,V.h);
   c.restore();
 }
 /* STILL (piano version) exclusive FX — never drawn for other charts. */
@@ -8718,12 +9155,50 @@ function ltzzWaterAmp(mt){
   return fxEnv(mt,19.714,27,1.0);
 }
 /* 软光点：径向渐变的小圆（pen / ltzz / init 共用），替代硬方块光尘。 */
+/* 柔光点贴图缓存：以前每颗光尘都现建一个径向渐变（每帧几十个渐变对象），
+   现在按颜色缓存成 64px 小贴图，drawImage + globalAlpha 即可，观感一致。 */
+const _fxGlowSpr={};
 function fxGlowDot(c,x,y,r,inner){
-  const g=c.createRadialGradient(x,y,0,x,y,r);
-  g.addColorStop(0,inner);
-  g.addColorStop(1,'rgba(0,0,0,0)');
-  c.fillStyle=g;
-  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+  const m=/rgba?\(([^)]+)\)/.exec(inner);
+  let r0=255,g0=255,b0=255,ia=1;
+  if(m){const p=m[1].split(',').map(Number);r0=p[0]||0;g0=p[1]||0;b0=p[2]||0;if(p.length>3&&isFinite(p[3]))ia=p[3];}
+  const key=r0+','+g0+','+b0;
+  let cv=_fxGlowSpr[key];
+  if(!cv){
+    const S=64;cv=document.createElement('canvas');cv.width=cv.height=S;
+    const g=cv.getContext('2d');
+    const rg=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+    rg.addColorStop(0,'rgb('+key+')');rg.addColorStop(1,'rgba('+key+',0)');
+    g.fillStyle=rg;g.fillRect(0,0,S,S);
+    _fxGlowSpr[key]=cv;
+  }
+  const prev=c.globalAlpha;
+  c.globalAlpha=prev*ia;
+  c.drawImage(cv,x-r,y-r,r*2,r*2);
+  c.globalAlpha=prev;
+}
+const _ltzzNoble={cv:null,key:''};
+function ltzzNobleMask(){
+  const key=Math.round(V.w)+'x'+Math.round(V.h);
+  if(_ltzzNoble.cv&&_ltzzNoble.key===key)return _ltzzNoble.cv;
+  const cw=384,ch=Math.max(48,Math.round(384*V.h/Math.max(1,V.w)));
+  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+  const g=cv.getContext('2d');
+  g.globalCompositeOperation='lighter';
+  const cx=cw*.5,cy=ch*.54;
+  const core=g.createRadialGradient(cx,cy,0,cx,cy,Math.max(cw,ch)*.84);
+  core.addColorStop(0,'rgba(255,242,200,.30)');
+  core.addColorStop(.34,'rgba(255,212,130,.13)');
+  core.addColorStop(.66,'rgba(255,196,120,.05)');
+  core.addColorStop(1,'rgba(255,196,120,0)');
+  g.fillStyle=core;g.fillRect(0,0,cw,ch);
+  const flare=g.createRadialGradient(cx,cy,0,cx,cy,Math.min(cw,ch)*.64);
+  flare.addColorStop(0,'rgba(255,250,230,.32)');
+  flare.addColorStop(.28,'rgba(255,232,172,.11)');
+  flare.addColorStop(1,'rgba(255,232,172,0)');
+  g.fillStyle=flare;g.fillRect(0,0,cw,ch);
+  _ltzzNoble.cv=cv;_ltzzNoble.key=key;
+  return cv;
 }
 function drawLtzzNobleLight(){
   const mt=game.clock-MUSIC_DELAY;
@@ -8731,20 +9206,13 @@ function drawLtzzNobleLight(){
   const env=fxEnv(mt,30,36,1.3);
   if(env<=.01)return;
   const c=sctx,w=V.w,h=V.h;
-  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=env;
+  // drawn between backdrop and track; the old full-screen dim pass used to cover it,
+  // so fold the same dim factor into its alpha now that dim is baked into the caches
+  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=env*gameDimK();
   const cx=w*.5,cy=h*.54;
   // 中央暖金核心：双层径向光晕，纯渐变不叠块（整体再放大一圈）
-  const core=c.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.84);
-  core.addColorStop(0,'rgba(255,242,200,.30)');
-  core.addColorStop(.34,'rgba(255,212,130,.13)');
-  core.addColorStop(.66,'rgba(255,196,120,.05)');
-  core.addColorStop(1,'rgba(255,196,120,0)');
-  c.fillStyle=core;c.fillRect(0,0,w,h);
-  const flare=c.createRadialGradient(cx,cy,0,cx,cy,Math.min(w,h)*.64);
-  flare.addColorStop(0,'rgba(255,250,230,.32)');
-  flare.addColorStop(.28,'rgba(255,232,172,.11)');
-  flare.addColorStop(1,'rgba(255,232,172,0)');
-  c.fillStyle=flare;c.fillRect(0,0,w,h);
+  // 两层渐变已预先合成到低分辨率遮罩里，每帧只做一次纹理拉伸。
+  c.drawImage(ltzzNobleMask(),0,0,w,h);
   /* 2026-12-13 用户口径：向上那把「光芒花 / 扇子」整片撤掉（原来这里是一圈向上展开的
      锥形柔光 + 光束中心亮芯），只留背景的金色光芒。
      现在这一刻的「史诗感」全部由上面两层径向光晕 + 下面那条地平线光带承担。 */
@@ -8916,14 +9384,17 @@ function drawWGlitch(){
   c.save();
   c.fillStyle='rgba(0,0,0,'+(l*.35).toFixed(3)+')';
   c.fillRect(0,0,V.w,V.h);
-  for(let i=0;i<n;i++){
-    const x=Math.random()*V.w;
-    const y=Math.random()*V.h;
-    const sz=6+Math.random()*(14+16*l);
-    c.font='700 '+sz.toFixed(0)+'px '+FONT_M;
-    c.fillStyle=Math.random()<.35?'rgba(255,70,110,'+(.10+.30*l+Math.random()*.2).toFixed(3)+')':'rgba(180,240,255,'+(.08+.30*l+Math.random()*.2).toFixed(3)+')';
-    c.fillText(W_GLYPH[(Math.random()*W_GLYPH.length)|0],x,y);
-  }
+  const cv=glitchLayer('w',45,g=>{
+    for(let i=0;i<n;i++){
+      const x=Math.random()*V.w;
+      const y=Math.random()*V.h;
+      const sz=6+Math.random()*(14+16*l);
+      g.font='700 '+sz.toFixed(0)+'px '+FONT_M;
+      g.fillStyle=Math.random()<.35?'rgba(255,70,110,'+(.10+.30*l+Math.random()*.2).toFixed(3)+')':'rgba(180,240,255,'+(.08+.30*l+Math.random()*.2).toFixed(3)+')';
+      g.fillText(W_GLYPH[(Math.random()*W_GLYPH.length)|0],x,y);
+    }
+  });
+  c.drawImage(cv,0,0,V.w,V.h);
   c.restore();
 }
 /* WELKIN (第一章魔王曲) exclusive FX — never drawn for other charts. */
@@ -8958,21 +9429,30 @@ function welkinVignetteLevel(mt){
   if(mt<203)return BASE*1.35*1.2;
   return BASE*1.35;
 }
+let _welkinVigMask=null,_welkinVigKey='';
+function welkinVignetMask(vig){
+  const key=Math.round(V.w)+'x'+Math.round(V.h)+'@'+vig.toFixed(3);
+  if(_welkinVigMask&&_welkinVigKey===key)return _welkinVigMask;
+  const cw=384,ch=Math.max(48,Math.round(384*V.h/Math.max(1,V.w)));
+  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+  const g=cv.getContext('2d');
+  const a=Math.min(1,vig);
+  const inner=Math.max(0.16,0.5-vig*0.22); // vig 越大暗角越向内收
+  const rg=g.createRadialGradient(cw/2,ch/2,ch*inner,cw/2,ch/2,Math.hypot(cw,ch)*0.56);
+  rg.addColorStop(0,'rgba(0,0,0,0)');
+  rg.addColorStop(0.55,'rgba(0,0,0,'+(a*0.18).toFixed(3)+')');
+  rg.addColorStop(0.82,'rgba(0,0,0,'+(a*0.62).toFixed(3)+')');
+  rg.addColorStop(1,'rgba(0,0,0,'+a.toFixed(3)+')');
+  g.fillStyle=rg;g.fillRect(0,0,cw,ch);
+  _welkinVigMask=cv;_welkinVigKey=key;
+  return cv;
+}
 function drawWelkinVignette(){
   if(!selectedSong||selectedSong.chart!=='welkin')return;
   const vig=welkinVignetteLevel(game.clock-MUSIC_DELAY);
   if(vig<=.01)return;
-  const c=sctx,w=V.w,h=V.h;
-  const a=Math.min(1,vig);
-  const inner=Math.max(0.16,0.5-vig*0.22); // vig 越大暗角越向内收
-  c.save();
-  const g=c.createRadialGradient(w/2,h/2,h*inner,w/2,h/2,Math.hypot(w,h)*0.56);
-  g.addColorStop(0,'rgba(0,0,0,0)');
-  g.addColorStop(0.55,'rgba(0,0,0,'+(a*0.18).toFixed(3)+')');
-  g.addColorStop(0.82,'rgba(0,0,0,'+(a*0.62).toFixed(3)+')');
-  g.addColorStop(1,'rgba(0,0,0,'+a.toFixed(3)+')');
-  c.fillStyle=g;c.fillRect(0,0,w,h);
-  c.restore();
+  const c=sctx;
+  c.drawImage(welkinVignetMask(vig),0,0,V.w,V.h);
 }
 function welkinWaterAmp(mt){
   if(mt<110||mt>120)return 0;
@@ -9124,16 +9604,26 @@ function applyBreakConversion(){
 /* 承章黑雾的总强度。所有黑雾都从 ch2FillFog 出去（an / la / lady / pen / cyber 的定时黑雾、
    fb 尾杀长条黑雾），所以要整体增强/减弱只改这一个数：1.2 = 黑雾出现时在原来基础上再浓 20%。 */
 const CH2_FOG_BOOST=1.2;
+let _ch2FogMask=null,_ch2FogKey='';
+function ch2FogMask(){
+  const key=Math.round(V.w)+'x'+Math.round(V.h);
+  if(_ch2FogMask&&_ch2FogKey===key)return _ch2FogMask;
+  const cw=384,ch=Math.max(48,Math.round(384*V.h/Math.max(1,V.w)));
+  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+  const g=cv.getContext('2d');
+  const rg=g.createRadialGradient(cw/2,ch*.5,ch*.14,cw/2,ch*.5,Math.hypot(cw,ch)*.66);
+  rg.addColorStop(0,'rgba(1,3,7,.34)');rg.addColorStop(.5,'rgba(0,2,5,.66)');rg.addColorStop(1,'rgba(0,1,4,1)');
+  g.fillStyle=rg;g.fillRect(0,0,cw,ch);
+  _ch2FogMask=cv;_ch2FogKey=key;
+  return cv;
+}
 function ch2FillFog(level){
   level=Math.min(1,level*CH2_FOG_BOOST);
   if(level<=.005)return;
   const c=sctx,w=V.w,h=V.h;
   c.save();
-  const g=c.createRadialGradient(w/2,h*.5,h*.14,w/2,h*.5,Math.hypot(w,h)*.66);
-  g.addColorStop(0,'rgba(1,3,7,'+(level*.34).toFixed(3)+')');
-  g.addColorStop(.5,'rgba(0,2,5,'+(level*.66).toFixed(3)+')');
-  g.addColorStop(1,'rgba(0,1,4,'+Math.min(1,level).toFixed(3)+')');
-  c.fillStyle=g;c.fillRect(0,0,w,h);
+  c.globalAlpha=level;
+  c.drawImage(ch2FogMask(),0,0,w,h);
   c.restore();
 }
 function anFogLevel(mt){if(mt<68||mt>78)return 0;return .4*Math.min(clamp((mt-68)/.9,0,1),clamp((78-mt)/.9,0,1));}
@@ -9657,14 +10147,17 @@ function drawCyberGrayGlitch(dt){
   c.fillStyle='rgba(0,0,0,'+(p*.8).toFixed(3)+')';
   c.fillRect(0,0,w,h);
   const n=Math.min(90,Math.floor(p*110)+4);
-  for(let i=0;i<n;i++){
-    const x=Math.random()*w,y=Math.random()*h;
-    const sz=7+Math.random()*20;
-    c.font='700 '+sz.toFixed(0)+'px '+FONT_M;
-    const g=(.4+Math.random()*.5);
-    c.fillStyle=Math.random()<.3?'rgba(255,70,110,'+(.06+Math.random()*.16).toFixed(3)+')':'rgba('+Math.floor(g*255)+','+Math.floor(g*255)+','+Math.floor(g*255)+','+(.10+Math.random()*.26).toFixed(3)+')';
-    c.fillText(CH2_GLYPH[(Math.random()*CH2_GLYPH.length)|0],x,y);
-  }
+  const cv=glitchLayer('cybergray',45,g=>{
+    for(let i=0;i<n;i++){
+      const x=Math.random()*w,y=Math.random()*h;
+      const sz=7+Math.random()*20;
+      g.font='700 '+sz.toFixed(0)+'px '+FONT_M;
+      const gr=(.4+Math.random()*.5);
+      g.fillStyle=Math.random()<.3?'rgba(255,70,110,'+(.06+Math.random()*.16).toFixed(3)+')':'rgba('+Math.floor(gr*255)+','+Math.floor(gr*255)+','+Math.floor(gr*255)+','+(.10+Math.random()*.26).toFixed(3)+')';
+      g.fillText(CH2_GLYPH[(Math.random()*CH2_GLYPH.length)|0],x,y);
+    }
+  });
+  c.drawImage(cv,0,0,w,h);
   c.restore();
 }
 function drawCh2TextFx(dt){
@@ -9703,26 +10196,47 @@ function drawCh2FinalVeil(){
     }
   }
 }
+/* Effulgence stage lights: four gradient cones + four radial pools were rebuilt
+   every frame. Their shapes never move; only the overall brightness b fades in
+   and out. Bake them once into a track-sized strip and blit with globalAlpha=b. */
+const _stageLightLayer={key:'',cv:null,hh:0};
+function stageLightLayer(){
+  const key=Math.round(V.w)+'x'+Math.round(V.h)+'@'+V.dpr.toFixed(3);
+  if(_stageLightLayer.cv&&_stageLightLayer.key===key)return _stageLightLayer;
+  const hh=Math.ceil(V.judgeY+50),tw=V.trackW;
+  const cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(tw*V.dpr));cv.height=Math.max(1,Math.round(hh*V.dpr));
+  const g=cv.getContext('2d');
+  g.setTransform(V.dpr,0,0,V.dpr,0,0);
+  g.translate(-V.x,0);
+  g.globalCompositeOperation='lighter';
+  for(let i=0;i<4;i++){
+    const cx=V.x+i*V.laneW+V.laneW/2;
+    const w=V.laneW*.82;
+    const lg=g.createLinearGradient(0,0,0,V.judgeY+30);
+    lg.addColorStop(0,'rgba(180,220,255,.105)');
+    lg.addColorStop(.55,'rgba(130,190,230,.06)');
+    lg.addColorStop(1,'rgba(255,225,170,.075)');
+    g.fillStyle=lg;
+    g.beginPath();g.moveTo(cx-w*.18,0);g.lineTo(cx+w*.18,0);g.lineTo(cx+w*.38,V.judgeY+34);g.lineTo(cx-w*.38,V.judgeY+34);g.closePath();g.fill();
+    const pool=g.createRadialGradient(cx,V.judgeY+8,0,cx,V.judgeY+10,w*.55);
+    pool.addColorStop(0,'rgba(255,226,170,.18)');
+    pool.addColorStop(1,'rgba(255,210,140,0)');
+    g.fillStyle=pool;g.fillRect(cx-w*.7,V.judgeY-24,w*1.4,42);
+  }
+  _stageLightLayer.cv=cv;_stageLightLayer.key=key;_stageLightLayer.hh=hh;
+  return _stageLightLayer;
+}
 function drawStageLight(){
   if(!selectedSong||selectedSong.chart!=='effulgence')return;
   const c=sctx,b=effLightLevel();
   if(b<=.001)return;
   const t=effAudioTime();
+  const L=stageLightLayer();
   c.save();c.globalCompositeOperation='lighter';
-  for(let i=0;i<4;i++){
-    const cx=V.x+i*V.laneW+V.laneW/2;
-    const w=V.laneW*.82;
-    const g=c.createLinearGradient(0,0,0,V.judgeY+30);
-    g.addColorStop(0,'rgba(180,220,255,'+(.105*b).toFixed(3)+')');
-    g.addColorStop(.55,'rgba(130,190,230,'+(.06*b).toFixed(3)+')');
-    g.addColorStop(1,'rgba(255,225,170,'+(.075*b).toFixed(3)+')');
-    c.fillStyle=g;
-    c.beginPath();c.moveTo(cx-w*.18,0);c.lineTo(cx+w*.18,0);c.lineTo(cx+w*.38,V.judgeY+34);c.lineTo(cx-w*.38,V.judgeY+34);c.closePath();c.fill();
-    const pool=c.createRadialGradient(cx,V.judgeY+8,0,cx,V.judgeY+10,w*.55);
-    pool.addColorStop(0,'rgba(255,226,170,'+(.18*b).toFixed(3)+')');
-    pool.addColorStop(1,'rgba(255,210,140,0)');
-    c.fillStyle=pool;c.fillRect(cx-w*.7,V.judgeY-24,w*1.4,42);
-  }
+  c.globalAlpha=b;
+  c.drawImage(L.cv,V.x,0,V.trackW,L.hh);
+  c.globalAlpha=1;
   // faint dust in the cones
   c.fillStyle='rgba(220,240,255,'+(.10*b).toFixed(3)+')';
   for(let i=0;i<16;i++){
@@ -10196,7 +10710,7 @@ function wireUI(){
     if(typeof cancelAnimationFrame==='function'){}
     cancelAnimationFrame(gameRaf);gameRaf=0;
     resetAudioState();
-    gameWrap.classList.remove('active');gameHud.classList.remove('active');
+    gameWrap.classList.remove('active');syncGameStageClass();gameHud.classList.remove('active');
     songScreen.classList.remove('active');imApp.classList.remove('active');
     chapterScreen.classList.remove('active');songSelectScreen.classList.remove('active');
     navBaseOff();
@@ -10292,6 +10806,7 @@ function wireUI(){
 function init(){
   // attach every UI listener first: any later renderer/audio failure must never kill the buttons
   wireUI();
+  try{document.body.classList.toggle('weak-gpu',detectIntegratedGpu());}catch(e){}
   const safe=fn=>{try{fn();}catch(e){try{console.error(e);}catch(_){}}};
   safe(layoutGame);
   safe(()=>{updateTime();updatePhone();applyWeather();});
