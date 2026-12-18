@@ -514,7 +514,7 @@ function buildPrizePool(){
   const sssP=0.01/5;
   P.push({id:'sss-phone',tier:'SSS',p:sssP,kind:'phone',name:'鎏金终端 · 皇室手机',desc:'高奢黄金风格手机外壳 · 鎏金按键 · 金工雕花',owned:()=>!!account.phone});
   P.push({id:'sss-lobby',tier:'SSS',p:sssP,kind:'lobby',name:'金殿 · 皇室大厅',desc:'手机背后大厅焕新为皇室奢华风 · 窗外夜景保留',owned:()=>!!account.lobby});
-  P.push({id:'sss-scenery',tier:'SSS',p:sssP,kind:'scenery',name:'黄金苍穹 · 黄金奢华外景',desc:'窗外风景焕新为外星黄金圣域 · 浮空金殿 · 金色舰群穿行天际',owned:()=>!!account.scenery});
+  P.push({id:'sss-scenery',tier:'SSS',p:sssP,kind:'scenery',name:'黄金苍穹 · 黄金奢华外景',desc:'窗外风景焕新为金色万国圣都 · 琼楼金阙各异其形 · 金色舰群穿行天际',owned:()=>!!account.scenery});
   P.push({id:'sss-phoneui',tier:'SSS',p:sssP,kind:'phoneui',name:'鎏金天幕 · 皇室天气屏',desc:'手机天气屏焕新为皇室黄金动态鎏金风格 · 金箔流光 · 动态鎏金',owned:()=>!!account.phoneui});
   P.push({id:'sss-lobbymusic',tier:'SSS',p:sssP,kind:'lobbymusic',name:'大厅奢华钢琴 · 背景音乐',desc:'大厅背景音乐替换为奢华钢琴曲 · 循环播放 · 设置内可开关',owned:()=>!!account.lobbyMusic});
   /* S 5%：5 件，各 1/5 × 5%（白昼 / 晨曦 / 蓝宝石 / 圣铠 + 黄金奢华轨道） */
@@ -2250,9 +2250,11 @@ function drawWindowCity(ts){
 }
 
 /* ============================================================
-   黄金奢华外景（SSS · 2.0）：外星科技风黄金圣域
-   窗外不再是人类城市，而是漂浮在金色云海上的异星黄金都城：
-   尖塔群、悬空平台、戴环行星、星门、轨道光柱，以及穿梭天际的金色舰群。
+   黄金奢华外景（SSS · 2.1）：金色万国圣都
+   窗外是漂浮在金色云海上的黄金都城，建筑风格百花齐放：
+   金顶穹宫、飞檐金塔、阶梯金台、哥特金教堂、古典柱廊金殿、
+   金环剧场、金拱桥与观景金亭，外星星塔只作视觉中心；
+   另有悬空平台、戴环行星、星门、轨道光柱与穿梭天际的金色舰群。
    静态部分（天空 / 建筑 / 云海）一次性预渲染成离屏画布并缓存；
    每帧只画 1 张底图 + 1 张低分辨率辉光 + 少量飞行器与光点。
    ============================================================ */
@@ -2491,6 +2493,802 @@ function gskySpire(ctx,x,baseY,H,W,o){
   }
 }
 
+/* ============================================================
+   奢华黄金建筑群：多文明风格的“金”建筑
+   共用一套鎏金材质（亮金 / 暗金 / 暗铜）：
+   金顶穹宫、飞檐金塔、阶梯金台、哥特金教堂、古典柱廊金殿、
+   金环剧场、观景金亭、多拱金桥。
+   ============================================================ */
+function gskyGoldTone(dim){
+  return {
+    C:(hex)=>gskyMix(hex,'#3a2d1c',dim),
+    L:(a)=>gskyMix('rgba(255,236,190,'+a+')','rgba(255,224,170,'+(a*.14)+')',dim)
+  };
+}
+function gskyGoldGrad(ctx,x0,x1,dim){
+  const C=(hex)=>gskyMix(hex,'#3a2d1c',dim);
+  const g=ctx.createLinearGradient(x0,0,x1,0);
+  g.addColorStop(0,C('#1d1208'));
+  g.addColorStop(.06,C('#e6c47c'));
+  g.addColorStop(.14,C('#b68c48'));
+  g.addColorStop(.4,C('#7a5725'));
+  g.addColorStop(.75,C('#4a3114'));
+  g.addColorStop(1,C('#130c06'));
+  return g;
+}
+function gskyArchPath(x,yb,w,h){
+  const p=new Path2D(),xl=x-w*.5,xr=x+w*.5,ys=yb-h*.62;
+  p.moveTo(xl,yb);p.lineTo(xl,ys);
+  p.bezierCurveTo(xl,yb-h*.82,x-w*.18,yb-h*.94,x,yb-h);
+  p.bezierCurveTo(x+w*.18,yb-h*.94,xr,yb-h*.82,xr,ys);
+  p.lineTo(xr,yb);p.closePath();
+  return p;
+}
+function gskyOnionDome(ctx,cx,by,hw,hh,dim){
+  const T=gskyGoldTone(dim),C=T.C,L=T.L;
+  const p=new Path2D();
+  p.moveTo(cx-hw,by);
+  p.bezierCurveTo(cx-hw*1.42,by-hh*.22,cx-hw*1.18,by-hh*.56,cx-hw*.4,by-hh*.78);
+  p.bezierCurveTo(cx-hw*.18,by-hh*.86,cx-hw*.07,by-hh*.93,cx,by-hh);
+  p.bezierCurveTo(cx+hw*.07,by-hh*.93,cx+hw*.18,by-hh*.86,cx+hw*.4,by-hh*.78);
+  p.bezierCurveTo(cx+hw*1.18,by-hh*.56,cx+hw*1.42,by-hh*.22,cx+hw,by);
+  p.closePath();
+  const g=ctx.createLinearGradient(cx-hw,0,cx+hw,0);
+  g.addColorStop(0,C('#1d1208'));
+  g.addColorStop(.14,C('#f2d590'));
+  g.addColorStop(.34,C('#c79a52'));
+  g.addColorStop(.62,C('#8e672c'));
+  g.addColorStop(.86,C('#4d3316'));
+  g.addColorStop(1,C('#150d07'));
+  ctx.fillStyle=g;ctx.fill(p);
+  ctx.save();ctx.clip(p);
+  ctx.strokeStyle=L(.26);ctx.lineWidth=Math.max(.6,hw*.07);
+  for(const k of [-.56,-.28,.28,.56]){
+    ctx.beginPath();ctx.moveTo(cx+k*hw,by);ctx.quadraticCurveTo(cx+k*hw*1.14,by-hh*.5,cx+k*hw*.2,by-hh*.86);ctx.stroke();
+  }
+  const hg=ctx.createLinearGradient(cx-hw*1.2,0,cx,0);
+  hg.addColorStop(0,L(.34));hg.addColorStop(1,L(0));
+  ctx.fillStyle=hg;ctx.fillRect(cx-hw*1.2,by-hh,hw*1.2,hh);
+  ctx.restore();
+  ctx.strokeStyle=L(.72);ctx.lineWidth=Math.max(.9,hw*.075);
+  ctx.beginPath();ctx.moveTo(cx-hw,by);
+  ctx.bezierCurveTo(cx-hw*1.42,by-hh*.22,cx-hw*1.18,by-hh*.56,cx-hw*.4,by-hh*.78);
+  ctx.bezierCurveTo(cx-hw*.18,by-hh*.86,cx-hw*.07,by-hh*.93,cx,by-hh);
+  ctx.bezierCurveTo(cx+hw*.07,by-hh*.93,cx+hw*.18,by-hh*.86,cx+hw*.4,by-hh*.78);
+  ctx.bezierCurveTo(cx+hw*1.18,by-hh*.56,cx+hw*1.42,by-hh*.22,cx+hw,by);
+  ctx.stroke();
+  ctx.strokeStyle=L(.55);ctx.lineWidth=Math.max(.8,hw*.06);
+  ctx.beginPath();ctx.moveTo(cx-hw,by);ctx.lineTo(cx+hw,by);ctx.stroke();
+  return by-hh;
+}
+
+/* ---------- 金顶穹宫（泰姬陵式：洋葱穹顶 + 四角宣礼塔 + 尖拱门廊） ---------- */
+function gskyDomePalace(ctx,x,baseY,W,H,o){
+  o=o||{};
+  const dim=o.dim||0;
+  const T=gskyGoldTone(dim),C=T.C,L=T.L;
+  const metal=(x0,x1)=>gskyGoldGrad(ctx,x0,x1,dim);
+  const plinthH=H*.08, blockH=H*.28, drumH=H*.07, domeH=H*.34;
+  const blockW=W*.60, blockBottom=baseY-plinthH, blockTop=blockBottom-blockH;
+  const drumW=W*.36, domeBaseY=blockTop-drumH;
+  const domeHW=W*.235;
+
+  /* 四角宣礼塔（后层） */
+  const minaret=(mx,hgt,wd)=>{
+    const tTop=baseY-hgt;
+    const p=new Path2D();
+    p.moveTo(mx-wd*.5,baseY);p.lineTo(mx-wd*.34,tTop);
+    p.lineTo(mx+wd*.34,tTop);p.lineTo(mx+wd*.5,baseY);p.closePath();
+    ctx.fillStyle=metal(mx-wd*.6,mx+wd*.6);ctx.fill(p);
+    ctx.strokeStyle=L(.28);ctx.lineWidth=Math.max(.5,wd*.06);
+    ctx.beginPath();ctx.moveTo(mx,baseY);ctx.lineTo(mx,tTop);ctx.stroke();
+    for(const u of [.42,.72]){
+      const by=baseY-hgt*u,rw=wd*(u>.6?1.12:1.24);
+      ctx.fillStyle=C('#6b4a20');ctx.fillRect(mx-rw*.5,by-wd*.22,rw,wd*.22);
+      ctx.fillStyle=L(.62);ctx.fillRect(mx-rw*.5,by-wd*.22,rw,Math.max(.7,wd*.07));
+      ctx.fillStyle='rgba(8,5,2,.4)';ctx.fillRect(mx-rw*.42,by-wd*.1,rw*.84,Math.max(1,wd*.2));
+    }
+    ctx.fillStyle=metal(mx-wd*.42,mx+wd*.42);
+    ctx.fillRect(mx-wd*.42,tTop-H*.022,wd*.84,H*.022);
+    const ap=gskyOnionDome(ctx,mx,tTop-H*.022,wd*.48,H*.062,dim);
+    ctx.strokeStyle=L(.78);ctx.lineWidth=Math.max(.8,wd*.08);
+    ctx.beginPath();ctx.moveTo(mx,ap);ctx.lineTo(mx,ap-H*.035);ctx.stroke();
+    const g=ctx.createRadialGradient(mx,ap-H*.035,0,mx,ap-H*.035,Math.max(1.5,W*.045));
+    g.addColorStop(0,L(.55));g.addColorStop(1,'rgba(255,186,96,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(mx,ap-H*.035,Math.max(1.5,W*.045),0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=L(.96);ctx.beginPath();ctx.arc(mx,ap-H*.035,Math.max(.8,wd*.12),0,Math.PI*2);ctx.fill();
+  };
+  const minH=H*.84, minW=W*.040;
+  minaret(x-W*.415,minH,minW);
+  minaret(x+W*.415,minH,minW);
+  minaret(x-W*.34,minH*.92,minW*.85);
+  minaret(x+W*.34,minH*.92,minW*.85);
+
+  /* 台基三阶 */
+  for(let i=0;i<3;i++){
+    const pw=W*(1-i*.05), ph=plinthH/3, py=baseY-i*ph;
+    ctx.fillStyle=metal(x-pw*.5,x+pw*.5);
+    ctx.fillRect(x-pw*.5,py-ph,pw,ph+.5);
+    ctx.fillStyle=L(.45);ctx.fillRect(x-pw*.5,py-ph,pw,Math.max(.7,H*.006));
+    ctx.fillStyle='rgba(10,6,3,.4)';ctx.fillRect(x-pw*.5,py-.6,pw,Math.max(.6,H*.005));
+  }
+
+  /* 主体宫殿 */
+  {
+    const bw=blockW;
+    ctx.fillStyle=metal(x-bw*.5,x+bw*.5);
+    ctx.fillRect(x-bw*.5,blockTop,bw,blockH);
+    ctx.save();ctx.beginPath();ctx.rect(x-bw*.5,blockTop,bw,blockH);ctx.clip();
+    ctx.fillStyle='rgba(255,240,205,.10)';ctx.fillRect(x-bw*.5,blockTop,bw*.07,blockH);
+    ctx.fillStyle='rgba(12,7,3,.32)';ctx.fillRect(x+bw*.36,blockTop,bw*.14,blockH);
+    /* 中央伊万尖拱 */
+    const iw=bw*.34, ih=blockH*.82;
+    const ip=gskyArchPath(x,blockBottom,iw,ih);
+    ctx.fillStyle=C('#1b1108');ctx.fill(ip);
+    ctx.strokeStyle=L(.66);ctx.lineWidth=Math.max(1,W*.013);ctx.stroke(ip);
+    ctx.save();ctx.clip(ip);
+    const ig=ctx.createRadialGradient(x,blockBottom-ih*.5,0,x,blockBottom-ih*.5,iw*.95);
+    ig.addColorStop(0,L(.5));ig.addColorStop(.6,L(.14));ig.addColorStop(1,'rgba(255,190,100,0)');
+    ctx.fillStyle=ig;ctx.fillRect(x-iw,blockBottom-ih,iw*2,ih);
+    const dp2=gskyArchPath(x,blockBottom,iw*.42,ih*.46);
+    ctx.fillStyle='rgba(255,236,190,.16)';ctx.fill(dp2);
+    ctx.strokeStyle=L(.5);ctx.lineWidth=Math.max(.7,W*.007);ctx.stroke(dp2);
+    ctx.restore();
+    /* 两侧壁龛与窗 */
+    for(const sd of [-1,1]){
+      const ax=x+sd*bw*.27;
+      const ap=gskyArchPath(ax,blockBottom,iw*.42,ih*.55);
+      ctx.fillStyle=C('#20150a');ctx.fill(ap);
+      ctx.strokeStyle=L(.55);ctx.lineWidth=Math.max(.8,W*.009);ctx.stroke(ap);
+      ctx.save();ctx.clip(ap);
+      const ag=ctx.createRadialGradient(ax,blockBottom-ih*.3,0,ax,blockBottom-ih*.3,iw*.6);
+      ag.addColorStop(0,L(.46));ag.addColorStop(1,'rgba(255,190,100,0)');
+      ctx.fillStyle=ag;ctx.fillRect(ax-iw*.5,blockBottom-ih*.55,iw,ih*.55);
+      ctx.restore();
+      const wx=x+sd*bw*.45;
+      ctx.fillStyle=L(.5);ctx.fillRect(wx-Math.max(.7,W*.006),blockTop+blockH*.3,Math.max(1.2,W*.012),blockH*.24);
+    }
+    for(const u of [-.44,-.16,.16,.44]){
+      ctx.fillStyle=L(.18);ctx.fillRect(x+bw*u-Math.max(.5,W*.004),blockTop,Math.max(1,W*.008),blockH);
+    }
+    ctx.restore();
+    /* 顶部檐口与女儿墙 */
+    ctx.fillStyle=L(.62);ctx.fillRect(x-bw*.5,blockTop-Math.max(1,H*.006),bw,Math.max(1,H*.008));
+    for(let i=0;i<11;i++){
+      const mx=x-bw*.46+i*bw*.92/10;
+      ctx.fillStyle=C('#5b3f1b');ctx.fillRect(mx-Math.max(.8,W*.012),blockTop-H*.024,Math.max(1.6,W*.022),H*.018);
+    }
+    ctx.strokeStyle=L(.35);ctx.lineWidth=Math.max(.7,W*.006);
+    ctx.strokeRect(x-bw*.5,blockTop,bw,blockH);
+  }
+
+  /* 屋顶小亭 */
+  for(const sd of [-1,1]){
+    const sx=x+sd*blockW*.36;
+    ctx.fillStyle=metal(sx-W*.035,sx+W*.035);
+    ctx.fillRect(sx-W*.032,blockTop-H*.045,W*.064,H*.045);
+    ctx.fillStyle=L(.5);ctx.fillRect(sx-W*.032,blockTop-H*.045,W*.064,Math.max(.7,H*.006));
+    gskyOnionDome(ctx,sx,blockTop-H*.045,W*.036,H*.06,dim);
+  }
+
+  /* 鼓座 */
+  {
+    ctx.fillStyle=metal(x-drumW*.5,x+drumW*.5);
+    ctx.fillRect(x-drumW*.5,domeBaseY,drumW,drumH);
+    ctx.fillStyle=L(.55);ctx.fillRect(x-drumW*.5,domeBaseY,drumW,Math.max(.9,H*.008));
+    ctx.fillStyle='rgba(12,7,3,.36)';ctx.fillRect(x-drumW*.5,blockTop-Math.max(1,H*.012),drumW,Math.max(1,H*.012));
+    for(let i=0;i<5;i++){
+      const ax=x-drumW*.36+i*drumW*.72/4;
+      const ap=gskyArchPath(ax,blockTop-H*.008,drumW*.12,drumH*.62);
+      ctx.fillStyle=C('#1b1108');ctx.fill(ap);
+      ctx.strokeStyle=L(.4);ctx.lineWidth=Math.max(.6,W*.006);ctx.stroke(ap);
+    }
+  }
+
+  /* 主洋葱穹顶 */
+  const apex=gskyOnionDome(ctx,x,domeBaseY,domeHW,domeH,dim);
+  /* 顶针与光 */
+  {
+    const fy=apex-H*.10;
+    ctx.strokeStyle=L(.8);ctx.lineWidth=Math.max(1,W*.014);
+    ctx.beginPath();ctx.moveTo(x,apex+1);ctx.lineTo(x,fy);ctx.stroke();
+    gskyDiamond(ctx,x,apex-H*.022,Math.max(.7,W*.011),Math.max(1.2,W*.02),L(.92));
+    gskyDiamond(ctx,x,apex-H*.048,Math.max(.6,W*.008),Math.max(1,W*.016),L(.86));
+    const tg=ctx.createRadialGradient(x,fy,0,x,fy,Math.max(2,W*.13));
+    tg.addColorStop(0,L(.56));tg.addColorStop(1,'rgba(255,184,96,0)');
+    ctx.fillStyle=tg;ctx.beginPath();ctx.arc(x,fy,Math.max(2,W*.13),0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,250,232,.96)';ctx.beginPath();ctx.arc(x,fy,Math.max(.8,W*.011),0,Math.PI*2);ctx.fill();
+  }
+}
+
+/* ---------- 飞檐金塔（东方多层楼阁式金塔） ---------- */
+function gskyPagoda(ctx,x,baseY,W,H,o){
+  o=o||{};
+  const dim=o.dim||0;
+  const T=gskyGoldTone(dim),C=T.C,L=T.L;
+  const metal=(x0,x1)=>gskyGoldGrad(ctx,x0,x1,dim);
+  const tiers=Math.max(2,o.tiers||5);
+  const baseH=H*.07;
+  /* 台基与栏杆 */
+  {
+    const bw=W*1.06;
+    ctx.fillStyle=metal(x-bw*.5,x+bw*.5);
+    ctx.fillRect(x-bw*.5,baseY-baseH,bw,baseH);
+    ctx.fillStyle=L(.6);ctx.fillRect(x-bw*.5,baseY-baseH,bw,Math.max(.9,H*.01));
+    ctx.fillStyle='rgba(10,6,3,.38)';ctx.fillRect(x-bw*.5,baseY-Math.max(.8,H*.008),bw,Math.max(.8,H*.008));
+    for(let i=0;i<3;i++){
+      const yy=baseY-baseH*(.18+i*.26);
+      ctx.strokeStyle=L(.3);ctx.lineWidth=Math.max(.7,W*.008);
+      ctx.beginPath();ctx.moveTo(x-bw*.5,yy);ctx.lineTo(x+bw*.5,yy);ctx.stroke();
+    }
+    const sw=W*.24,sh=baseH*.7;
+    ctx.fillStyle=C('#2c1c0c');ctx.fillRect(x-sw*.5,baseY-sh,sw,sh);
+    for(let i=1;i<4;i++){
+      ctx.fillStyle=L(.42);ctx.fillRect(x-sw*.5,baseY-sh*i/4,sw,Math.max(.6,sh*.08));
+    }
+    for(let i=0;i<7;i++){
+      const px=x-bw*.43+i*bw*.86/6;
+      ctx.fillStyle=L(.55);
+      ctx.fillRect(px-Math.max(.5,W*.005),baseY-baseH-Math.max(1.2,H*.014),Math.max(1,W*.01),Math.max(1.2,H*.014));
+    }
+  }
+  let y=baseY-baseH;
+  for(let i=0;i<tiers;i++){
+    const f=i/Math.max(1,tiers-1);
+    const bw=lerp(W*.64,W*.26,f);
+    const bh=H*.125*(1-f*.22);
+    const rh=H*.054*(1-f*.16);
+    const nbw=(i<tiers-1)?lerp(W*.64,W*.26,(i+1)/Math.max(1,tiers-1)):W*.12;
+    const yTop=y-bh;
+    /* 塔身 */
+    ctx.fillStyle=metal(x-bw*.5,x+bw*.5);
+    ctx.fillRect(x-bw*.5,yTop,bw,bh);
+    ctx.fillStyle=L(.34);ctx.fillRect(x-bw*.5,yTop,Math.max(.8,bw*.04),bh);
+    ctx.fillStyle='rgba(14,8,4,.4)';ctx.fillRect(x+bw*.5-Math.max(.8,bw*.05),yTop,Math.max(.8,bw*.05),bh);
+    for(const u of [-.27,0,.27]){
+      const wx=x+bw*u;
+      const ap=gskyArchPath(wx,yTop+bh*.84,bw*.135,bh*.56);
+      ctx.fillStyle='rgba(26,15,7,.76)';ctx.fill(ap);
+      ctx.strokeStyle=L(.55);ctx.lineWidth=Math.max(.6,bw*.022);ctx.stroke(ap);
+      const gx=wx,gy=yTop+bh*.62,gr=Math.max(.9,bw*.07);
+      const gg=ctx.createRadialGradient(gx,gy,0,gx,gy,gr*2.4);
+      gg.addColorStop(0,L(.5));gg.addColorStop(1,'rgba(255,190,100,0)');
+      ctx.fillStyle=gg;ctx.fillRect(gx-gr*2.4,gy-gr*2.4,gr*4.8,gr*4.8);
+      ctx.fillStyle=L(.88);ctx.beginPath();ctx.arc(gx,gy,Math.max(.6,bw*.028),0,Math.PI*2);ctx.fill();
+    }
+    ctx.fillStyle='rgba(8,5,2,.4)';ctx.fillRect(x-bw*.5,yTop,bw,Math.max(1,bh*.12));
+    /* 飞檐 */
+    const ew=bw*.82, up=rh*.52, th=nbw*.5;
+    const rp=new Path2D();
+    rp.moveTo(x-th,yTop-rh);
+    rp.quadraticCurveTo(x-ew*.62,yTop-rh*.5,x-ew,yTop-up);
+    rp.quadraticCurveTo(x-ew*.7,yTop-rh*.04,x-bw*.46,yTop);
+    rp.quadraticCurveTo(x,yTop+rh*.18,x+bw*.46,yTop);
+    rp.quadraticCurveTo(x+ew*.7,yTop-rh*.04,x+ew,yTop-up);
+    rp.quadraticCurveTo(x+ew*.62,yTop-rh*.5,x+th,yTop-rh);
+    rp.closePath();
+    const rg=ctx.createLinearGradient(0,yTop-rh,0,yTop+rh*.18);
+    rg.addColorStop(0,C('#7c5a25'));
+    rg.addColorStop(.42,C('#493213'));
+    rg.addColorStop(.8,C('#c79a52'));
+    rg.addColorStop(1,C('#f8e2ae'));
+    ctx.fillStyle=rg;ctx.fill(rp);
+    ctx.save();ctx.clip(rp);
+    ctx.strokeStyle=L(.16);ctx.lineWidth=Math.max(.5,bw*.025);
+    for(const u of [-.68,-.34,0,.34,.68]){
+      ctx.beginPath();ctx.moveTo(x+u*th,yTop-rh);ctx.lineTo(x+u*ew*1.04,yTop-up*.2);ctx.stroke();
+    }
+    ctx.strokeStyle=L(.72);ctx.lineWidth=Math.max(1,bw*.04);
+    ctx.beginPath();ctx.moveTo(x-ew,yTop-up);ctx.quadraticCurveTo(x-ew*.7,yTop-rh*.04,x-bw*.46,yTop);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+bw*.46,yTop);ctx.quadraticCurveTo(x+ew*.7,yTop-rh*.04,x+ew,yTop-up);ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle=L(.6);ctx.lineWidth=Math.max(.7,bw*.022);
+    ctx.beginPath();ctx.moveTo(x-th,yTop-rh);ctx.lineTo(x+th,yTop-rh);ctx.stroke();
+    /* 翘角金铃 */
+    for(const sd of [-1,1]){
+      const tx=x+sd*ew,ty=yTop-up;
+      ctx.strokeStyle=L(.7);ctx.lineWidth=Math.max(.6,bw*.02);
+      ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+sd*bw*.08,ty-rh*.32);ctx.stroke();
+      ctx.fillStyle=L(.9);ctx.beginPath();ctx.arc(tx+sd*bw*.08,ty-rh*.32,Math.max(.6,bw*.035),0,Math.PI*2);ctx.fill();
+    }
+    y=yTop-rh;
+  }
+  /* 塔刹 */
+  {
+    const spireH=H*.15, fy=y-spireH;
+    ctx.fillStyle=metal(x-W*.05,x+W*.05);
+    ctx.beginPath();ctx.moveTo(x-W*.045,y+.5);ctx.lineTo(x-W*.012,y-H*.045);
+    ctx.lineTo(x+W*.012,y-H*.045);ctx.lineTo(x+W*.045,y+.5);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=L(.78);ctx.lineWidth=Math.max(1,W*.014);
+    ctx.beginPath();ctx.moveTo(x,y-H*.04);ctx.lineTo(x,fy);ctx.stroke();
+    for(let i=0;i<4;i++){
+      const ry=y-H*.045-i*H*.018, rx=W*(.036-i*.006);
+      ctx.strokeStyle=L(.72-i*.1);ctx.lineWidth=Math.max(.8,W*.013);
+      ctx.beginPath();ctx.ellipse(x,ry,rx,rx*.34,0,0,Math.PI*2);ctx.stroke();
+    }
+    gskyDiamond(ctx,x,y-H*.115,Math.max(.8,W*.02),Math.max(1.4,W*.035),L(.95));
+    const tg=ctx.createRadialGradient(x,fy,0,x,fy,Math.max(2,W*.15));
+    tg.addColorStop(0,L(.5));tg.addColorStop(1,'rgba(255,184,96,0)');
+    ctx.fillStyle=tg;ctx.beginPath();ctx.arc(x,fy,Math.max(2,W*.15),0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,250,232,.95)';ctx.beginPath();ctx.arc(x,fy,Math.max(1,W*.018),0,Math.PI*2);ctx.fill();
+  }
+}
+
+/* ---------- 阶梯金台（巴比伦式通天金塔） ---------- */
+function gskyZiggurat(ctx,x,baseY,W,H,o){
+  o=o||{};
+  const dim=o.dim||0;
+  const T=gskyGoldTone(dim),C=T.C,L=T.L;
+  const metal=(x0,x1)=>gskyGoldGrad(ctx,x0,x1,dim);
+  const steps=Math.max(2,o.steps||4);
+  const stepTotal=H*.72, shrineH=H*.18;
+  const sh=stepTotal/steps;
+  const widthAt=(i)=>W*(1-i*.18);
+  let y=baseY;
+  for(let i=0;i<steps;i++){
+    const tw=widthAt(i), bw=tw*.5, yTop=y-sh;
+    ctx.fillStyle=metal(x-bw,x+bw);
+    ctx.fillRect(x-bw,yTop,tw,sh);
+    ctx.fillStyle=L(.34);ctx.fillRect(x-bw,yTop,tw,Math.max(1.2,sh*.09));
+    ctx.strokeStyle='rgba(16,9,4,.36)';ctx.lineWidth=Math.max(.5,sh*.018);
+    for(let r=1;r<3;r++){
+      const yy=yTop+sh*r/3;
+      ctx.beginPath();ctx.moveTo(x-bw,yy);ctx.lineTo(x+bw,yy);ctx.stroke();
+    }
+    for(let r=0;r<3;r++){
+      const y0=yTop+sh*r/3, y1=yTop+sh*(r+1)/3;
+      const cnt=Math.max(3,Math.round(tw/(W*.11)));
+      for(let c=0;c<cnt;c++){
+        const xx=x-bw+tw*((c+(r%2)*.5)/cnt);
+        ctx.beginPath();ctx.moveTo(xx,y0);ctx.lineTo(xx,y1);ctx.stroke();
+      }
+    }
+    ctx.strokeStyle=L(.6);ctx.lineWidth=Math.max(.9,tw*.008);
+    ctx.beginPath();ctx.moveTo(x-bw,yTop);ctx.lineTo(x+bw,yTop);ctx.stroke();
+    ctx.strokeStyle=L(.32);ctx.lineWidth=Math.max(.8,tw*.006);
+    ctx.beginPath();ctx.moveTo(x-bw*.98,yTop);ctx.lineTo(x-bw*.98,y);ctx.stroke();
+    if(i===0||i===steps-1){
+      for(const sd of [-1,1]){
+        const lx=x+sd*bw*.84, ly=yTop;
+        ctx.fillStyle=C('#3a2710');
+        ctx.fillRect(lx-W*.012,ly-H*.024,W*.024,H*.024);
+        const gg=ctx.createRadialGradient(lx,ly-H*.032,0,lx,ly-H*.032,H*.055);
+        gg.addColorStop(0,L(.55));gg.addColorStop(1,'rgba(255,190,100,0)');
+        ctx.fillStyle=gg;ctx.beginPath();ctx.arc(lx,ly-H*.032,H*.055,0,Math.PI*2);ctx.fill();
+        gskyDiamond(ctx,lx,ly-H*.036,Math.max(.8,W*.011),Math.max(1.3,W*.02),L(.9));
+      }
+    }
+    y=yTop;
+  }
+  /* 中央大阶梯 */
+  const topTw=widthAt(steps-1);
+  const stairTopHW=topTw*.15, stairBotHW=widthAt(0)*.15;
+  {
+    const sp=new Path2D();
+    sp.moveTo(x-stairTopHW,y);sp.lineTo(x-stairBotHW,baseY);
+    sp.lineTo(x+stairBotHW,baseY);sp.lineTo(x+stairTopHW,y);sp.closePath();
+    const g=ctx.createLinearGradient(x-stairBotHW,0,x+stairBotHW,0);
+    g.addColorStop(0,C('#8d682f'));g.addColorStop(.5,C('#d1a75e'));g.addColorStop(1,C('#5a3e18'));
+    ctx.fillStyle=g;ctx.fill(sp);
+    ctx.save();ctx.clip(sp);
+    const risers=Math.max(6,Math.round(stepTotal/(H*.045)));
+    for(let i=1;i<risers;i++){
+      const u=i/risers, yy=lerp(y,baseY,u), hw=lerp(stairTopHW,stairBotHW,u);
+      ctx.strokeStyle=L(.44);ctx.lineWidth=Math.max(.6,sh*.03);
+      ctx.beginPath();ctx.moveTo(x-hw,yy);ctx.lineTo(x+hw,yy);ctx.stroke();
+      ctx.strokeStyle='rgba(14,8,4,.35)';ctx.lineWidth=Math.max(.6,sh*.025);
+      ctx.beginPath();ctx.moveTo(x-hw,yy+sh*.05);ctx.lineTo(x+hw,yy+sh*.05);ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle=L(.72);ctx.lineWidth=Math.max(1,W*.009);
+    ctx.beginPath();ctx.moveTo(x-stairTopHW,y);ctx.lineTo(x-stairBotHW,baseY);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+stairTopHW,y);ctx.lineTo(x+stairBotHW,baseY);ctx.stroke();
+  }
+  /* 顶部金殿 */
+  {
+    const sw=topTw*.58, sTop=y-shrineH;
+    ctx.fillStyle=metal(x-sw*.5,x+sw*.5);
+    ctx.fillRect(x-sw*.5,sTop,sw,shrineH);
+    ctx.fillStyle=C('#5b3f1b');ctx.fillRect(x-sw*.62,sTop-H*.022,sw*1.24,H*.022);
+    ctx.fillStyle=L(.72);ctx.fillRect(x-sw*.62,sTop-H*.022,sw*1.24,Math.max(.8,H*.007));
+    ctx.fillStyle='rgba(10,6,3,.4)';ctx.fillRect(x-sw*.5,sTop+H*.022,sw,Math.max(.8,H*.008));
+    const dp=gskyArchPath(x,y,sw*.42,shrineH*.76);
+    ctx.fillStyle=C('#1b1108');ctx.fill(dp);
+    ctx.save();ctx.clip(dp);
+    const dg=ctx.createRadialGradient(x,y-shrineH*.35,0,x,y-shrineH*.35,sw*.75);
+    dg.addColorStop(0,L(.55));dg.addColorStop(1,'rgba(255,190,100,0)');
+    ctx.fillStyle=dg;ctx.fillRect(x-sw*.5,y-shrineH,sw,shrineH);
+    ctx.restore();
+    ctx.strokeStyle=L(.62);ctx.lineWidth=Math.max(.8,sw*.035);ctx.stroke(dp);
+    const capY=sTop-H*.022;
+    ctx.fillStyle=metal(x-sw*.4,x+sw*.4);
+    ctx.beginPath();ctx.moveTo(x-sw*.34,capY);ctx.lineTo(x-sw*.2,capY-H*.06);
+    ctx.lineTo(x+sw*.2,capY-H*.06);ctx.lineTo(x+sw*.34,capY);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=L(.7);ctx.lineWidth=Math.max(.8,sw*.03);ctx.stroke();
+    gskyDiamond(ctx,x,capY-H*.085,Math.max(.8,W*.014),Math.max(1.4,W*.025),L(.95));
+    const tg=ctx.createRadialGradient(x,capY-H*.085,0,x,capY-H*.085,Math.max(2,W*.1));
+    tg.addColorStop(0,L(.5));tg.addColorStop(1,'rgba(255,184,96,0)');
+    ctx.fillStyle=tg;ctx.beginPath();ctx.arc(x,capY-H*.085,Math.max(2,W*.1),0,Math.PI*2);ctx.fill();
+  }
+}
+
+/* ---------- 哥特金教堂（双尖塔 + 玫瑰窗 + 飞扶壁） ---------- */
+function gskyCathedral(ctx,x,baseY,W,H,o){
+  o=o||{};
+  const dim=o.dim||0;
+  const T=gskyGoldTone(dim),C=T.C,L=T.L;
+  const metal=(x0,x1)=>gskyGoldGrad(ctx,x0,x1,dim);
+  const spireH=H*.27, towerH=H*.73, towerW=W*.21;
+  const naveW=W*.44, naveTop=baseY-H*.52, gableH=H*.16;
+  /* 飞扶壁（后层） */
+  for(const sd of [-1,1]){
+    ctx.strokeStyle=C('#4a3316');ctx.lineWidth=Math.max(1.2,W*.028);ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(x+sd*W*.38,baseY-H*.44);
+    ctx.quadraticCurveTo(x+sd*W*.5,baseY-H*.32,x+sd*W*.34,baseY-H*.25);
+    ctx.stroke();
+    ctx.strokeStyle=L(.28);ctx.lineWidth=Math.max(.6,W*.009);
+    ctx.stroke();
+  }
+  /* 中央中殿 */
+  {
+    const hw=naveW*.5;
+    ctx.fillStyle=metal(x-hw,x+hw);
+    ctx.fillRect(x-hw,naveTop,naveW,baseY-naveTop);
+    ctx.save();ctx.beginPath();ctx.rect(x-hw,naveTop,naveW,baseY-naveTop);ctx.clip();
+    ctx.fillStyle='rgba(14,8,4,.35)';ctx.fillRect(x+hw*.55,naveTop,hw*.45,baseY-naveTop);
+    for(const sd of [-1,1]){
+      const wx=x+sd*hw*.52;
+      const wp=gskyArchPath(wx,naveTop+H*.05,W*.040,H*.17);
+      ctx.fillStyle='rgba(28,16,8,.8)';ctx.fill(wp);
+      ctx.strokeStyle=L(.5);ctx.lineWidth=Math.max(.6,W*.006);ctx.stroke(wp);
+      ctx.save();ctx.clip(wp);
+      const wg=ctx.createRadialGradient(wx,naveTop-H*.06,0,wx,naveTop-H*.06,W*.08);
+      wg.addColorStop(0,L(.38));wg.addColorStop(1,'rgba(255,190,100,0)');
+      ctx.fillStyle=wg;ctx.fillRect(wx-W*.06,naveTop-H*.14,W*.12,H*.2);
+      ctx.restore();
+    }
+    /* 尖拱大门 */
+    const dp=gskyArchPath(x,baseY,W*.20,H*.23);
+    ctx.fillStyle=C('#1b1108');ctx.fill(dp);
+    ctx.save();ctx.clip(dp);
+    const dg=ctx.createRadialGradient(x,baseY-H*.06,0,x,baseY-H*.06,H*.16);
+    dg.addColorStop(0,L(.55));dg.addColorStop(1,'rgba(255,190,100,0)');
+    ctx.fillStyle=dg;ctx.fillRect(x-W*.12,baseY-H*.24,W*.24,H*.24);
+    ctx.strokeStyle='rgba(10,6,3,.5)';ctx.lineWidth=Math.max(.7,W*.007);
+    for(const u of [-.06,-.02,.02,.06]){
+      ctx.beginPath();ctx.moveTo(x+u*W,baseY-H*.2);ctx.lineTo(x+u*W,baseY);ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle=L(.68);ctx.lineWidth=Math.max(1,W*.014);ctx.stroke(dp);
+    ctx.restore();
+    /* 三角山墙 */
+    ctx.fillStyle=metal(x-hw,x+hw);
+    ctx.beginPath();ctx.moveTo(x-hw,naveTop);ctx.lineTo(x,naveTop-gableH);ctx.lineTo(x+hw,naveTop);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=L(.68);ctx.lineWidth=Math.max(1,W*.012);ctx.stroke();
+    ctx.strokeStyle=L(.3);ctx.lineWidth=Math.max(.7,W*.008);
+    ctx.beginPath();ctx.moveTo(x-hw*.72,naveTop-H*.02);ctx.lineTo(x,naveTop-gableH+H*.055);ctx.lineTo(x+hw*.72,naveTop-H*.02);ctx.closePath();ctx.stroke();
+    /* 玫瑰窗 */
+    const ry=naveTop-gableH*.4, rr=W*.095;
+    const rg0=ctx.createRadialGradient(x,ry,0,x,ry,rr*1.4);
+    rg0.addColorStop(0,L(.42));rg0.addColorStop(1,'rgba(255,190,100,0)');
+    ctx.fillStyle=rg0;ctx.beginPath();ctx.arc(x,ry,rr*1.4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=C('#1b1108');ctx.beginPath();ctx.arc(x,ry,rr,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=L(.7);ctx.lineWidth=Math.max(.9,W*.011);
+    ctx.beginPath();ctx.arc(x,ry,rr,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle=L(.45);ctx.lineWidth=Math.max(.6,W*.006);
+    ctx.beginPath();ctx.arc(x,ry,rr*.58,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2;
+      ctx.beginPath();ctx.moveTo(x+Math.cos(a)*rr*.58,ry+Math.sin(a)*rr*.58);
+      ctx.lineTo(x+Math.cos(a)*rr,ry+Math.sin(a)*rr);ctx.stroke();
+    }
+    const rgg=ctx.createRadialGradient(x,ry,0,x,ry,rr*.5);
+    rgg.addColorStop(0,L(.7));rgg.addColorStop(1,'rgba(255,190,100,0)');
+    ctx.fillStyle=rgg;ctx.beginPath();ctx.arc(x,ry,rr*.5,0,Math.PI*2);ctx.fill();
+  }
+  /* 双钟塔 */
+  for(const sd of [-1,1]){
+    const tx=x+sd*W*.30, tw=towerW, tTop=baseY-towerH;
+    ctx.fillStyle=metal(tx-tw*.5,tx+tw*.5);
+    ctx.fillRect(tx-tw*.5,tTop,tw,towerH);
+    ctx.fillStyle='rgba(14,8,4,.34)';ctx.fillRect(tx+tw*.18,tTop,tw*.32,towerH);
+    ctx.fillStyle=L(.34);ctx.fillRect(tx-tw*.5,tTop,Math.max(.8,tw*.08),towerH);
+    ctx.fillStyle=L(.3);ctx.fillRect(tx+tw*.42,tTop,Math.max(.8,tw*.07),towerH);
+    for(const u of [.42,.70]){
+      const ly=tTop+towerH*u;
+      ctx.fillStyle=L(.55);ctx.fillRect(tx-tw*.56,ly,tw*1.12,Math.max(1,H*.008));
+      ctx.fillStyle='rgba(10,6,3,.4)';ctx.fillRect(tx-tw*.56,ly+Math.max(1,H*.008),tw*1.12,Math.max(1,H*.006));
+    }
+    for(const u of [.2,.55]){
+      const wy=tTop+towerH*u+towerH*.16;
+      const wp=gskyArchPath(tx,wy,tw*.36,towerH*.15);
+      ctx.fillStyle='rgba(26,15,7,.8)';ctx.fill(wp);
+      ctx.strokeStyle=L(.5);ctx.lineWidth=Math.max(.6,tw*.05);ctx.stroke(wp);
+      ctx.fillStyle=L(.75);ctx.fillRect(tx-tw*.04,wy-towerH*.1,tw*.08,Math.max(1,towerH*.05));
+    }
+    ctx.fillStyle=C('#5b3f1b');ctx.fillRect(tx-tw*.62,tTop-Math.max(1.2,H*.018),tw*1.24,Math.max(1.2,H*.018));
+    ctx.fillStyle=L(.72);ctx.fillRect(tx-tw*.62,tTop-Math.max(1.2,H*.018),tw*1.24,Math.max(.8,H*.006));
+    /* 尖顶 */
+    const spTop=tTop-spireH;
+    const sp=new Path2D();
+    sp.moveTo(tx-tw*.58,tTop);sp.lineTo(tx,spTop);sp.lineTo(tx+tw*.58,tTop);sp.closePath();
+    const sg=ctx.createLinearGradient(tx-tw*.58,0,tx+tw*.58,0);
+    sg.addColorStop(0,C('#1d1208'));sg.addColorStop(.14,C('#e6c47c'));sg.addColorStop(.45,C('#8e672c'));
+    sg.addColorStop(.8,C('#4d3316'));sg.addColorStop(1,C('#150d07'));
+    ctx.fillStyle=sg;ctx.fill(sp);
+    ctx.strokeStyle=L(.68);ctx.lineWidth=Math.max(.8,W*.008);ctx.stroke(sp);
+    ctx.strokeStyle=L(.28);ctx.lineWidth=Math.max(.6,W*.006);
+    ctx.beginPath();ctx.moveTo(tx-tw*.29,tTop);ctx.lineTo(tx,spTop+spireH*.16);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(tx+tw*.29,tTop);ctx.lineTo(tx,spTop+spireH*.16);ctx.stroke();
+    for(const u of [.25,.45,.65]){
+      const py=lerp(tTop,spTop,u), half=tw*.58*(1-u);
+      for(const s2 of [-1,1]){
+        ctx.fillStyle=L(.6);
+        ctx.beginPath();ctx.arc(tx+s2*half,py,Math.max(.6,W*.006),0,Math.PI*2);ctx.fill();
+      }
+    }
+    ctx.strokeStyle=L(.8);ctx.lineWidth=Math.max(.9,W*.01);
+    ctx.beginPath();ctx.moveTo(tx,spTop);ctx.lineTo(tx,spTop-H*.045);ctx.stroke();
+    gskyDiamond(ctx,tx,spTop-H*.03,Math.max(.7,W*.012),Math.max(1.2,W*.022),L(.95));
+    const tgg=ctx.createRadialGradient(tx,spTop-H*.03,0,tx,spTop-H*.03,Math.max(2,W*.12));
+    tgg.addColorStop(0,L(.55));tgg.addColorStop(1,'rgba(255,184,96,0)');
+    ctx.fillStyle=tgg;ctx.beginPath();ctx.arc(tx,spTop-H*.03,Math.max(2,W*.12),0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,250,232,.95)';ctx.beginPath();ctx.arc(tx,spTop-H*.03,Math.max(.8,W*.01),0,Math.PI*2);ctx.fill();
+  }
+}
+
+/* ---------- 古典柱廊金殿（三角山花 + 列柱） ---------- */
+function gskyColonnade(ctx,x,baseY,W,H,o){
+  o=o||{};
+  const dim=o.dim||0;
+  const T=gskyGoldTone(dim),C=T.C,L=T.L;
+  const metal=(x0,x1)=>gskyGoldGrad(ctx,x0,x1,dim);
+  const stH=H*.07;
+  for(let i=0;i<3;i++){
+    const sw=W*(1-i*.045), y=baseY-i*stH/3;
+    ctx.fillStyle=metal(x-sw*.5,x+sw*.5);
+    ctx.fillRect(x-sw*.5,y-stH/3,sw,stH/3+.5);
+    ctx.fillStyle=L(.5);ctx.fillRect(x-sw*.5,y-stH/3,sw,Math.max(.7,H*.006));
+  }
+  const y0=baseY-stH;
+  const colH=H*.52, colTop=y0-colH, entH=H*.10, pedH=H*.18;
+  const innerW=W*.80;
+  /* 内殿墙与大门 */
+  ctx.fillStyle=C('#2a1c0d');
+  ctx.fillRect(x-innerW*.5,colTop,innerW,colH);
+  {
+    const dp=gskyArchPath(x,y0,W*.16,colH*.72);
+    ctx.fillStyle=C('#1b1108');ctx.fill(dp);
+    ctx.save();ctx.clip(dp);
+    const dg=ctx.createRadialGradient(x,y0-colH*.25,0,x,y0-colH*.25,W*.2);
+    dg.addColorStop(0,L(.52));dg.addColorStop(1,'rgba(255,190,100,0)');
+    ctx.fillStyle=dg;ctx.fillRect(x-W*.1,y0-colH,W*.2,colH);
+    ctx.restore();
+    ctx.strokeStyle=L(.46);ctx.lineWidth=Math.max(.7,W*.01);ctx.stroke(dp);
+  }
+  /* 列柱 */
+  const n=8, span=W*.9, cw=W*.050;
+  const capH=H*.035, baseCapH=H*.028;
+  for(let i=0;i<n;i++){
+    const cx=x-span*.5+span*(i/(n-1));
+    ctx.fillStyle=metal(cx-cw*.68,cx+cw*.68);
+    ctx.fillRect(cx-cw*.68,y0-baseCapH,cw*1.36,baseCapH);
+    const shaftTop=colTop+capH, shaftBot=y0-baseCapH;
+    ctx.fillStyle=metal(cx-cw*.5,cx+cw*.5);
+    ctx.fillRect(cx-cw*.5,shaftTop,cw,shaftBot-shaftTop);
+    ctx.strokeStyle='rgba(18,10,5,.42)';ctx.lineWidth=Math.max(.6,cw*.06);
+    for(const u of [-.22,.04,.3]){
+      ctx.beginPath();ctx.moveTo(cx+cw*u,shaftTop+1);ctx.lineTo(cx+cw*u,shaftBot-1);ctx.stroke();
+    }
+    ctx.fillStyle=metal(cx-cw*.66,cx+cw*.66);
+    ctx.fillRect(cx-cw*.66,colTop,cw*1.32,capH);
+    ctx.fillStyle=L(.62);ctx.fillRect(cx-cw*.66,colTop,cw*1.32,Math.max(.7,H*.008));
+  }
+  /* 额枋 / 檐壁 / 檐口 */
+  const entY=colTop-entH;
+  ctx.fillStyle=metal(x-W*.5,x+W*.5);
+  ctx.fillRect(x-W*.5,entY,W,entH);
+  ctx.fillStyle='rgba(12,7,3,.32)';ctx.fillRect(x-W*.5,entY+entH*.28,W,entH*.22);
+  for(let i=0;i<11;i++){
+    const dx=x-W*.44+i*W*.88/10;
+    ctx.fillStyle=L(.62);
+    ctx.fillRect(dx-Math.max(.7,W*.006),entY+entH*.34,Math.max(1.4,W*.012),entH*.16);
+  }
+  ctx.fillStyle=metal(x-W*.52,x+W*.52);
+  ctx.fillRect(x-W*.52,entY-H*.014,W*1.04,H*.014);
+  ctx.fillStyle=L(.66);ctx.fillRect(x-W*.52,entY-H*.014,W*1.04,Math.max(.8,H*.007));
+  /* 三角山花 */
+  const pedBase=entY-H*.014, pedTop=pedBase-pedH;
+  const p=new Path2D();
+  p.moveTo(x-W*.5,pedBase);p.lineTo(x,pedTop);p.lineTo(x+W*.5,pedBase);p.closePath();
+  ctx.fillStyle=metal(x-W*.5,x+W*.5);ctx.fill(p);
+  ctx.strokeStyle=L(.68);ctx.lineWidth=Math.max(1,W*.012);ctx.stroke(p);
+  ctx.strokeStyle=L(.28);ctx.lineWidth=Math.max(.7,W*.007);
+  ctx.beginPath();ctx.moveTo(x-W*.37,pedBase-H*.016);ctx.lineTo(x,pedTop+H*.045);ctx.lineTo(x+W*.37,pedBase-H*.016);ctx.closePath();ctx.stroke();
+  const cy=pedBase-pedH*.34;
+  const eg=ctx.createRadialGradient(x,cy,0,x,cy,W*.14);
+  eg.addColorStop(0,L(.5));eg.addColorStop(1,'rgba(255,190,100,0)');
+  ctx.fillStyle=eg;ctx.beginPath();ctx.arc(x,cy,W*.14,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=C('#3a2710');ctx.beginPath();ctx.arc(x,cy,W*.05,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=L(.7);ctx.lineWidth=Math.max(.8,W*.008);ctx.beginPath();ctx.arc(x,cy,W*.05,0,Math.PI*2);ctx.stroke();
+  gskyDiamond(ctx,x,cy,Math.max(.8,W*.02),Math.max(1.4,W*.034),L(.95));
+  /* 山花顶饰 */
+  ctx.strokeStyle=L(.78);ctx.lineWidth=Math.max(.8,W*.009);
+  ctx.beginPath();ctx.moveTo(x,pedTop);ctx.lineTo(x,pedTop-H*.045);ctx.stroke();
+  gskyDiamond(ctx,x,pedTop-H*.028,Math.max(.7,W*.011),Math.max(1.2,W*.02),L(.92));
+  const tg=ctx.createRadialGradient(x,pedTop-H*.028,0,x,pedTop-H*.028,Math.max(2,W*.1));
+  tg.addColorStop(0,L(.5));tg.addColorStop(1,'rgba(255,184,96,0)');
+  ctx.fillStyle=tg;ctx.beginPath();ctx.arc(x,pedTop-H*.028,Math.max(2,W*.1),0,Math.PI*2);ctx.fill();
+}
+
+/* ---------- 金环剧场（三层拱券的圆形竞技场） ---------- */
+function gskyColosseum(ctx,x,baseY,W,H,o){
+  o=o||{};
+  const dim=o.dim||0;
+  const T=gskyGoldTone(dim),C=T.C,L=T.L;
+  const metal=(x0,x1)=>gskyGoldGrad(ctx,x0,x1,dim);
+  const rx=W*.5, topY=baseY-H*.80, ryT=W*.035, ryB=W*.022;
+  const topAt=(u)=>topY-ryT*(1-u*u);
+  const baseAt=(u)=>baseY+ryB*(1-u*u);
+  const body=new Path2D();
+  body.moveTo(x-rx,topY);
+  body.quadraticCurveTo(x,topY-ryT*2,x+rx,topY);
+  body.lineTo(x+rx,baseY);
+  body.quadraticCurveTo(x,baseY+ryB*2,x-rx,baseY);
+  body.closePath();
+  ctx.fillStyle=metal(x-rx,x+rx);ctx.fill(body);
+  ctx.save();ctx.clip(body);
+  ctx.fillStyle='rgba(14,8,4,.30)';ctx.fillRect(x+rx*.45,topY-ryT,W,baseY-topY+ryT+ryB);
+  const bays=9, bw=W/bays;
+  /* 三排拱券 */
+  const floors=[[.16,.40],[.46,.70],[.76,.98]];
+  for(const F of floors){
+    for(let i=0;i<bays;i++){
+      const u=((i+.5)/bays)*2-1;
+      const ty=topAt(u), by=baseAt(u), wallH=by-ty;
+      const cy0=ty+wallH*F[0], cy1=ty+wallH*F[1];
+      const aw=bw*.56;
+      const ah=Math.min((cy1-cy0)*.95,aw*1.5);
+      const ax=x+(i+.5)*bw-rx, r=aw*.5, spring=cy1-ah+r;
+      const p2=new Path2D();
+      p2.moveTo(ax-r,cy1);p2.lineTo(ax-r,spring);
+      p2.arc(ax,spring,r,Math.PI,0,false);
+      p2.lineTo(ax+r,cy1);p2.closePath();
+      ctx.fillStyle=C('#1b1108');ctx.fill(p2);
+      ctx.save();ctx.clip(p2);
+      const gg=ctx.createRadialGradient(ax,cy1-ah*.25,0,ax,cy1-ah*.25,aw*.8);
+      gg.addColorStop(0,L(.26));gg.addColorStop(1,'rgba(255,190,100,0)');
+      ctx.fillStyle=gg;ctx.fillRect(ax-r,cy1-ah,aw,ah);
+      ctx.restore();
+      ctx.strokeStyle=L(.5);ctx.lineWidth=Math.max(.7,W*.007);ctx.stroke(p2);
+    }
+  }
+  /* 顶层阁楼小窗 */
+  for(let i=0;i<bays;i++){
+    const u=((i+.5)/bays)*2-1;
+    const ty=topAt(u), by=baseAt(u), wallH=by-ty;
+    const ww=bw*.24, wh=wallH*.055;
+    const ax=x+(i+.5)*bw-rx;
+    ctx.fillStyle=C('#1b1108');ctx.fillRect(ax-ww*.5,ty+wallH*.064,ww,wh);
+    ctx.strokeStyle=L(.4);ctx.lineWidth=Math.max(.6,W*.005);ctx.strokeRect(ax-ww*.5,ty+wallH*.064,ww,wh);
+  }
+  /* 层间檐线 */
+  const band=(v,lw,alpha)=>{
+    const yL=topY+(baseY-topY)*v;
+    const yC=(topY-ryT)+(baseY+ryB-(topY-ryT))*v;
+    ctx.strokeStyle=L(alpha);ctx.lineWidth=lw;
+    ctx.beginPath();ctx.moveTo(x-rx,yL);ctx.quadraticCurveTo(x,2*yC-yL,x+rx,yL);ctx.stroke();
+  };
+  for(const v of [.13,.44,.74])band(v,Math.max(1.2,W*.012),.62);
+  band(.99,Math.max(1,W*.012),.45);
+  /* 壁柱 */
+  ctx.strokeStyle=L(.26);ctx.lineWidth=Math.max(.7,W*.006);
+  for(let i=0;i<=bays;i++){
+    const u=(i/bays)*2-1, xx=x+(i/bays-.5)*W;
+    ctx.beginPath();ctx.moveTo(xx,topAt(u));ctx.lineTo(xx,baseAt(u));ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle=L(.62);ctx.lineWidth=Math.max(1,W*.008);ctx.stroke(body);
+}
+
+/* ---------- 观景金亭（四柱 + 金穹顶的小亭） ---------- */
+function gskyPavilion(ctx,x,baseY,W,H,o){
+  o=o||{};
+  const dim=o.dim||0;
+  const T=gskyGoldTone(dim),C=T.C,L=T.L;
+  const metal=(x0,x1)=>gskyGoldGrad(ctx,x0,x1,dim);
+  const baseH=H*.14, colH=H*.42, entH=H*.10, domeH=H*.34;
+  /* 台座 */
+  ctx.fillStyle=metal(x-W*.5,x+W*.5);
+  ctx.fillRect(x-W*.5,baseY-baseH,W,baseH);
+  ctx.fillStyle=L(.55);ctx.fillRect(x-W*.5,baseY-baseH,W,Math.max(.8,H*.02));
+  /* 四柱 */
+  const colBottom=baseY-baseH, colTop=colBottom-colH;
+  for(const u of [-.34,-.11,.11,.34]){
+    const cx=x+W*u, cw=Math.max(1.2,W*.075);
+    ctx.fillStyle=metal(cx-cw*.6,cx+cw*.6);
+    ctx.fillRect(cx-cw*.5,colTop,cw,colH);
+    ctx.fillRect(cx-cw*.68,colTop,cw*1.36,H*.045);
+    ctx.fillRect(cx-cw*.68,colBottom-H*.03,cw*1.36,H*.03);
+  }
+  /* 檐部 */
+  const entY=colTop-entH;
+  ctx.fillStyle=metal(x-W*.56,x+W*.56);
+  ctx.fillRect(x-W*.56,entY,W*1.12,entH);
+  ctx.fillStyle=L(.62);ctx.fillRect(x-W*.6,entY-H*.02,W*1.2,H*.02);
+  ctx.fillStyle='rgba(10,6,3,.4)';ctx.fillRect(x-W*.56,entY+entH-Math.max(.8,H*.008),W*1.12,Math.max(.8,H*.008));
+  /* 穹顶 */
+  const domeBase=entY-H*.02;
+  const apex=gskyOnionDome(ctx,x,domeBase,W*.36,domeH,dim);
+  /* 顶饰 */
+  ctx.strokeStyle=L(.8);ctx.lineWidth=Math.max(.8,W*.03);
+  ctx.beginPath();ctx.moveTo(x,apex);ctx.lineTo(x,apex-H*.09);ctx.stroke();
+  gskyDiamond(ctx,x,apex-H*.05,Math.max(.7,W*.06),Math.max(1.2,W*.11),L(.95));
+  const tg=ctx.createRadialGradient(x,apex-H*.09,0,x,apex-H*.09,Math.max(2,W*.4));
+  tg.addColorStop(0,L(.55));tg.addColorStop(1,'rgba(255,184,96,0)');
+  ctx.fillStyle=tg;ctx.beginPath();ctx.arc(x,apex-H*.09,Math.max(2,W*.4),0,Math.PI*2);ctx.fill();
+}
+
+/* ---------- 金拱桥（多跨拱券 + 栏杆 + 桥灯） ---------- */
+function gskyBridge(ctx,x1,x2,deckY,hgt,o){
+  o=o||{};
+  const dim=o.dim||0;
+  const T=gskyGoldTone(dim),C=T.C,L=T.L;
+  const span=x2-x1;
+  const bays=Math.max(2,Math.round(span/hgt*.85));
+  const bayW=span/bays, deckT=Math.max(1.6,hgt*.11);
+  const yB=deckY+hgt;
+  const body=new Path2D();
+  body.rect(x1,deckY,span,hgt);
+  for(let i=0;i<bays;i++){
+    const cx=x1+bayW*(i+.5), r=bayW*.33, yc=deckY+deckT+r*.95;
+    body.moveTo(cx-r,yB);body.lineTo(cx-r,yc);
+    body.arc(cx,yc,r,Math.PI,0,false);
+    body.lineTo(cx+r,yB);body.closePath();
+  }
+  ctx.fillStyle=gskyGoldGrad(ctx,x1,x2,dim);
+  ctx.fill(body,'evenodd');
+  for(let i=0;i<bays;i++){
+    const cx=x1+bayW*(i+.5), r=bayW*.33, yc=deckY+deckT+r*.95;
+    ctx.strokeStyle=L(.62);ctx.lineWidth=Math.max(1,r*.14);
+    ctx.beginPath();ctx.arc(cx,yc,r,Math.PI,0,false);ctx.stroke();
+    if(i>0){
+      const px=x1+bayW*i;
+      ctx.strokeStyle=L(.32);ctx.lineWidth=Math.max(.8,r*.12);
+      ctx.beginPath();ctx.moveTo(px,deckY+deckT);ctx.lineTo(px,yB);ctx.stroke();
+      ctx.fillStyle=C('#3b2913');
+      ctx.beginPath();ctx.moveTo(px-r*.32,yB-hgt*.10);ctx.lineTo(px,yB+hgt*.02);ctx.lineTo(px+r*.32,yB-hgt*.10);ctx.closePath();ctx.fill();
+    }
+  }
+  /* 桥面带 */
+  const capL=Math.max(1,span*.005);
+  ctx.fillStyle=gskyGoldGrad(ctx,x1,x2,dim);
+  ctx.fillRect(x1-capL,deckY-deckT,span+capL*2,deckT*1.7);
+  ctx.fillStyle=L(.66);
+  ctx.fillRect(x1-capL,deckY-deckT,span+capL*2,Math.max(.8,deckT*.28));
+  /* 栏杆 */
+  const railTop=deckY-deckT-hgt*.22;
+  ctx.strokeStyle=L(.5);ctx.lineWidth=Math.max(.8,hgt*.035);
+  ctx.beginPath();ctx.moveTo(x1,railTop);ctx.lineTo(x2,railTop);ctx.stroke();
+  const posts=Math.max(3,Math.round(bays*2));
+  for(let i=0;i<=posts;i++){
+    const px=x1+span*i/posts;
+    ctx.strokeStyle=L(.42);ctx.lineWidth=Math.max(.6,hgt*.026);
+    ctx.beginPath();ctx.moveTo(px,railTop);ctx.lineTo(px,deckY-deckT);ctx.stroke();
+  }
+  /* 桥灯 */
+  for(let i=0;i<bays;i++){
+    const lx=x1+bayW*(i+.5), ly=railTop-hgt*.05;
+    const gg=ctx.createRadialGradient(lx,ly,0,lx,ly,hgt*.16);
+    gg.addColorStop(0,L(.5));gg.addColorStop(1,'rgba(255,190,100,0)');
+    ctx.fillStyle=gg;ctx.beginPath();ctx.arc(lx,ly,hgt*.16,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=L(.92);ctx.beginPath();ctx.arc(lx,ly,Math.max(.7,hgt*.028),0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=C('#3a2710');
+    ctx.fillRect(lx-Math.max(.6,hgt*.022),ly,Math.max(1.2,hgt*.044),railTop-ly);
+  }
+}
+
 /* ---------- 悬空金台（细甲板 + 下垂肋骨，不是飞碟盘） ---------- */
 function gskyDeck(ctx,x,y,W,o){
   o=o||{};
@@ -2532,19 +3330,30 @@ function gskyDeck(ctx,x,y,W,o){
   ctx.restore();
 }
 
-/* ---------- 远景塔林 ---------- */
+/* ---------- 远景天际线（多种风格的剪影混合） ---------- */
 function gskyFarSpires(ctx,w,h){
   const rnd=(()=>{let s=77123;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};})();
   const layers=[
-    {n:14,base:.775,minH:.06,maxH:.16,dim:.88,w0:.012,w1:.02},
-    {n:9,base:.81,minH:.1,maxH:.22,dim:.74,w0:.016,w1:.028}
+    {n:15,base:.775,minH:.055,maxH:.15,dim:.88},
+    {n:10,base:.81,minH:.10,maxH:.22,dim:.74}
   ];
+  const kinds=['spire','pagoda','dome','ziggurat','cathedral','colonnade'];
+  const ar=w/h;
+  let ki=0;
   for(const L of layers){
     for(let i=0;i<L.n;i++){
-      const x=w*(.02+i/(L.n-1)*.96)+(rnd()-.5)*w*.035;
+      const x=w*(.02+i/(L.n-1)*.96)+(rnd()-.5)*w*.032;
       const hh=h*(L.minH+rnd()*(L.maxH-L.minH));
-      const ww=w*lerp(L.w0,L.w1,rnd());
-      gskySpire(ctx,x,h*L.base,hh,ww,{dim:L.dim,noRings:true,noHorns:true,noFins:true});
+      const ww=w*lerp(.012,.02,rnd());
+      const kind=kinds[(ki++)%kinds.length];
+      const dim=L.dim+(rnd()-.5)*.05;
+      const base=h*L.base;
+      if(kind==='spire')gskySpire(ctx,x,base,hh,ww,{dim,noRings:true,noHorns:true,noFins:true});
+      else if(kind==='pagoda')gskyPagoda(ctx,x,base,hh*ar*.52,hh,{dim,tiers:4});
+      else if(kind==='dome')gskyDomePalace(ctx,x,base,hh*ar*.92,hh,{dim});
+      else if(kind==='ziggurat')gskyZiggurat(ctx,x,base,hh*ar*1.15,hh,{dim,steps:3});
+      else if(kind==='cathedral')gskyCathedral(ctx,x,base,hh*ar*.52,hh,{dim});
+      else gskyColonnade(ctx,x,base,hh*ar*1.3,hh,{dim});
     }
   }
 }
@@ -2749,35 +3558,48 @@ function gskyBuild(w,h,dpr){
   ctx.beginPath();ctx.arc(lx,h*.085,Math.max(1.2,w*.0025),0,Math.PI*2);ctx.fill();
   ctx.restore();
 
-  /* ===== 城市群 ===== */
-  /* 远处集群（雾中） */
-  gskySpire(ctx,w*.24,h*.84,h*.30,w*.034,{dim:.5});
-  gskySpire(ctx,w*.275,h*.84,h*.22,w*.026,{dim:.56});
-  gskySpire(ctx,w*.53,h*.84,h*.28,w*.03,{dim:.46});
-  gskySpire(ctx,w*.815,h*.84,h*.24,w*.027,{dim:.5});
-  gskySpire(ctx,w*.455,h*.845,h*.25,w*.026,{dim:.38});
-  /* 左侧集群 */
-  gskyDeck(ctx,w*.36,h*.845,w*.105,{dim:.18});
-  gskySpire(ctx,w*.33,h*.845,h*.34,w*.034,{dim:.1});
-  gskySpire(ctx,w*.385,h*.845,h*.27,w*.026,{dim:.16});
-  gskySpire(ctx,w*.358,h*.845,h*.22,w*.022,{dim:.2});
-  /* 右侧集群 */
-  gskyDeck(ctx,w*.865,h*.84,w*.085,{dim:.2});
-  gskySpire(ctx,w*.845,h*.84,h*.33,w*.028,{dim:.12});
-  gskySpire(ctx,w*.888,h*.84,h*.25,w*.022,{dim:.18});
-  gskySpire(ctx,w*.866,h*.84,h*.2,w*.019,{dim:.22});
-  /* 前景小台 */
-  gskyDeck(ctx,w*.28,h*.89,w*.05,{dim:.3});
-  gskySpire(ctx,w*.28,h*.89,h*.14,w*.018,{dim:.28,noRings:true,noHorns:true});
-  gskyDeck(ctx,w*.66,h*.895,w*.045,{dim:.3});
-  gskySpire(ctx,w*.66,h*.895,h*.13,w*.016,{dim:.28,noRings:true,noHorns:true});
-  /* 主集群：浮空金台 + 五塔莲座 */
-  gskyDeck(ctx,w*.69,h*.795,w*.215,{});
-  gskySpire(ctx,w*.625,h*.795,h*.47,w*.047,{dim:.1});
-  gskySpire(ctx,w*.763,h*.795,h*.4,w*.04,{dim:.1});
-  gskySpire(ctx,w*.597,h*.795,h*.3,w*.03,{dim:.2});
-  gskySpire(ctx,w*.791,h*.795,h*.27,w*.028,{dim:.2});
-  gskySpire(ctx,w*.69,h*.795,h*.615,w*.062,{});
+  /* ===== 金色万国圣都（多风格金建筑群） ===== */
+  /* 中景：雾中错落的混合天际线 */
+  gskySpire(ctx,w*.07,h*.835,h*.22,w*.02,{dim:.55,noRings:true,noHorns:true,noFins:true});
+  gskyPagoda(ctx,w*.27,h*.842,w*.036,h*.21,{dim:.52,tiers:4});
+  gskyDomePalace(ctx,w*.495,h*.84,w*.082,h*.21,{dim:.48});
+  gskySpire(ctx,w*.555,h*.835,h*.25,w*.022,{dim:.5,noRings:true,noHorns:true,noFins:true});
+  gskyZiggurat(ctx,w*.805,h*.846,w*.07,h*.15,{dim:.54,steps:3});
+  gskyColonnade(ctx,w*.895,h*.84,w*.075,h*.16,{dim:.55});
+  /* 最左：哥特金教堂 */
+  gskyDeck(ctx,w*.045,h*.874,w*.082,{dim:.28});
+  gskyCathedral(ctx,w*.045,h*.87,w*.068,h*.30,{dim:.28});
+  /* 左地标：金顶穹宫 */
+  gskyDeck(ctx,w*.128,h*.876,w*.16,{dim:.16});
+  gskyDomePalace(ctx,w*.128,h*.872,w*.145,h*.315,{dim:.06});
+  /* 星门脚下：阶梯金台 */
+  gskyZiggurat(ctx,w*.215,h*.892,w*.098,h*.16,{dim:.18});
+  /* 古典柱廊金殿 */
+  gskyDeck(ctx,w*.315,h*.874,w*.15,{dim:.18});
+  gskyColonnade(ctx,w*.315,h*.87,w*.13,h*.205,{dim:.1});
+  /* 东方飞檐金塔 */
+  gskyDeck(ctx,w*.405,h*.87,w*.092,{dim:.2});
+  gskyPagoda(ctx,w*.405,h*.865,w*.07,h*.285,{dim:.08});
+  /* 右侧：哥特金教堂 */
+  gskyDeck(ctx,w*.857,h*.876,w*.098,{dim:.22});
+  gskyCathedral(ctx,w*.857,h*.87,w*.08,h*.30,{dim:.2});
+  /* 右侧：金环剧场（轨道光柱落在它头顶） */
+  gskyDeck(ctx,w*.94,h*.892,w*.118,{dim:.26});
+  gskyColosseum(ctx,w*.94,h*.888,w*.10,h*.155,{dim:.24});
+  /* 主圣殿浮空金台：星塔居中，两侧飞檐金塔 + 金顶穹宫 */
+  gskyDeck(ctx,w*.69,h*.795,w*.235,{});
+  gskyPagoda(ctx,w*.606,h*.795,w*.072,h*.335,{dim:.08});
+  gskyDomePalace(ctx,w*.768,h*.795,w*.11,h*.315,{dim:.05});
+  gskySpire(ctx,w*.648,h*.795,h*.28,w*.026,{dim:.3,noRings:true,noHorns:true,noFins:true});
+  gskySpire(ctx,w*.735,h*.795,h*.24,w*.023,{dim:.3,noRings:true,noHorns:true,noFins:true});
+  gskySpire(ctx,w*.69,h*.795,h*.615,w*.058,{});
+  /* 多拱金桥：飞檐塔 → 主圣殿 */
+  gskyBridge(ctx,w*.44,w*.578,h*.806,h*.085,{dim:.16});
+  /* 前景小金亭 / 小金塔 */
+  gskyDeck(ctx,w*.238,h*.902,w*.052,{dim:.32});
+  gskyPavilion(ctx,w*.238,h*.9,w*.036,h*.085,{dim:.3});
+  gskyDeck(ctx,w*.662,h*.904,w*.046,{dim:.34});
+  gskyPagoda(ctx,w*.662,h*.9,w*.024,h*.085,{dim:.32,tiers:3});
   /* 悬浮碎晶 */
   let sr=31337;
   const srnd=()=>{sr=(sr*1664525+1013904223)>>>0;return sr/4294967296;};
@@ -2992,7 +3814,7 @@ function gskyDrawFrame(ctx,w,h,t,st){
   const pulse=.75+.25*Math.sin(t*1.4);
   gskyGlowAt(ctx,sp.gold,w*.69,h*.395,w*.045*pulse,.3);
   /* 塔顶信标 */
-  for(const b of [[w*.69,h*.31],[w*.33,h*.65],[w*.845,h*.66],[w*.945,h*.085]]){
+  for(const b of [[w*.69,h*.18],[w*.128,h*.598],[w*.0654,h*.561],[w*.405,h*.573],[w*.606,h*.452],[w*.768,h*.521],[w*.881,h*.561],[w*.945,h*.085]]){
     const a=.5+.5*Math.sin(t*2.6+b[0]*.01);
     gskyGlowAt(ctx,sp.white,b[0],b[1],7,.25+a*.35);
   }
