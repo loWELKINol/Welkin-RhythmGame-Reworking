@@ -4226,10 +4226,11 @@ const EX_CROSS={id:'ex-cross',chapterId:'ex',no:'TRACK 06',title:'CrossOver',art
    谱面 fd.qua → fd_chart.js：3325 键 / 78 长条、222 BPM，第一颗 2.151s、
    最后一颗 257.033s（最长长条收在 261.353s）；音乐 fd.mp3 总长 269.64s，
    268.58s 之后是 1.06s 静音尾，duration 取 268.85，final = 257.033。
-   曲绘 fd.jpg（1920×1080，画面左右两边各一个人物、中间一只小东西，默认居中裁切都留在框里）。
+   曲绘 fd.jpg 源图 667KB，12-26 按全站规矩转成 fd.avif（crf30，114KB，分辨率不缩）
+   + fd.webp 兜底（220KB）；原构图不变（1920×1080，画面左右两边各一个人物、中间一只小东西，默认居中裁切都留在框里）。
    双押点击轻抖走 EX_SHAKE_CHARTS（fd 已在表里）；结尾黑屏淡出见 exOutroFadeProgress。
    no 从 TRACK 07 起，Still 顺延成 TRACK 08；id 全都不动。 */
-const EX_FD={id:'ex-fd',chapterId:'ex',no:'TRACK 07',title:'Freedom Dive',artist:'—',charter:'Welkin',bpm:'222',length:'04:29',notes:3325,level:20,boss:false,chart:'fd',audio:'fd.mp3?v=192k',cover:'fd.jpg',state:'locked',fingers:'multi'};
+const EX_FD={id:'ex-fd',chapterId:'ex',no:'TRACK 07',title:'Freedom Dive',artist:'—',charter:'Welkin',bpm:'222',length:'04:29',notes:3325,level:20,boss:false,chart:'fd',audio:'fd.mp3?v=192k',cover:'fd.avif',state:'locked',fingers:'multi'};
 const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 08',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
    2026-12-26 起：01 Mr.Werewolf / 02 Arrogation / 03 Princess of winter /
