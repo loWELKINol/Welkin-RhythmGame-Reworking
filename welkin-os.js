@@ -4184,7 +4184,7 @@ const WELKIN={id:'ch1-5',chapterId:'ch1',no:'TRACK 06',title:'WELKIN',artist:'WE
 const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',artist:'—',charter:'WeIkin',bpm:'181',length:'02:45',notes:1400,level:15,boss:false,chart:'corr',audio:'Corrupted Entity.mp3',cover:'Corr.avif',state:'locked',fingers:'dual'};
 /* EX 章节 2026-11-28 扩成 4 首、11-29 补成 5 首、12-10 补成 6 首、12-12 补成 7 首、
    12-26 补成 8 首：
-   Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! / XeroaBanner / CrossOver /
+   Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! / Xeroa / CrossOver /
    Freedom Dive / Still，
    按难度从低到高排（10 / 12 / 15 / 16 / 17 / 18 / 21 / 7 收尾），Still 永远是最后一关。
    （12-26 fd 改 21：超出 20 级上限的特殊标注，星数仍按 20 封顶。）
@@ -4230,8 +4230,10 @@ const EX_OS={id:'ex-os',chapterId:'ex',no:'TRACK 04',title:'Oshama Scramble!',ar
 /* Princess of winter 2026-12-11 从第四关升到第三关（和 Oshama 换位），难度仍是 15。
    id 不动：ex-winter 上挂着老存档的通关记录。 */
 const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 03',title:'Princess of winter',artist:'—',charter:'Welkin',bpm:'197',length:'02:25',notes:1115,level:15,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
-const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 05',title:'XeroaBanner',artist:'—',charter:'Welkin',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
-/* 2026-12-12 新增 CrossOver，难度 17（当日按用户口径改成 18），排在 XeroaBanner 之后、Still 之前：
+/* 2026-12-26 夜：曲名按用户口径从 XeroaBanner 改为 Xeroa（XBG.qua 里的 Title 本来也是 Xeroa）；
+   id / 谱面 / 音频 / 曲绘文件都不动，ex-xbg 上的成绩记录不受影响。 */
+const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 05',title:'Xeroa',artist:'—',charter:'Welkin',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
+/* 2026-12-12 新增 CrossOver，难度 17（当日按用户口径改成 18），排在 Xeroa 之后、Still 之前：
    EX 的难度阶梯变成 10 / 12 / 15 / 16 / 17 / 18 / 7（Still 仍是收尾的最后一关；
    12-26 加了 Freedom Dive 之后是 10 / 12 / 15 / 16 / 17 / 18 / 20 / 7，随后 fd 又改成 21（超上限特殊标注）。
    谱面 cs.qua：1360 键 / 32 长条、200 BPM，第一颗 0.581s、最后一颗 145.031s
@@ -4258,7 +4260,7 @@ const EX_FD={id:'ex-fd',chapterId:'ex',no:'TRACK 07',title:'Freedom Dive',artist
 const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 08',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
    2026-12-26 起：01 Mr.Werewolf / 02 Arrogation / 03 Princess of winter /
-   04 Oshama Scramble! / 05 XeroaBanner / 06 CrossOver / 07 Freedom Dive / 08 Still。
+   04 Oshama Scramble! / 05 Xeroa / 06 CrossOver / 07 Freedom Dive / 08 Still。
    进来默认选中哪一首见 EX_DEFAULT_INDEX。 */
 function makeExSongs(){return [EX_WOLF,EX_ARRO,EX_WINTER,EX_OS,EX_XBG,EX_CROSS,EX_FD,STILL];}
 /* 主线序章：单曲章节，曲目 W。它有自己的选歌页（DATAFALL），和初章 TRACK 05 的占位互不影响。 */
@@ -5473,6 +5475,10 @@ window.addEventListener('resize',()=>{
 });
 function renderExScreen(){
   const s=exSong();
+  const isStill=s.id===STILL.id;
+  /* Still 专属的「余韵」设计：选到 Still 时文字常驻半透明、曲绘预览也淡一点（见 CSS 的 .ex-solo.ex-still）。
+     此前是 12-26 改边框镀层误删 ap 后 ex-swap-out 卡住造成的；现在改成显式常驻 class，切到别的曲目立刻摘掉。 */
+  if(exScreen)exScreen.classList.toggle('ex-still',isStill);
   const art=$('#exCover');
   setCoverArt(art,s.cover,'my.avif');
   /* 立绘框是 1:1 的方框，16:9 的曲绘铺进去只留得下中间 56% 的宽，
@@ -5498,10 +5504,12 @@ function renderExScreen(){
   }
   const notes=$('#exNotes');if(notes)notes.textContent=s.notes||'—';
   const cnt=$('#exMetaCount');if(cnt)cnt.textContent=exMetaText();
-  /* ★ 寄语是 Still 专属（AP 之后能读的那封信），别的曲目先把它收起来 */
+  /* ★ 寄语是 Still 专属（AP 之后能读的那封信），别的曲目先把它收起来。
+     ap 在 12-26 改边框镀层时被误删过：isStill 为真时才求值，于是只有切到 Still 会抛
+     ReferenceError，renderExScreen 走不到最后、ex-swap-out 摘不掉——文字就一直停在透明状态。 */
+  const ap=!!(getBestFor(s.id).ap);
   const starBtn=$('#btnStillLetter');
   if(starBtn){
-    const isStill=s.id===STILL.id;
     starBtn.classList.toggle('off',!isStill);
     starBtn.classList.toggle('on',isStill&&ap);
     starBtn.classList.toggle('locked',!isStill||!ap);
@@ -7497,7 +7505,7 @@ function ripChordShake(n){
   game.screenShake=Math.max(game.screenShake,size>=3?7:6);
 }
 /* EX 章（TRACK 01–07：Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! /
-   XeroaBanner / CrossOver / Freedom Dive）— 双押/多押「点击」时轻抖，从第一个音到最后一个音全程覆盖，不分时间段。
+   Xeroa / CrossOver / Freedom Dive）— 双押/多押「点击」时轻抖，从第一个音到最后一个音全程覆盖，不分时间段。
    幅度比前面各章都小（双押 5 / 三押 6 / 四押起 7，基准 720 高，是「指尖的麻」不是砸屏）：
    EX 铺面双押密，抖大了读谱会糊。单点不抖；still（TRACK 08）不在范围内。
    2026-12-26 起 fd 去双押、谱面里已没有 chordSize>=2 的音符：

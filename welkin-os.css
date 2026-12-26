@@ -2116,6 +2116,16 @@ html{--cover-wel:none;--cover-still:none}
 @keyframes exCutSweep{0%{opacity:0;transform:translateY(0)}8%{opacity:1}72%{opacity:.8}100%{opacity:0;transform:translateY(101vh)}}
 @keyframes exTitleIn{0%{opacity:0;transform:translateY(9px) scale(.985);filter:blur(5px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
 @keyframes exArtIn{0%{opacity:.1;transform:scale(1.16);filter:brightness(2.1) saturate(.35) contrast(1.2)}55%{opacity:1;filter:brightness(1.2) saturate(.9)}100%{opacity:1;transform:scale(1.01);filter:saturate(1.06) contrast(1.05) brightness(.98)}}
+/* ---------- Still 专属：文字常驻半透明 + 曲绘预览淡一点（12-26 夜） ----------
+   选到 Still 时沿用切曲压暗的观感并常驻：标题区 / 底部数据 / 切换键保持
+   半透明 + 轻微模糊，曲绘预览降到 55% 让全息网格和底光透出来。
+   切到别的曲目由 renderExScreen 摘掉 .ex-still；这是设计，不是切曲卡住。 */
+.ex-solo.ex-still .ex-head,
+.ex-solo.ex-still .ex-readout,
+.ex-solo.ex-still .ex-bus{opacity:.18;transform:translateY(5px);filter:blur(1px)}
+.ex-solo.ex-still .ex-frame .ex-art{opacity:.55}
+.ex-solo.ex-swap-in.ex-still .ex-frame .ex-art{animation:exArtInStill .52s ease-out both}
+@keyframes exArtInStill{0%{opacity:.1;transform:scale(1.16);filter:brightness(2.1) saturate(.35) contrast(1.2)}55%{opacity:.55;filter:brightness(1.2) saturate(.9)}100%{opacity:.55;transform:scale(1.01);filter:saturate(1.06) contrast(1.05) brightness(.98)}}
 /* ★ 寄语是 Still 专属，切到别的曲目时整颗收起来 */
 .ex-solo .star-letter.off{display:none}
 /* 长曲名：STILL 5 个字母一套字号，PRINCESS OF WINTER 18 个就顶出屏幕了。
