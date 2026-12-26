@@ -538,6 +538,8 @@ body.in-game .room,body.in-game .nav-base{display:none!important}
 .game-hud{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .35s}
 .game-hud.active{opacity:1}
 .game-hud.dim{opacity:.13}
+/* EX TRACK 01–07 结尾的黑屏淡出：盖在画布和 HUD 上，但低于暂停 / 结算层 */
+.ex-outro-black{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;background:none}
 .gh-left{position:absolute;left:clamp(14px,2.4vw,34px);top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:14px}
 .pause-btn{pointer-events:auto;width:42px;height:42px;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid rgba(120,220,255,.16);background:rgba(8,18,32,.55);backdrop-filter:blur(10px);transition:.2s;border-radius:3px}
 .pause-btn i{width:3px;height:14px;background:#cfefff;box-shadow:0 0 10px rgba(34,228,255,.5)}

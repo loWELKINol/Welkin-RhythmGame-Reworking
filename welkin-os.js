@@ -4164,9 +4164,11 @@ const CH1_T3={id:'ch1-7',chapterId:'ch1',no:'TRACK 03',title:'テリトリーバ
 const RIP={id:'ch1-4',chapterId:'ch1',no:'TRACK 04',title:'R.I.P.',artist:'—',charter:'@__@',bpm:'192',length:'02:30',notes:1060,level:14,boss:false,chart:'rip',audio:'rip.mp3',cover:'R.I.P.avif',state:'locked',fingers:'dual'};
 const WELKIN={id:'ch1-5',chapterId:'ch1',no:'TRACK 06',title:'WELKIN',artist:'WELKIN',charter:'Welkin',bpm:'150',length:'04:12',notes:1662,level:16,boss:true,chart:'welkin',audio:'WELKIN.mp3',cover:'W.avif',state:'locked',fingers:'multi'};
 const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',artist:'—',charter:'WeIkin',bpm:'181',length:'02:45',notes:1400,level:15,boss:false,chart:'corr',audio:'Corrupted Entity.mp3',cover:'Corr.avif',state:'locked',fingers:'dual'};
-/* EX 章节 2026-11-28 扩成 4 首、11-29 补成 5 首、12-10 补成 6 首、12-12 补成 7 首：
-   Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! / XeroaBanner / CrossOver / Still，
-   按难度从低到高排（10 / 12 / 15 / 16 / 17 / 18 / 7 收尾），Still 永远是最后一关。
+/* EX 章节 2026-11-28 扩成 4 首、11-29 补成 5 首、12-10 补成 6 首、12-12 补成 7 首、
+   12-26 补成 8 首：
+   Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! / XeroaBanner / CrossOver /
+   Freedom Dive / Still，
+   按难度从低到高排（10 / 12 / 15 / 16 / 17 / 18 / 20 / 7 收尾），Still 永远是最后一关。
    （12-11 起 winter 和 Oshama 换了位置：winter 升到第三关，Oshama 退到第四关、
    难度同时 14 → 16，见下面两首的注。）
    Still 的 id 仍然是 ex-1——老存档的清关记录、最佳成绩全挂在 id 上，改号不碰它们。
@@ -4180,7 +4182,7 @@ const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',ar
    Princess of winter 这张人物在最左边（头约 13%、身体到 45%），曲名「冬の姫」印在
    右边 55%~82%：早先写 84% 是为了不把「姫」字切一半，结果是整块画面只剩飘起来的
    头发和曲名，人物被推出框外——取景该守的是人物，字本来就是标题，屏幕上有。 */
-const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',artist:'—',charter:'？？？',bpm:'175',length:'02:32',notes:840,level:10,boss:false,chart:'mywolf',audio:'my.mp3?v=192k',cover:'my.avif',state:'locked',fingers:'multi'};
+const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',artist:'—',charter:'Welkin',bpm:'175',length:'02:32',notes:840,level:10,boss:false,chart:'mywolf',audio:'my.mp3?v=192k',cover:'my.avif',state:'locked',fingers:'multi'};
 /* 2026-11-29 新增 Arrogation，插在第二关（Mr.Werewolf 之后），
    当时把原来的 TRACK 02→04 三首整体顺延成 03→05；12-10 又插了 Oshama，
    这几首再顺延到 04→06（id 始终不变，老存档的清关记录、最佳成绩都挂在 id 上）。
@@ -4191,8 +4193,8 @@ const EX_WOLF={id:'ex-wolf',chapterId:'ex',no:'TRACK 01',title:'Mr.Werewolf',art
    新图不再是把人贴在左边那种构图：少女站在画面正中偏左（头约 44%）、
    脚下就是台阶，所以取景不用再偏左，走默认的居中裁切；难度按用户口径 13→12。
    曲名按用户给的口径写 Arrogation（不带 qua 里那个 (Cut Ver.)）；
-   曲师照旧不写，铺师 ？？？，多指。 */
-const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',artist:'—',charter:'？？？',bpm:'175',length:'01:45',notes:770,level:12,boss:false,chart:'arrogation',audio:'arrogation.mp3?v=192k',cover:'arrogation.avif',state:'locked',fingers:'multi'};
+   曲师照旧不写，铺师 Welkin，多指。 */
+const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',artist:'—',charter:'Welkin',bpm:'175',length:'01:45',notes:770,level:12,boss:false,chart:'arrogation',audio:'arrogation.mp3?v=192k',cover:'arrogation.avif',state:'locked',fingers:'multi'};
 /* 2026-12-10 新增 Oshama Scramble!（t+pazolite），当时插在第三关；
    2026-12-11 按用户口径和 Princess of winter 换了位置：winter 升到第三关，
    Oshama 退到第四关，难度同时 14 → 16。换完 EX 的难度阶梯是
@@ -4204,27 +4206,36 @@ const EX_ARRO={id:'ex-arro',chapterId:'ex',no:'TRACK 02',title:'Arrogation',arti
    曲绘 os.png 1280×720 有 1.05MB，AVIF crf30 压到 21KB（webp 46KB 兜底）。
    取景走默认居中：两个人脸一左一右分居 20%~90%，居中裁切 56% 的宽正好都留住，
    底下那行 t+pazolite / Oshama Scramble! 的印字在 33%~70%，也切不到。
-   曲师照旧不写，铺师 ？？？，多指。 */
-const EX_OS={id:'ex-os',chapterId:'ex',no:'TRACK 04',title:'Oshama Scramble!',artist:'—',charter:'？？？',bpm:'190',length:'02:01',notes:1170,level:16,boss:false,chart:'os',audio:'os.mp3?v=192k',cover:'os.avif',state:'locked',fingers:'multi'};
+   曲师照旧不写，铺师 Welkin，多指。 */
+const EX_OS={id:'ex-os',chapterId:'ex',no:'TRACK 04',title:'Oshama Scramble!',artist:'—',charter:'Welkin',bpm:'190',length:'02:01',notes:1170,level:16,boss:false,chart:'os',audio:'os.mp3?v=192k',cover:'os.avif',state:'locked',fingers:'multi'};
 /* Princess of winter 2026-12-11 从第四关升到第三关（和 Oshama 换位），难度仍是 15。
    id 不动：ex-winter 上挂着老存档的通关记录。 */
-const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 03',title:'Princess of winter',artist:'—',charter:'？？？',bpm:'197',length:'02:25',notes:1115,level:15,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
-const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 05',title:'XeroaBanner',artist:'—',charter:'？？？',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
+const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 03',title:'Princess of winter',artist:'—',charter:'Welkin',bpm:'197',length:'02:25',notes:1115,level:15,boss:false,chart:'winter',audio:'winter.mp3?v=192k',cover:'winter.avif',artPos:'0% 50%',artObj:'0% 0%',state:'locked',fingers:'multi'};
+const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 05',title:'XeroaBanner',artist:'—',charter:'Welkin',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
 /* 2026-12-12 新增 CrossOver，难度 17（当日按用户口径改成 18），排在 XeroaBanner 之后、Still 之前：
-   EX 的难度阶梯变成 10 / 12 / 15 / 16 / 17 / 18 / 7（Still 仍是收尾的最后一关）。
+   EX 的难度阶梯变成 10 / 12 / 15 / 16 / 17 / 18 / 7（Still 仍是收尾的最后一关；
+   12-26 加了 Freedom Dive 之后是 10 / 12 / 15 / 16 / 17 / 18 / 20 / 7）。
    谱面 cs.qua：1360 键 / 32 长条、200 BPM，第一颗 0.581s、最后一颗 145.031s
    （最长长条收在 145.781s）；音乐 cs.mp3 总长 154.2s，150.333s 之后是纯静音，
    duration 取 150.55；曲绘 cs.jpg（1920×1084 横图，少女和小船在画面正中偏右，
    1:1 立绘框按默认居中裁切就能把人留在框里）。
-   曲名、曲师、铺师按用户口径：CrossOver / 不写曲师 / ？？？，多指。
+   曲名、曲师、铺师按用户口径：CrossOver / 不写曲师 / Welkin，多指。
    no 从 TRACK 06 起，Still 顺延成 TRACK 07；id 全都不动。 */
-const EX_CROSS={id:'ex-cross',chapterId:'ex',no:'TRACK 06',title:'CrossOver',artist:'—',charter:'？？？',bpm:'200',length:'02:34',notes:1360,level:18,boss:false,chart:'cs',audio:'cs.mp3?v=192k',cover:'cs.jpg',state:'locked',fingers:'multi'};
-const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 07',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
+const EX_CROSS={id:'ex-cross',chapterId:'ex',no:'TRACK 06',title:'CrossOver',artist:'—',charter:'Welkin',bpm:'200',length:'02:34',notes:1360,level:18,boss:false,chart:'cs',audio:'cs.mp3?v=192k',cover:'cs.jpg',state:'locked',fingers:'multi'};
+/* 2026-12-26 新增 Freedom Dive（xi），难度 20，铺师 Welkin，排在 CrossOver 之后、Still 之前。
+   谱面 fd.qua → fd_chart.js：3325 键 / 78 长条、222 BPM，第一颗 2.151s、
+   最后一颗 257.033s（最长长条收在 261.353s）；音乐 fd.mp3 总长 269.64s，
+   268.58s 之后是 1.06s 静音尾，duration 取 268.85，final = 257.033。
+   曲绘 fd.jpg（1920×1080，画面左右两边各一个人物、中间一只小东西，默认居中裁切都留在框里）。
+   双押点击轻抖走 EX_SHAKE_CHARTS（fd 已在表里）；结尾黑屏淡出见 exOutroFadeProgress。
+   no 从 TRACK 07 起，Still 顺延成 TRACK 08；id 全都不动。 */
+const EX_FD={id:'ex-fd',chapterId:'ex',no:'TRACK 07',title:'Freedom Dive',artist:'—',charter:'Welkin',bpm:'222',length:'04:29',notes:3325,level:20,boss:false,chart:'fd',audio:'fd.mp3?v=192k',cover:'fd.jpg',state:'locked',fingers:'multi'};
+const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 08',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
-   2026-12-12 起：01 Mr.Werewolf / 02 Arrogation / 03 Princess of winter /
-   04 Oshama Scramble! / 05 XeroaBanner / 06 CrossOver / 07 Still。
+   2026-12-26 起：01 Mr.Werewolf / 02 Arrogation / 03 Princess of winter /
+   04 Oshama Scramble! / 05 XeroaBanner / 06 CrossOver / 07 Freedom Dive / 08 Still。
    进来默认选中哪一首见 EX_DEFAULT_INDEX。 */
-function makeExSongs(){return [EX_WOLF,EX_ARRO,EX_WINTER,EX_OS,EX_XBG,EX_CROSS,STILL];}
+function makeExSongs(){return [EX_WOLF,EX_ARRO,EX_WINTER,EX_OS,EX_XBG,EX_CROSS,EX_FD,STILL];}
 /* 主线序章：单曲章节，曲目 W。它有自己的选歌页（DATAFALL），和初章 TRACK 05 的占位互不影响。 */
 const PROLOGUE_W={id:'prologue-1',chapterId:'prologue',no:'TRACK 01',title:'W.',artist:'WELKIN',charter:'Welkin',bpm:'152',length:'01:26',notes:87,level:2,boss:false,chart:'w',audio:'w.（.mp3',cover:'wel.avif',state:'available',fingers:'dual'};
 /* 终章普通曲（占位）：TRACK 01→06，魔王曲 TRACK 07，收尾曲 TRACK 08(secret)。
@@ -5371,7 +5382,7 @@ function closeSolo(){
 }
 
 /* ---------- EX · HOLO ----------
-   EX 从「一首 Still」扩到七首之后，这一页不再写死 STILL：
+   EX 从「一首 Still」扩到八首之后，这一页不再写死 STILL：
    曲目表 EX_SONGS、当前曲序 exIndex、下方科技风切换键（#exBus）。
    默认进来看见 EX_SONGS[EX_DEFAULT_INDEX]，也就是 Mr.Werewolf。 */
 const EX_SONGS=makeExSongs();
@@ -5388,7 +5399,7 @@ function exTitleClass(t){
 function exMetaText(){
   return 'EX · '+String(exIndex+1).padStart(2,'0')+' / '+String(EX_SONGS.length).padStart(2,'0');
 }
-/* 下方切换键一次只显示 5 首（12-12 起 EX 有 7 首）：
+/* 下方切换键一次只显示 5 首（12-26 起 EX 有 8 首）：
    窗口跟着当前曲目滑动——只有选中项撞到窗口边缘才翻一页。
    这样「只看见 5 格、靠左右箭头看其它歌」和「点哪格选哪首」同时在，
    也不会让游标每切一首就横跨半屏。 */
@@ -6851,12 +6862,17 @@ const CHART_META={
   /* CrossOver（2026-12-12 新增）：cs.mp3 总长 154.2s，但 150.333s 起就是纯静音，
      duration 取 150.55 让最后一声放完就结算；final = 谱面最后一颗 145.031s
      （最长长条收在 145.781s）。 */
-  cs:{duration:150.55,final:145.031}
+  cs:{duration:150.55,final:145.031},
+  /* Freedom Dive（2026-12-26 新增）：fd.mp3 总长 269.64s，268.58s 起是 1.06s 静音尾，
+     duration 取 268.85 让最后一声放完就结算；final = 谱面最后一颗 257.033s
+     （最长长条收在 261.353s）。结尾黑屏淡出会在这 268.85s 之前的最后 0.8s 里走完。 */
+  fd:{duration:268.85,final:257.033}
 };
 const KEYS=['c','v','b','n'];
 
 const stage=$('#stage');
 const sctx=stage.getContext('2d',{alpha:false});
+const exOutroBlack=$('#exOutroBlack');
 const V={w:0,h:0,x:0,laneW:0,trackW:0,judgeY:0,noteH:0,scrollSpeed:0,dpr:1,portrait:false,stars:[],dust:[]};
 
 let game={
@@ -7046,6 +7062,7 @@ function generateBeatmap(){
   else if(selectedSong&&selectedSong.chart==='winter')buildWinterChart();
   else if(selectedSong&&selectedSong.chart==='xbg')buildXBGChart();
   else if(selectedSong&&selectedSong.chart==='arrogation')buildArrogationChart();
+  else if(selectedSong&&selectedSong.chart==='fd')buildFdChart();
   finalizeChart();
   applyBreakConversion();
   if(selectedSong)selectedSong.notes=game.notes.reduce((a,n)=>a+(n.perform?0:1),0);
@@ -7438,12 +7455,12 @@ function ripChordShake(n){
   game.ripChordShakeAt=mt;
   game.screenShake=Math.max(game.screenShake,size>=3?7:6);
 }
-/* EX 章（TRACK 01–06：Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! /
-   XeroaBanner / CrossOver）— 双押/多押「点击」时轻抖，从第一个音到最后一个音全程覆盖，不分时间段。
+/* EX 章（TRACK 01–07：Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! /
+   XeroaBanner / CrossOver / Freedom Dive）— 双押/多押「点击」时轻抖，从第一个音到最后一个音全程覆盖，不分时间段。
    幅度比前面各章都小（双押 5 / 三押 6 / 四押起 7，基准 720 高，是「指尖的麻」不是砸屏）：
-   EX 铺面双押密，抖大了读谱会糊。单点不抖；still（TRACK 07）不在范围内。
+   EX 铺面双押密，抖大了读谱会糊。单点不抖；still（TRACK 08）不在范围内。
    只在命中(P/G)时触发；同一次和弦靠 exChordShakeAt 去重，双押的两个键不会各抖一次。 */
-const EX_SHAKE_CHARTS={mywolf:1,arrogation:1,winter:1,os:1,xbg:1,cs:1};
+const EX_SHAKE_CHARTS={mywolf:1,arrogation:1,winter:1,os:1,xbg:1,cs:1,fd:1};
 function exChordShake(n){
   if(!selectedSong||!EX_SHAKE_CHARTS[selectedSong.chart])return;
   const size=n.chordSize||1;
@@ -7943,6 +7960,7 @@ function resetGameData(){
   if(selectedSong&&selectedSong.chapterId==='ch2'&&AUDIO_LOADED_DURATION>0)SONG_DURATION=Math.min(SONG_DURATION,AUDIO_LOADED_DURATION);
   FINAL_CHORD_TIME=meta.final;
   LTZZ_END_FOG.ready=false; // 尾杀黑雾的区间每局按当前谱面重新算
+  resetExOutroFade();       // 上一局结尾的黑屏淡出别带进下一局
   welkinPopups=[];
   ch2ResetFxCaches(); // 承章各曲的「最后一根长条」区间每局按当前谱面重算
   /* Each song starts at the resolution the governor last settled on for that
@@ -8320,7 +8338,8 @@ const CHART_BUNDLE={
   mywolf:{fn:'buildMywolfChart',file:'mywolf_chart.js'},
   winter:{fn:'buildWinterChart',file:'winter_chart.js'},
   xbg:{fn:'buildXBGChart',file:'xbg_chart.js'},
-  arrogation:{fn:'buildArrogationChart',file:'arrogation_chart.js'}
+  arrogation:{fn:'buildArrogationChart',file:'arrogation_chart.js'},
+  fd:{fn:'buildFdChart',file:'fd_chart.js'}
 };
 function chartBuilderReady(chart){
   const def=CHART_BUNDLE[chart];
@@ -9149,6 +9168,42 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 
+/* EX TRACK 01–07 结尾的黑屏淡出：在 SONG_DURATION 之前的最后 0.8s，
+   黑色从画面中心向外扩散，到结束时整屏吃黑（Still / TRACK 08 不参与）。
+   叠在画布和 HUD 上面（z-index 4，低于暂停 / 结算层），所以是整块屏幕黑掉。 */
+const EX_OUTRO_FADE_CHARTS={mywolf:1,arrogation:1,winter:1,os:1,xbg:1,cs:1,fd:1};
+const EX_OUTRO_FADE_SEC=0.8;
+let exOutroFadeKey='';
+function exOutroFadeProgress(mt){
+  if(!selectedSong||!EX_OUTRO_FADE_CHARTS[selectedSong.chart])return 0;
+  if(!(SONG_DURATION>0))return 0;
+  return clamp((mt-(SONG_DURATION-EX_OUTRO_FADE_SEC))/EX_OUTRO_FADE_SEC,0,1);
+}
+function updateExOutroFade(mt){
+  if(!exOutroBlack)return;
+  const p=exOutroFadeProgress(mt);
+  if(p<=0){
+    if(exOutroFadeKey){exOutroBlack.style.opacity='0';exOutroBlack.style.background='none';exOutroFadeKey='';}
+    return;
+  }
+  const q=Math.round(p*1000);
+  if(exOutroFadeKey==='f'+q)return;
+  exOutroFadeKey='f'+q;
+  /* a：黑核半径（占「中心到角」的百分比），随时间向外扩；b：柔边外沿。
+     p=1 时 a=100% 已经盖到四角，b=128% 留一点余量确保完全全黑。 */
+  const a=Math.pow(p,1.6)*100;
+  const b=Math.min(128,a+28);
+  const v=Math.min(1,p/.25); /* 开头 0.2s 黑核先淡入，别突然冒一个黑点 */
+  exOutroBlack.style.background='radial-gradient(circle at 50% 50%, rgba(0,0,0,'+v.toFixed(3)+') 0%, rgba(0,0,0,'+v.toFixed(3)+') '+a.toFixed(2)+'%, rgba(0,0,0,0) '+b.toFixed(2)+'%)';
+  exOutroBlack.style.opacity='1';
+}
+function resetExOutroFade(){
+  exOutroFadeKey='';
+  if(!exOutroBlack)return;
+  exOutroBlack.style.opacity='0';
+  exOutroBlack.style.background='none';
+}
+
 /* ============================================================
    16. gameplay —renderer
    ============================================================ */
@@ -9323,6 +9378,7 @@ function drawGame(dt){
   }
   const dimHud=false;
   gameHud.classList.toggle('dim',dimHud);
+  updateExOutroFade(mt);
 }
 
 function drawBackground(){
