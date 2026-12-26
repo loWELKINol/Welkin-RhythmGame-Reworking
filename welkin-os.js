@@ -338,6 +338,24 @@ function saveBestFor(id,b){
 }
 let bestMap=readBestMap();
 let best=emptyBest();
+/* 歌曲边框镀层（12-26）：金（AP）> 科技蓝（全连）> 银（评级 S 及以上）。
+   三档按优先级互斥，只看个人最佳；上 S 用 rankOf 同一套分档（S / SSS / AP）。
+   AP / 全连是历史最佳标记，银看最高分——只要有更高级别的记录，就按更高级别显示。 */
+function songFrameTier(id){
+  const b=getBestFor(id);
+  if(b.ap)return 'gold';
+  if(b.fc)return 'blue';
+  const r=rankOf(b.score);
+  return (r==='S'||r==='SSS'||r==='AP')?'silver':'';
+}
+/* 序章 / EX 的大曲绘框：三档类名互斥切换，别让上一首的旧类名留着 */
+function applySongFrameTier(el,id){
+  if(!el)return;
+  const t=songFrameTier(id);
+  el.classList.toggle('tier-gold',t==='gold');
+  el.classList.toggle('tier-blue',t==='blue');
+  el.classList.toggle('tier-silver',t==='silver');
+}
 
 /* ============================================================
    1b. ACCOUNT + STORE（苍穹星 · 皇室抽奖 · 皮肤解锁）
@@ -469,7 +487,7 @@ function ensureAccount(){
    高一档的全连（0.645B）。0 分不给，单次封顶 67000。 */
 const STAR_AP_LV_LO=670;       /* Lv.2 的 AP 值 */
 const STAR_AP_LV_HI=67000;     /* Lv.20 的 AP 值（也是单次封顶） */
-const STAR_LV_LO=2, STAR_LV_HI=20;
+const STAR_LV_LO=2, STAR_LV_HI=20; /* 上限仍是 20：fd 的 21 级只做界面标注，星数按 20 封顶 */
 const STAR_MULT_AP=5, STAR_MULT_FC=2.5;   /* AP ×5 / 全连 ×2.5（相对基准值） */
 const STAR_CAP=67000;                     /* 单次结算封顶 */
 const STAR_RANK_SCALE={SSS:1.0,S:0.85,A:0.7,B:0.5,C:0.3};
@@ -495,7 +513,7 @@ function stardustFor(level,rank,isAP,isFC,score){
 /* ---- 奖池 ------------------------------------------------------------------ */
 const TIER_LIGHT={
   XR:{css:'#ff2e55',label:'XR',blood:true},
-  SSS:{css:'#ffffff',label:'SSS',rainbow:true},
+  SR:{css:'#ffffff',label:'SR',rainbow:true},
   S:{css:'#ffd76a',label:'S'},
   A:{css:'#c78bff',label:'A'},
   B:{css:'#5ea8ff',label:'B'}
@@ -510,13 +528,13 @@ function buildPrizePool(){
   /* XR 0.1%：隐藏款「血钻奢靡」——奖池展示区不出现，只有详情页能看到一个「隐藏款」占位，
      抽到后才会在设置里冒出开关。爆率从 B 级里抠 0.1% 出来，总概率仍是 100%。 */
   P.push({id:'xr-blood',tier:'XR',p:0.001,kind:'xr',hidden:true,name:'血钻奢靡',desc:'超奢华红宝石手机外框 · 血钻天气屏 · 血钻科技加载界面 · 暗红钻石水晶轨道 NO.22',owned:()=>!!account.xr});
-  /* SSS 1%：5 件，各 1/5 × 1% */
-  const sssP=0.01/5;
-  P.push({id:'sss-phone',tier:'SSS',p:sssP,kind:'phone',name:'鎏金终端 · 皇室手机',desc:'高奢黄金风格手机外壳 · 鎏金按键 · 金工雕花',owned:()=>!!account.phone});
-  P.push({id:'sss-lobby',tier:'SSS',p:sssP,kind:'lobby',name:'金殿 · 皇室大厅',desc:'手机背后大厅焕新为皇室奢华风 · 窗外夜景保留',owned:()=>!!account.lobby});
-  P.push({id:'sss-scenery',tier:'SSS',p:sssP,kind:'scenery',name:'黄金苍穹 · 黄金奢华外景',desc:'窗外风景焕新为金色万国圣都 · 琼楼金阙各异其形 · 金色舰群穿行天际',owned:()=>!!account.scenery});
-  P.push({id:'sss-phoneui',tier:'SSS',p:sssP,kind:'phoneui',name:'鎏金天幕 · 皇室天气屏',desc:'手机天气屏焕新为皇室黄金动态鎏金风格 · 金箔流光 · 动态鎏金',owned:()=>!!account.phoneui});
-  P.push({id:'sss-lobbymusic',tier:'SSS',p:sssP,kind:'lobbymusic',name:'大厅奢华钢琴 · 背景音乐',desc:'大厅背景音乐替换为奢华钢琴曲 · 循环播放 · 设置内可开关',owned:()=>!!account.lobbyMusic});
+  /* SR 1%：5 件，各 1/5 × 1% */
+  const srP=0.01/5;
+  P.push({id:'sss-phone',tier:'SR',p:srP,kind:'phone',name:'鎏金终端 · 皇室手机',desc:'高奢黄金风格手机外壳 · 鎏金按键 · 金工雕花',owned:()=>!!account.phone});
+  P.push({id:'sss-lobby',tier:'SR',p:srP,kind:'lobby',name:'金殿 · 皇室大厅',desc:'手机背后大厅焕新为皇室奢华风 · 窗外夜景保留',owned:()=>!!account.lobby});
+  P.push({id:'sss-scenery',tier:'SR',p:srP,kind:'scenery',name:'黄金苍穹 · 黄金奢华外景',desc:'窗外风景焕新为金色万国圣都 · 琼楼金阙各异其形 · 金色舰群穿行天际',owned:()=>!!account.scenery});
+  P.push({id:'sss-phoneui',tier:'SR',p:srP,kind:'phoneui',name:'鎏金天幕 · 皇室天气屏',desc:'手机天气屏焕新为皇室黄金动态鎏金风格 · 金箔流光 · 动态鎏金',owned:()=>!!account.phoneui});
+  P.push({id:'sss-lobbymusic',tier:'SR',p:srP,kind:'lobbymusic',name:'大厅奢华钢琴 · 背景音乐',desc:'大厅背景音乐替换为奢华钢琴曲 · 循环播放 · 设置内可开关',owned:()=>!!account.lobbyMusic});
   /* S 5%：5 件，各 1/5 × 5%（白昼 / 晨曦 / 蓝宝石 / 圣铠 + 黄金奢华轨道） */
   const sP=0.05/5;
   P.push({id:'note-1',tier:'S',p:sP,kind:'note',skinIndex:1,name:'按键皮肤 · 白昼',desc:'轮廓环光 · 冰白配色',owned:()=>isNoteUnlocked(1)});
@@ -547,7 +565,7 @@ function rollTen(){
   let hasA=false;
   for(let i=0;i<10;i++){
     const p=rollOnce();
-    if(p.tier==='A'||p.tier==='S'||p.tier==='SSS'||p.tier==='XR')hasA=true;
+    if(p.tier==='A'||p.tier==='S'||p.tier==='SR'||p.tier==='XR')hasA=true;
     res.push(p);
   }
   if(!hasA){
@@ -561,7 +579,7 @@ function rollHundred(){
   let hasA=false;
   for(let i=0;i<100;i++){
     const p=rollOnce();
-    if(p.tier==='A'||p.tier==='S'||p.tier==='SSS'||p.tier==='XR')hasA=true;
+    if(p.tier==='A'||p.tier==='S'||p.tier==='SR'||p.tier==='XR')hasA=true;
     res.push(p);
   }
   if(!hasA){
@@ -570,9 +588,9 @@ function rollHundred(){
   }
   return res;
 }
-/* 重复转化：A/S/SSS/XR 抽中已拥有的道具时，当场按品质转化为苍穹星。
-   A → 67，S → 267，SSS → 670，XR → 6700（B 类为星屑，无重复概念，不在此列）。 */
-function dupRefund(tier){return tier==='XR'?6700:(tier==='SSS'?670:(tier==='S'?267:(tier==='A'?67:0)));}
+/* 重复转化：A/S/SR/XR 抽中已拥有的道具时，当场按品质转化为苍穹星。
+   A → 67，S → 267，SR → 670，XR → 6700（B 类为星屑，无重复概念，不在此列）。 */
+function dupRefund(tier){return tier==='XR'?6700:(tier==='SR'?670:(tier==='S'?267:(tier==='A'?67:0)));}
 function grantPrize(p){
   if(p.kind==='currency'){account.currency+=p.amount;return {dup:false,amount:p.amount};}
   if(p.kind==='note'){
@@ -724,7 +742,7 @@ function closeStore(){
    原来「黄金奢华轨道」在奖池区就是一个黄底 + 几条黑竖线，太像占位图。
    这里用 SVG 画成真正的鎏金轨道：金属外框、四条内凹轨道、分界上的菱形嵌饰、
    上下回纹横带和斜向流光；详情弹窗 / 抽奖揭晓也用同一枚，缩小后仍然有层次。
-   钢琴那件同样画成金色三角钢琴 + 音符，和 SSS 的皇室金风格对得上。 */
+   钢琴那件同样画成金色三角钢琴 + 音符，和 SR 的皇室金风格对得上。 */
 let _goldIcoUid=0;
 function royalTrackSVG(size){
   const s=Math.max(20,Math.round(size||48)),n='rt'+(_goldIcoUid++);
@@ -885,16 +903,16 @@ function renderStore(){
   const bHun=$('#btnDrawHundred');if(bHun)bHun.innerHTML='百抽 <span>'+STAR_COST_HUNDRED+'</span>'+starSVG(14);
   renderPrizeDetail();
 }
-function prizeTierName(t){return {XR:'XR 级',SSS:'SSS 级',S:'S 级',A:'A 级',B:'B 级'}[t]||t;}
+function prizeTierName(t){return {XR:'XR 级',SR:'SR 级',S:'S 级',A:'A 级',B:'B 级'}[t]||t;}
 function renderPrizeDetail(){
   const body=$('#prizeModalBody');if(!body)return;
   const pool=buildPrizePool();
-  const tiers=['XR','SSS','S','A','B'];
+  const tiers=['XR','SR','S','A','B'];
   let html='';
   for(const t of tiers){
     const items=pool.filter(p=>p.tier===t);
     const meta=TIER_LIGHT[t];
-    html+=`<div class="pm-tier"><div class="pm-tier-h"><b class="pm-tag tier-${t.toLowerCase()}" style="color:${t==='SSS'?'#fff':meta.css}">${t}</b><span>${prizeTierName(t)}</span><em>概率 ${(items.reduce((s,p)=>s+p.p,0)*100).toFixed(t==='A'?1:2)}%</em></div>`;
+    html+=`<div class="pm-tier"><div class="pm-tier-h"><b class="pm-tag tier-${t.toLowerCase()}" style="color:${t==='SR'?'#fff':meta.css}">${t}</b><span>${prizeTierName(t)}</span><em>概率 ${(items.reduce((s,p)=>s+p.p,0)*100).toFixed(t==='A'?1:2)}%</em></div>`;
     html+=`<div class="pm-grid">`;
     for(const p of items){
       const owned=p.owned();
@@ -956,7 +974,7 @@ function playDrawAnimation(items,n){
   const reveal=$('#drawReveal');
   overlay.classList.add('active');overlay.classList.remove('flash');
   reveal.classList.remove('show');reveal.innerHTML='';
-  const tiers=['B','A','S','SSS','XR'];
+  const tiers=['B','A','S','SR','XR'];
   let top='B';
   for(const it of items){if(tiers.indexOf(it.prize.tier)>tiers.indexOf(top))top=it.prize.tier;}
   const cv=$('#drawCanvas');
@@ -976,7 +994,7 @@ function playDrawAnimation(items,n){
       /* 揭晓前那道白屏：CSS 里是暖白淡入淡出（不再是瞬闪纯白），
          所以先亮 430ms 再让结果淡进来，600ms 后把遮罩层撤掉。 */
       overlay.classList.add('flash');
-      royalSfx(top==='XR'?'xr':(top==='SSS'?'sss':'reveal'));
+      royalSfx(top==='XR'?'xr':(top==='SR'?'sr':'reveal'));
       setTimeout(()=>showDrawReveal(items,n),430);
       setTimeout(()=>overlay.classList.remove('flash'),700);
     }
@@ -1422,11 +1440,11 @@ function showDrawReveal(items,n){
     html+=`<div class="dr-card tier-${p.tier.toLowerCase()}">
       <i class="dr-corner tl"></i><i class="dr-corner tr"></i><i class="dr-corner bl"></i><i class="dr-corner br"></i>
       <i class="dr-gem"></i>
-      <div class="dr-glow" style="--glow:${p.tier==='SSS'?'#ffffff':T.css}"></div>
+      <div class="dr-glow" style="--glow:${p.tier==='SR'?'#ffffff':T.css}"></div>
       <div class="dr-ico-wrap">${ico}</div>
       <div class="dr-name">${esc(p.name)}</div>
       <div class="dr-sub">${esc(sub)}</div>
-      <div class="dr-tier" style="color:${p.tier==='SSS'?'#fff':T.css}">${p.tier}</div>
+      <div class="dr-tier" style="color:${p.tier==='SR'?'#fff':T.css}">${p.tier}</div>
       ${it.dup?'<div class="dr-dup">已拥有 · 转化为 +'+it.amount+' 苍穹星</div>':''}
       ${it.grantTrack?'<div class="dr-dup dr-grant">已解锁 NO.22 · 暗红钻石水晶轨道</div>':''}
     </div>`;
@@ -1576,7 +1594,7 @@ async function decodeSaveCode(code){
      · 皮肤 / 关卡解锁取并集
      · 每首歌的最佳成绩取更好的那条（同分看准度）
      · 通关记录取并集
-     · SSS 外观开关取并集（买过的皮肤永远不会因为导入旧档而丢） */
+     · SR 外观开关取并集（买过的皮肤永远不会因为导入旧档而丢） */
 function mergeAccountInto(cur,src){
   const a=Object.assign(freshAccount(),cur||{}),b=Object.assign(freshAccount(),src||{});
   const out=Object.assign({},a);
@@ -2250,7 +2268,7 @@ function drawWindowCity(ts){
 }
 
 /* ============================================================
-   黄金奢华外景（SSS · 2.1）：金色万国圣都
+   黄金奢华外景（SR · 2.1）：金色万国圣都
    窗外是漂浮在金色云海上的黄金都城，建筑风格百花齐放：
    金顶穹宫、飞檐金塔、阶梯金台、哥特金教堂、古典柱廊金殿、
    金环剧场、金拱桥与观景金亭，外星星塔只作视觉中心；
@@ -4168,7 +4186,8 @@ const CORR={id:'ch1-6',chapterId:'ch1',no:'TRACK 05',title:'Corrupted Entity',ar
    12-26 补成 8 首：
    Mr.Werewolf / Arrogation / Princess of winter / Oshama Scramble! / XeroaBanner / CrossOver /
    Freedom Dive / Still，
-   按难度从低到高排（10 / 12 / 15 / 16 / 17 / 18 / 20 / 7 收尾），Still 永远是最后一关。
+   按难度从低到高排（10 / 12 / 15 / 16 / 17 / 18 / 21 / 7 收尾），Still 永远是最后一关。
+   （12-26 fd 改 21：超出 20 级上限的特殊标注，星数仍按 20 封顶。）
    （12-11 起 winter 和 Oshama 换了位置：winter 升到第三关，Oshama 退到第四关、
    难度同时 14 → 16，见下面两首的注。）
    Still 的 id 仍然是 ex-1——老存档的清关记录、最佳成绩全挂在 id 上，改号不碰它们。
@@ -4214,7 +4233,7 @@ const EX_WINTER={id:'ex-winter',chapterId:'ex',no:'TRACK 03',title:'Princess of 
 const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 05',title:'XeroaBanner',artist:'—',charter:'Welkin',bpm:'301',length:'01:59',notes:1005,level:17,boss:false,chart:'xbg',audio:'XBG.mp3?v=192k',cover:'XBG.avif',state:'locked',fingers:'multi'};
 /* 2026-12-12 新增 CrossOver，难度 17（当日按用户口径改成 18），排在 XeroaBanner 之后、Still 之前：
    EX 的难度阶梯变成 10 / 12 / 15 / 16 / 17 / 18 / 7（Still 仍是收尾的最后一关；
-   12-26 加了 Freedom Dive 之后是 10 / 12 / 15 / 16 / 17 / 18 / 20 / 7）。
+   12-26 加了 Freedom Dive 之后是 10 / 12 / 15 / 16 / 17 / 18 / 20 / 7，随后 fd 又改成 21（超上限特殊标注）。
    谱面 cs.qua：1360 键 / 32 长条、200 BPM，第一颗 0.581s、最后一颗 145.031s
    （最长长条收在 145.781s）；音乐 cs.mp3 总长 154.2s，150.333s 之后是纯静音，
    duration 取 150.55；曲绘 cs.jpg（1920×1084 横图，少女和小船在画面正中偏右，
@@ -4222,15 +4241,20 @@ const EX_XBG={id:'ex-xbg',chapterId:'ex',no:'TRACK 05',title:'XeroaBanner',artis
    曲名、曲师、铺师按用户口径：CrossOver / 不写曲师 / Welkin，多指。
    no 从 TRACK 06 起，Still 顺延成 TRACK 07；id 全都不动。 */
 const EX_CROSS={id:'ex-cross',chapterId:'ex',no:'TRACK 06',title:'CrossOver',artist:'—',charter:'Welkin',bpm:'200',length:'02:34',notes:1360,level:18,boss:false,chart:'cs',audio:'cs.mp3?v=192k',cover:'cs.jpg',state:'locked',fingers:'multi'};
-/* 2026-12-26 新增 Freedom Dive（xi），难度 20，铺师 Welkin，排在 CrossOver 之后、Still 之前。
-   谱面 fd.qua → fd_chart.js：3325 键 / 78 长条、222 BPM，第一颗 2.151s、
-   最后一颗 257.033s（最长长条收在 261.353s）；音乐 fd.mp3 总长 269.64s，
+/* 2026-12-26 新增 Freedom Dive（xi），铺师 Welkin，排在 CrossOver 之后、Still 之前。
+   谱面 fd.qua 原始 3325 键 / 78 长条 / 607 组双押、222 BPM；同日按用户要求去双押削弱：
+   gen_charts.mjs 对 fd 跑 dechord（607 组各留一颗，长条优先），fd_chart.js 现为
+   2718 键 / 74 长条 / 0 双押；607 个原双押时间点写进 FD_CHORD_TIMES，由 fdTimedShake
+   按音乐时间自动抖屏幕（幅度 5，不依赖点击；谱面已无双押，单点不再走 exChordShake）。
+   第一颗 2.151s、最后一颗 257.033s（最长长条收在 261.353s）不变；音乐 fd.mp3 总长 269.64s，
    268.58s 之后是 1.06s 静音尾，duration 取 268.85，final = 257.033。
    曲绘 fd.jpg 源图 667KB，12-26 按全站规矩转成 fd.avif（crf30，114KB，分辨率不缩）
    + fd.webp 兜底（220KB）；原构图不变（1920×1080，画面左右两边各一个人物、中间一只小东西，默认居中裁切都留在框里）。
-   双押点击轻抖走 EX_SHAKE_CHARTS（fd 已在表里）；结尾黑屏淡出见 exOutroFadeProgress。
+   难度 20 → 21：这是超出 20 级上限的特殊铺面，界面用闪动 + 破碎效果标注（.lv-broken），
+   详情页显示「21 / 20」；歌曲难度上限仍是 20，苍穹星 starAPFor(21) 仍按 20 封顶。
+   结尾黑屏淡出见 exOutroFadeProgress。
    no 从 TRACK 07 起，Still 顺延成 TRACK 08；id 全都不动。 */
-const EX_FD={id:'ex-fd',chapterId:'ex',no:'TRACK 07',title:'Freedom Dive',artist:'—',charter:'Welkin',bpm:'222',length:'04:29',notes:3325,level:20,boss:false,chart:'fd',audio:'fd.mp3?v=192k',cover:'fd.avif',state:'locked',fingers:'multi'};
+const EX_FD={id:'ex-fd',chapterId:'ex',no:'TRACK 07',title:'Freedom Dive',artist:'—',charter:'Welkin',bpm:'222',length:'04:29',notes:2718,level:21,boss:false,chart:'fd',audio:'fd.mp3?v=192k',cover:'fd.avif',state:'locked',fingers:'multi'};
 const STILL={id:'ex-1',chapterId:'ex',no:'TRACK 08',title:'Still (piano version)',artist:'—',charter:'Welkin',bpm:'130',length:'01:48',notes:365,level:7,boss:true,chart:'still',audio:'Still.mp3',cover:'Still.avif',state:'locked',fingers:'dual'};
 /* EX 选歌页的曲目顺序就是这个数组序（切换键 / 左右方向键都按它走），
    2026-12-26 起：01 Mr.Werewolf / 02 Arrogation / 03 Princess of winter /
@@ -5312,8 +5336,7 @@ function renderPrologue(){
   const s=PROLOGUE_W;
   setCoverArt($('#proCover'),s.cover,'wel.avif');
   const title=$('#proTitle');if(title)title.textContent=s.title||'W';
-  const ap=!!(getBestFor(s.id).ap);
-  const core=$('#proCore');if(core)core.classList.toggle('ap',ap);
+  applySongFrameTier($('#proCore'),s.id);
   decodePrologueTitle();
 }
 function openPrologue(){
@@ -5456,8 +5479,7 @@ function renderExScreen(){
      横向对准点按曲目写 artPos，原则是「保住画里的人」——
      Princess of winter 的人物在最左边，所以是 0%（没写的沿用 Still 的 50% 54%）。 */
   if(art)art.style.backgroundPosition=s.artPos||'50% 54%';
-  const ap=!!(getBestFor(s.id).ap);
-  const frame=$('#exFrame');if(frame)frame.classList.toggle('ap',ap);
+  applySongFrameTier($('#exFrame'),s.id);
   const base=(String(s.title||'—').replace(/\s*\(.*?\)\s*/g,'').trim())||'—';
   const title=$('#exTitle');
   if(title){title.textContent=base.toUpperCase();title.className=exTitleClass(base);}
@@ -5466,7 +5488,14 @@ function renderExScreen(){
   const who=$('#exArtist');if(who)who.textContent=(s.artist&&s.artist!=='—')?s.artist:'WELKIN';
   const len=$('#exLen');if(len)len.textContent=s.length||'--:--';
   const charter=$('#exCharter');if(charter)charter.textContent=s.charter||'—';
-  const lv=$('#exLevel');if(lv)lv.textContent='LV.'+s.level;
+  const lv=$('#exLevel');
+  if(lv){
+    const over=s.level>20;
+    lv.classList.toggle('lv-over',over);
+    lv.innerHTML=over
+      ? 'LV.<span class="lv-broken" data-text="'+s.level+'">'+s.level+'</span>'
+      : 'LV.'+s.level;
+  }
   const notes=$('#exNotes');if(notes)notes.textContent=s.notes||'—';
   const cnt=$('#exMetaCount');if(cnt)cnt.textContent=exMetaText();
   /* ★ 寄语是 Still 专属（AP 之后能读的那封信），别的曲目先把它收起来 */
@@ -5780,8 +5809,8 @@ function songNodeHTML(song,i,pos,hOverride){
   /* 曲名规则（所有章节统一）：未解锁 → 「?」；魔王曲 → 「？？？」；收尾曲同样是「？？？」，
      只让人知道这一关藏着东西，不泄曲名。解锁之后照常显示真名。 */
   const title=hidden?(song.boss||song.secret?'???':'?'):song.title;
-  const best=getBestFor(song.id);
-  const apCls=(best&&best.ap)?' ap':'';
+  const frameTier=songFrameTier(song.id);
+  const tierCls=frameTier?' tier-'+frameTier:'';
   const tall=song.chapterId==='ch2'||song.chapterId==='ch3';
   const nodeH=hOverride!=null?hOverride:songNodeH(song);
   const numLabel=song.boss?(tall?song.no:'FINAL / '+String(trackNum(song)).padStart(2,'0')):song.no;
@@ -5791,7 +5820,7 @@ function songNodeHTML(song,i,pos,hOverride){
   const coverCrop=song.cover?(COVER_CROP[song.cover]||null):null;
   const coverVars=coverCrop?`${coverCrop.pos?`--cover-pos:${coverCrop.pos};`:''}${coverCrop.fit?`--cover-size:${coverCrop.fit};`:''}`:'';
   return `<button type="button" class="ss-node ${stateClass} ${song.boss?'boss':''} ${song.secret?'secret':''}" data-i="${i}" ${disabled} style="left:${pos[0]}%;top:${pos[1]}%;height:${nodeH}%">
-    <span class="ss-cover ${song.cover?'art':''}${apCls}"${song.cover?` style="background-image:url('${imgUrl(song.cover)}');${coverVars}"`:''}>${song.boss?'<i class="boss-frame"></i>':''}${shrouded?'<span class="ss-fog tf"></span><span class="ss-fog bf"></span>':''}</span><span class="ss-copy"><span class="ss-num">${numLabel}</span><h3>${title}</h3></span>
+    <span class="ss-cover ${song.cover?'art':''}${tierCls}"${song.cover?` style="background-image:url('${imgUrl(song.cover)}');${coverVars}"`:''}>${song.boss?'<i class="boss-frame"></i>':''}${shrouded?'<span class="ss-fog tf"></span><span class="ss-fog bf"></span>':''}</span><span class="ss-copy"><span class="ss-num">${numLabel}</span><h3>${title}</h3></span>
     <span class="ss-state">${stateText}</span>${song.boss?'<i class="glitch"></i>':''}
   </button>`;
 }
@@ -5915,8 +5944,19 @@ function renderSongDetail(song){
   $('#songBpm').textContent=song.notes||'—';
   $('#songLength').textContent=song.length;
   $('#songCharter').textContent=song.charter;
-  $('#songLevel').textContent=song.level+' / 20';
-  $('#songDiff').innerHTML=Array.from({length:20},(_,i)=>`<i class="${i<song.level?'on':''}"></i>`).join('');
+  const lvEl=$('#songLevel');
+  if(lvEl){
+    const over=song.level>20;
+    lvEl.classList.toggle('lv-over',over);
+    lvEl.innerHTML=over
+      ? '<span class="lv-broken" data-text="'+song.level+'">'+song.level+'</span> / 20'
+      : song.level+' / 20';
+  }
+  const diffEl=$('#songDiff');
+  if(diffEl){
+    diffEl.classList.toggle('lv-over',song.level>20);
+    diffEl.innerHTML=Array.from({length:20},(_,i)=>`<i class="${i<song.level?'on':''}"></i>`).join('');
+  }
   const fi=$('#fingerInd');
   if(fi){
     const chip=fi.querySelector('.finger-chip');
@@ -6113,7 +6153,7 @@ function refreshSaveHealth(){
   paint(WKSAVE.status());
   try{WKSAVE.probe().then(paint).catch(()=>{});}catch(e){}
 }
-/* ---- 手机新 UI / 大厅 BGM：五件 SSS 各一个开关 --------------------------------
+/* ---- 手机新 UI / 大厅 BGM：五件 SR 各一个开关 --------------------------------
    鎏金终端（手机壳）/ 金殿（大厅）/ 黄金苍穹（外景）/ 鎏金天幕（天气屏）/
    大厅奢华钢琴（背景音乐，走独立的 #lobbyBgm 音轨）。 */
 function syncTrackSkinUI(){
@@ -6656,7 +6696,7 @@ function royalSfx(kind){
     royalTone(1567.98,.02,1,.16,'triangle');
     royalTone(2093,.04,.95,.14,'sine');
     royalTone(2637,.06,1.1,.1,'sine');
-  }else if(kind==='sss'){/* SSS 大奖：华丽彩虹琶音 */
+  }else if(kind==='sr'){/* SR 大奖：华丽彩虹琶音 */
     royalTone(523.25,0,.42,.16,'sine');
     royalTone(659.25,.05,.42,.16,'sine');
     royalTone(783.99,.1,.46,.16,'sine');
@@ -6686,7 +6726,7 @@ uiPlayer.loop=true;uiPlayer.preload='auto';uiPlayer.volume=0;
 uiPlayer.playsInline=true;uiPlayer.setAttribute('playsinline','');
 let uiCurrent='',uiFadeToken=0,uiPlayerKey='select';
 function uiMusicVolume(){return clamp(settings.volume/100*.9,0,1);}
-/* ---- 大厅奢华钢琴 BGM（SSS 奖品 · Audio.mp3） -------------------------------
+/* ---- 大厅奢华钢琴 BGM（SR 奖品 · Audio.mp3） -------------------------------
    独立一条 <audio id="lobbyBgm">，不跟 uiPlayer 共用同一个元素：
    反复进出商店 / 设置 / 选曲再回到大厅，只 pause / resume，不会重新 load 把进度清零，
    也不会像以前商店音乐那样「第二次进来就没声」。loop 由元素自身保持。
@@ -6881,7 +6921,7 @@ let game={
   feedback:'',feedbackType:'',feedbackTimer:0,comboScale:1,screenShake:0,
   judgeLineGlow:0,bpmPulse:0,whiteFlash:0,
   notes:[],effects:[],keyHold:[false,false,false,false],laneFlash:[0,0,0,0],
-  lastDelta:0,lastType:'',lanePtr:[0,0,0,0]
+  lastDelta:0,lastType:'',lanePtr:[0,0,0,0],fdShakeIdx:0,fdShakeLastAt:-999
 };
 const hudCache={score:'',acc:'',time:'',prog:-1,ts:0};
 let isPlaying=false;
@@ -7460,6 +7500,8 @@ function ripChordShake(n){
    XeroaBanner / CrossOver / Freedom Dive）— 双押/多押「点击」时轻抖，从第一个音到最后一个音全程覆盖，不分时间段。
    幅度比前面各章都小（双押 5 / 三押 6 / 四押起 7，基准 720 高，是「指尖的麻」不是砸屏）：
    EX 铺面双押密，抖大了读谱会糊。单点不抖；still（TRACK 08）不在范围内。
+   2026-12-26 起 fd 去双押、谱面里已没有 chordSize>=2 的音符：
+   它的原双押抖屏改由 fdTimedShake 按 FD_CHORD_TIMES 定时触发，这条命中路径对 fd 不再动作。
    只在命中(P/G)时触发；同一次和弦靠 exChordShakeAt 去重，双押的两个键不会各抖一次。 */
 const EX_SHAKE_CHARTS={mywolf:1,arrogation:1,winter:1,os:1,xbg:1,cs:1,fd:1};
 function exChordShake(n){
@@ -7470,6 +7512,31 @@ function exChordShake(n){
   if(Math.abs(mt-game.exChordShakeAt)<0.03)return;
   game.exChordShakeAt=mt;
   game.screenShake=Math.max(game.screenShake,size>=4?7:size>=3?6:5);
+}
+/* Freedom Dive 去双押后，原双押位置的屏幕抖动改为按 FD_CHORD_TIMES 自动触发
+   （2026-12-26 用户要求：不点击也要抖，原双押位置一个不少）。
+   FD_CHORD_TIMES 是削弱前 fd.qua 的双押时间点（音乐时间，秒），由 fd_chart.js 带进来；
+   幅度沿用双押的 5；游标只前进，同一时间点只抖一次。谱面本身已没有 chordSize>=2 的音符。 */
+function fdTimedShake(at){
+  if(!selectedSong||selectedSong.chart!=='fd')return false;
+  if(typeof FD_CHORD_TIMES==='undefined'||!FD_CHORD_TIMES.length)return false;
+  if(!isFinite(at))return false;
+  if(typeof game.fdShakeIdx!=='number')game.fdShakeIdx=0;
+  if(typeof game.fdShakeLastAt!=='number')game.fdShakeLastAt=-999;
+  const ts=FD_CHORD_TIMES;
+  /* 重开 / 倒回（at 明显回退）时，游标二分回 at 起（含 at）的第一颗双押点 */
+  if(at<game.fdShakeLastAt-0.05){
+    let lo=0,hi=ts.length;
+    while(lo<hi){const mid=(lo+hi)>>1;if(ts[mid]<at)lo=mid+1;else hi=mid;}
+    game.fdShakeIdx=lo;
+  }
+  game.fdShakeLastAt=at;
+  let fired=false;
+  while(game.fdShakeIdx<ts.length&&ts[game.fdShakeIdx]<=at){
+    const ct=ts[game.fdShakeIdx++];
+    if(at-ct<=0.5){game.screenShake=Math.max(game.screenShake,5);fired=true;}
+  }
+  return fired;
 }
 function addMissFx(lane){
   const x=V.x+lane*V.laneW+V.laneW/2;
@@ -7980,7 +8047,7 @@ function resetGameData(){
     feedback:'',feedbackType:'',feedbackTimer:0,comboScale:1,screenShake:0,
     judgeLineGlow:0,bpmPulse:0,whiteFlash:0,
     notes:[],effects:[],keyHold:[false,false,false,false],laneFlash:[0,0,0,0],
-    lastDelta:0,lastType:'',lastShakeBeat:-1,ltzzChordShakeAt:-999,welkinChordShakeAt:-999,ch2ChordShakeAt:-999,ripChordShakeAt:-999,exChordShakeAt:-999,lanePtr:[0,0,0,0]
+    lastDelta:0,lastType:'',lastShakeBeat:-1,ltzzChordShakeAt:-999,welkinChordShakeAt:-999,ch2ChordShakeAt:-999,ripChordShakeAt:-999,exChordShakeAt:-999,fdShakeIdx:0,fdShakeLastAt:-999,lanePtr:[0,0,0,0]
   };
   generateBeatmap();
   // Mirror：谱面沿 y 轴左右翻转（只翻转显示/判定用的轨道，不改谱面配置与计分）。
@@ -8115,6 +8182,7 @@ function stepGame(dt){
   const isEff=selectedSong&&selectedSong.chart==='effulgence';
   const isW=selectedSong&&selectedSong.chart==='w';
   const isWelkin=selectedSong&&selectedSong.chart==='welkin';
+  const isFd=selectedSong&&selectedSong.chart==='fd';
   let shakeBeat=-1,shakeAmt=0;
   if(isCorr&&at>=30&&at<48){shakeBeat=Math.floor((at-30)/0.4);shakeAmt=13;}
   else if(isCorr&&at>=104&&at<120){shakeBeat=Math.floor((at-104)/0.4);shakeAmt=13;}
@@ -8131,6 +8199,7 @@ function stepGame(dt){
   else if(isWelkin&&at>=148&&at<170){shakeBeat=Math.floor((at-148)/0.8);shakeAmt=15;}
   else if(isWelkin&&at>=170&&at<199){shakeBeat=Math.floor((at-170)/0.5);shakeAmt=17;}
   if(shakeBeat<0){const s2=ch2TimedShake(at);if(s2){shakeBeat=s2[0];shakeAmt=s2[1];}}
+  if(isFd)fdTimedShake(at);
   if(shakeBeat>=0&&shakeBeat!==game.lastShakeBeat){
     game.lastShakeBeat=shakeBeat;game.screenShake=Math.max(game.screenShake,shakeAmt);
   }

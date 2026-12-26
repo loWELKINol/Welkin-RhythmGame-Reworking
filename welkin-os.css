@@ -1549,9 +1549,19 @@ body.perf-lite .og-motes,body.perf-lite .og-rays{opacity:.25}
 .song-select .ss-node{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .ss-node .ss-cover.art:before,.ss-node .ss-cover.art:after{display:none}
 .ss-node .ss-cover.art{border-color:rgba(190,240,255,.4);box-shadow:0 0 14px rgba(34,228,255,.18)}
-.ss-node .ss-cover.ap{border-color:rgba(255,207,106,.85);box-shadow:0 0 0 1px rgba(255,207,106,.35),0 0 18px rgba(255,190,60,.55)}
-.ss-node .ss-cover.ap::after{content:"◆";position:absolute;right:3px;bottom:2px;font-size:8px;line-height:1;color:var(--gold);text-shadow:0 0 8px var(--gold);z-index:3}
-.ss-node .ss-cover.art.ap::after{display:block}
+/* 歌曲边框镀层（12-26）：金 AP > 科技蓝 全连 > 银 评级 S 及以上；三档互斥，只取最高档 */
+.ss-node .ss-cover.tier-gold{border-color:rgba(255,207,106,.85);box-shadow:0 0 0 1px rgba(255,207,106,.35),0 0 18px rgba(255,190,60,.55)}
+.ss-node .ss-cover.tier-blue{border-color:rgba(56,214,255,.92);box-shadow:0 0 0 1px rgba(56,214,255,.4),0 0 18px rgba(34,196,255,.58)}
+.ss-node .ss-cover.tier-silver{border-color:rgba(222,233,244,.92);box-shadow:0 0 0 1px rgba(222,233,244,.38),0 0 18px rgba(196,214,232,.55)}
+.ss-node .ss-cover.tier-gold::after,
+.ss-node .ss-cover.tier-blue::after,
+.ss-node .ss-cover.tier-silver::after{content:"◆";position:absolute;right:3px;bottom:2px;font-size:8px;line-height:1;z-index:3}
+.ss-node .ss-cover.tier-gold::after{color:var(--gold);text-shadow:0 0 8px var(--gold)}
+.ss-node .ss-cover.tier-blue::after{color:#5ff2ff;text-shadow:0 0 8px #38d6ff}
+.ss-node .ss-cover.tier-silver::after{color:#e8f1fa;text-shadow:0 0 8px rgba(214,228,242,.95)}
+.ss-node .ss-cover.art.tier-gold::after,
+.ss-node .ss-cover.art.tier-blue::after,
+.ss-node .ss-cover.art.tier-silver::after{display:block}
 
 /* ===== on-demand song loading uplink ===== */
 .song-loading{position:fixed;inset:0;z-index:78;display:flex;align-items:center;justify-content:center;background:#010307;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s ease,visibility .28s}
@@ -2018,9 +2028,17 @@ html{--cover-wel:none;--cover-still:none}
 .ex-frame:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:linear-gradient(180deg,rgba(2,8,20,.14) 0%,rgba(2,8,20,0) 34%,rgba(2,8,20,.22) 74%,rgba(2,8,20,.62) 100%)}
 /* EX 曲绘同样改成背景图（见上），长按不弹存图。 */
 .ex-frame .ex-art{position:absolute;inset:0;background-color:#020914;background-image:var(--cover-still,none);background-repeat:no-repeat;background-position:50% 54%;background-size:cover;filter:saturate(1.06) contrast(1.05) brightness(.98);transform:scale(1.01);pointer-events:none}
-/* AP gold-plated frames (prologue W. + EX Still) */
-.pro-core.ap{border-color:rgba(255,207,106,.95);box-shadow:0 0 0 1px rgba(255,207,106,.5),0 0 52px rgba(255,190,60,.55),inset 0 0 46px rgba(255,190,60,.16)}
-.ex-frame.ap{border-color:rgba(255,207,106,.95);box-shadow:0 0 0 1px rgba(255,207,106,.55),0 0 64px rgba(255,190,60,.6),inset 0 0 54px rgba(255,190,60,.2)}
+/* 歌曲边框镀层（12-26）：金 AP > 科技蓝 全连 > 银 评级 S 及以上（序章 W. / EX 曲绘框）。
+   三档按优先级互斥，其余曲目保持原来的紫 / 金 / 蓝底框。 */
+.pro-core.tier-gold{border-color:rgba(255,207,106,.95);box-shadow:0 0 0 1px rgba(255,207,106,.5),0 0 52px rgba(255,190,60,.55),inset 0 0 46px rgba(255,190,60,.16)}
+.pro-core.tier-blue{border-color:rgba(56,214,255,.95);box-shadow:0 0 0 1px rgba(56,214,255,.5),0 0 52px rgba(34,196,255,.55),inset 0 0 46px rgba(34,196,255,.18)}
+.pro-core.tier-silver{border-color:rgba(222,233,244,.95);box-shadow:0 0 0 1px rgba(222,233,244,.5),0 0 52px rgba(196,214,232,.55),inset 0 0 46px rgba(214,228,242,.16)}
+.ex-frame.tier-gold{border-color:rgba(255,207,106,.95);box-shadow:0 0 0 1px rgba(255,207,106,.55),0 0 64px rgba(255,190,60,.6),inset 0 0 54px rgba(255,190,60,.2)}
+.ex-frame.tier-blue{border-color:rgba(56,214,255,.95);box-shadow:0 0 0 1px rgba(56,214,255,.55),0 0 64px rgba(34,196,255,.6),inset 0 0 54px rgba(34,196,255,.22)}
+.ex-frame.tier-silver{border-color:rgba(222,233,244,.95);box-shadow:0 0 0 1px rgba(222,233,244,.55),0 0 64px rgba(196,214,232,.6),inset 0 0 54px rgba(214,228,242,.2)}
+.ex-frame.tier-gold:before{border-color:rgba(242,199,106,.45)}
+.ex-frame.tier-blue:before{border-color:rgba(95,200,255,.55)}
+.ex-frame.tier-silver:before{border-color:rgba(222,233,244,.55)}
 /* PROLOGUE exclusive loading (DATAFALL seed decode) */
 .pro-loading{background:radial-gradient(120% 90% at 50% 30%,#120416 0%,#05020a 55%,#020105 100%);z-index:88}
 .pro-loading .sl2-shell{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,86vw);padding:30px 32px;border:1px solid rgba(168,85,247,.4);background:linear-gradient(160deg,rgba(24,10,42,.92),rgba(6,3,14,.95));box-shadow:0 0 60px rgba(124,58,237,.25),inset 0 0 40px rgba(124,58,237,.08);border-radius:14px;text-align:center}
@@ -2696,8 +2714,8 @@ body.perf-lite .gd-panel::after{animation-duration:15s}
   background:linear-gradient(160deg,rgba(40,30,12,.72),rgba(14,10,5,.86));
   border:1px solid var(--royal-line);box-shadow:inset 0 1px 0 rgba(247,227,168,.1),0 16px 40px rgba(0,0,0,.4)}
 .sc-card .sc-glow{position:absolute;inset:auto 10% -40% 10%;height:70%;border-radius:50%;filter:blur(30px);opacity:.5;pointer-events:none}
-.sc-card.sss{border-color:rgba(255,255,255,.35)}
-.sc-card.sss .sc-glow{background:linear-gradient(90deg,#ff5e7e,#ffd76a,#5ee0ff,#8b6cff,#ff5e7e);opacity:.34;animation:rainbowSpin 5s linear infinite}
+.sc-card.sr{border-color:rgba(255,255,255,.35)}
+.sc-card.sr .sc-glow{background:linear-gradient(90deg,#ff5e7e,#ffd76a,#5ee0ff,#8b6cff,#ff5e7e);opacity:.34;animation:rainbowSpin 5s linear infinite}
 .sc-card.s{border-color:rgba(255,215,106,.4)}
 .sc-card.s .sc-glow{background:#ffd76a}
 .sc-card.a{border-color:rgba(199,139,255,.4)}
@@ -2729,7 +2747,7 @@ body.perf-lite .gd-panel::after{animation-duration:15s}
   linear-gradient(160deg,#f0d68a,#8a6a1f 55%,#4a3810);
   box-shadow:0 0 0 1px #f7e3a8,0 0 26px rgba(232,200,118,.5)}
 .sc-tier{font:800 20px/1 var(--font-d);letter-spacing:.08em}
-.sc-card.sss .sc-tier{color:#fff;text-shadow:0 0 14px rgba(255,255,255,.6)}
+.sc-card.sr .sc-tier{color:#fff;text-shadow:0 0 14px rgba(255,255,255,.6)}
 .sc-card.s .sc-tier{color:#ffd76a;text-shadow:0 0 12px rgba(255,215,106,.6)}
 .sc-card.a .sc-tier{color:#c78bff;text-shadow:0 0 12px rgba(199,139,255,.6)}
 .sc-name{margin-top:8px;font:600 11px/1.3 var(--font-d);color:#ead8ad;letter-spacing:.03em}
@@ -2866,8 +2884,8 @@ body.perf-eco .sch-arrow{animation:none;opacity:.7}
 .dr-card{position:relative;padding:20px 16px;text-align:center;border-radius:14px;overflow:hidden;
   background:linear-gradient(160deg,#241b0a,#0e0a04);border:1px solid var(--royal-line)}
 .dr-card .dr-glow{position:absolute;inset:auto 8% -50% 8%;height:80%;border-radius:50%;filter:blur(26px);opacity:.6;background:var(--glow);pointer-events:none}
-.dr-card.tier-sss{border-color:rgba(255,255,255,.5)}
-.dr-card.tier-sss .dr-glow{background:linear-gradient(90deg,#ff5e7e,#ffd76a,#5ee0ff,#8b6cff,#ff5e7e);animation:rainbowSpin 4s linear infinite}
+.dr-card.tier-sr{border-color:rgba(255,255,255,.5)}
+.dr-card.tier-sr .dr-glow{background:linear-gradient(90deg,#ff5e7e,#ffd76a,#5ee0ff,#8b6cff,#ff5e7e);animation:rainbowSpin 4s linear infinite}
 .dr-card.tier-s .dr-glow{background:#ffd76a}
 .dr-card.tier-a .dr-glow{background:#c78bff}
 .dr-card.tier-b .dr-glow{background:#5ea8ff}
@@ -2964,8 +2982,8 @@ body.perf-eco .phone,
 body.perf-eco .pw-app::before,
 body.perf-eco .store-bigbtn,
 body.perf-eco .store-bigbtn .sbg-shine,
-body.perf-eco .sc-card.sss .sc-glow,
-body.perf-eco .dr-card.tier-sss .dr-glow{animation:none!important}
+body.perf-eco .sc-card.sr .sc-glow,
+body.perf-eco .dr-card.tier-sr .dr-glow{animation:none!important}
 
 /* ============================================================
    Store 皇室装饰（帷幔 / 鎏金柱 / 地毯 / 纹章 / 壁灯 / 线脚）
@@ -3204,7 +3222,7 @@ body.sss-phone .phone::before{content:'';position:absolute;inset:calc(var(--pw)*
 /* 卡片：双金边 + 等级镶边 */
 .dr-card{border:1px solid #d8b45c;
   box-shadow:inset 0 0 0 1px rgba(247,227,168,.2),0 0 0 2px #0a0703,0 0 0 3px #8a6a1f,0 18px 46px rgba(0,0,0,.55)}
-.dr-card.tier-sss{border-color:rgba(255,255,255,.65);box-shadow:inset 0 0 0 1px rgba(247,227,168,.3),0 0 0 2px #0a0703,0 0 0 3px #d8b45c,0 0 40px rgba(255,255,255,.22),0 18px 46px rgba(0,0,0,.55)}
+.dr-card.tier-sr{border-color:rgba(255,255,255,.65);box-shadow:inset 0 0 0 1px rgba(247,227,168,.3),0 0 0 2px #0a0703,0 0 0 3px #d8b45c,0 0 40px rgba(255,255,255,.22),0 18px 46px rgba(0,0,0,.55)}
 .dr-card.tier-s{border-color:rgba(255,215,106,.6)}
 .dr-card.tier-a{border-color:rgba(199,139,255,.6)}
 .dr-card.tier-b{border-color:rgba(94,168,255,.55)}
@@ -3219,7 +3237,7 @@ body.sss-phone .phone::before{content:'';position:absolute;inset:calc(var(--pw)*
 .dr-gem{position:absolute;left:50%;top:7px;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);border-radius:1.5px;z-index:3;
   background:radial-gradient(circle at 35% 30%,#ffd7e0,#e0203c 55%,#7a0f22);
   box-shadow:0 0 8px rgba(224,32,60,.7),inset 0 0 3px rgba(255,255,255,.6)}
-.dr-card.tier-sss .dr-gem{background:radial-gradient(circle at 35% 30%,#fff,#ffd76a 55%,#c9983a);box-shadow:0 0 11px rgba(255,215,106,.95),inset 0 0 3px rgba(255,255,255,.7)}
+.dr-card.tier-sr .dr-gem{background:radial-gradient(circle at 35% 30%,#fff,#ffd76a 55%,#c9983a);box-shadow:0 0 11px rgba(255,215,106,.95),inset 0 0 3px rgba(255,255,255,.7)}
 .dr-card.tier-s .dr-gem{background:radial-gradient(circle at 35% 30%,#fffdf2,#ffd76a 55%,#c9983a)}
 .dr-card.tier-a .dr-gem{background:radial-gradient(circle at 35% 30%,#f6e9ff,#c78bff 55%,#7a4fd0)}
 .dr-card.tier-b .dr-gem{background:radial-gradient(circle at 35% 30%,#eaf6ff,#5ea8ff 55%,#2f6dff)}
@@ -3239,8 +3257,8 @@ body.sss-phone .phone::before{content:'';position:absolute;inset:calc(var(--pw)*
 .dr-confirm::after{content:'';position:absolute;top:0;bottom:0;width:42%;left:-55%;transform:skewX(-18deg);
   background:linear-gradient(100deg,transparent,rgba(255,244,205,.3),transparent);animation:drBtnShine 2.8s ease-in-out infinite}
 @keyframes drBtnShine{0%{left:-55%}55%,100%{left:135%}}
-/* 十连时 SSS 卡更突出 */
-.dr-grid.ten .dr-card.tier-sss{transform:scale(1.04)}
+/* 十连时 SR 卡更突出 */
+.dr-grid.ten .dr-card.tier-sr{transform:scale(1.04)}
 body.perf-eco .dr-confirm::after{animation:none!important}
 
 /* ============================================================
@@ -4053,4 +4071,56 @@ body.weak-gpu .dock-core::after,
 body.weak-gpu .core-orb .orbit,
 body.weak-gpu .core-orb span,
 body.weak-gpu .pw-bars i{animation:none!important}
+
+/* ---------- 21 级特殊难度标注（Freedom Dive / 2026-12-26） ----------
+   歌曲难度上限仍是 20：这里只改 21 这个数字的呈现，20 格难度条一格都不加。
+   真数字保持白色可读，前后两个伪元素做洋红/青的错位碎片，闪动 + 横向撕裂。 */
+.lv-over{position:relative}
+.lv-broken{position:relative;display:inline-block;white-space:nowrap;color:#fff7fb;
+  text-shadow:0 0 10px rgba(255,70,130,.85),0 0 24px rgba(40,230,255,.45);
+  animation:lv21Flicker 2.2s steps(1,end) infinite;will-change:opacity,text-shadow}
+.lv-broken::before,.lv-broken::after{content:attr(data-text);position:absolute;left:0;top:0;
+  pointer-events:none;text-shadow:none;mix-blend-mode:screen;white-space:nowrap}
+.lv-broken::before{color:#ff3d8b;transform:translate(-1.5px,-.8px);
+  clip-path:polygon(0 0,100% 0,100% 30%,62% 30%,62% 44%,100% 44%,100% 57%,28% 57%,28% 72%,0 72%);
+  animation:lv21ShardA 1.1s steps(1,end) infinite}
+.lv-broken::after{color:#36e8ff;transform:translate(1.5px,.8px);
+  clip-path:polygon(0 28%,52% 28%,52% 42%,100% 42%,100% 100%,0 100%);
+  animation:lv21ShardB 1.36s steps(1,end) infinite reverse}
+/* 详情页 .song-meta span 是 8px 小标签样式（display:block + 8px 等宽字体），
+   会连 21 里的 span 一起吃掉；这里只把 .lv-broken 拉回父级字号，别破坏 21 / 20 的单行排版。 */
+.song-meta .lv-broken{display:inline-block;font:inherit;letter-spacing:inherit;color:#fff7fb;margin-bottom:0;white-space:nowrap}
+@keyframes lv21Flicker{
+  0%,100%{opacity:1;text-shadow:0 0 10px rgba(255,70,130,.85),0 0 24px rgba(40,230,255,.45)}
+  6%{opacity:.28;text-shadow:-2px 0 #ff3d8b,2px 0 #36e8ff}
+  8%{opacity:1;text-shadow:0 0 10px rgba(255,70,130,.85),0 0 24px rgba(40,230,255,.45)}
+  38%{opacity:1}
+  40%{opacity:.2;text-shadow:3px 0 #ff3d8b,-3px 0 #36e8ff}
+  42%,70%{opacity:1;text-shadow:0 0 10px rgba(255,70,130,.85),0 0 24px rgba(40,230,255,.45)}
+  72%{opacity:.45}
+  74%,91%{opacity:1}
+  92%{opacity:.25;text-shadow:-1.5px 0 #ff3d8b,1.5px 0 #36e8ff}
+  94%{opacity:1}
+}
+@keyframes lv21ShardA{
+  0%,84%,100%{transform:translate(-1.5px,-.8px);clip-path:polygon(0 0,100% 0,100% 30%,62% 30%,62% 44%,100% 44%,100% 57%,28% 57%,28% 72%,0 72%)}
+  86%{transform:translate(-4px,-1.5px);clip-path:polygon(0 10%,70% 10%,70% 24%,100% 24%,100% 46%,45% 46%,45% 62%,100% 62%,100% 74%,0 74%)}
+  88%{transform:translate(2px,1px);clip-path:polygon(0 0,40% 0,40% 18%,100% 18%,100% 40%,55% 40%,55% 58%,100% 58%,100% 76%,0 76%)}
+  90%{transform:translate(-2px,.5px);clip-path:polygon(0 5%,100% 5%,100% 28%,30% 28%,30% 50%,100% 50%,100% 70%,60% 70%,60% 84%,0 84%)}
+}
+@keyframes lv21ShardB{
+  0%,78%,100%{transform:translate(1.5px,.8px);clip-path:polygon(0 28%,52% 28%,52% 42%,100% 42%,100% 100%,0 100%)}
+  80%{transform:translate(4px,1.5px);clip-path:polygon(0 30%,100% 30%,100% 50%,24% 50%,24% 68%,100% 68%,100% 88%,0 88%)}
+  82%{transform:translate(-2px,-1px);clip-path:polygon(0 40%,64% 40%,64% 52%,100% 52%,100% 74%,36% 74%,36% 88%,0 88%)}
+  84%{transform:translate(2px,0);clip-path:polygon(0 20%,100% 20%,100% 44%,40% 44%,40% 60%,100% 60%,100% 80%,0 80%)}
+}
+/* 详情页那条 20 格难度条：还是 20 格（上限没变），超上限时跟着闪一下，不新增第 21 格。 */
+.diff20.lv-over i.on{background:linear-gradient(90deg,#ff3d8b,#ffd166 48%,#36e8ff);box-shadow:0 0 10px rgba(255,80,140,.7);animation:lv21Bar 1.12s steps(1,end) infinite}
+.diff20.lv-over i.on:nth-child(3n+2){animation-delay:-.37s}
+@keyframes lv21Bar{0%,100%{opacity:1;transform:translateX(0)}14%{opacity:.35;transform:translateX(-1px)}18%{opacity:1;transform:none}53%{opacity:.55;transform:translateX(1.5px)}57%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .lv-broken{animation-duration:6s!important}
+  .lv-broken::before,.lv-broken::after{animation-duration:6s!important}
+  .diff20.lv-over i.on{animation-duration:6s!important}
+}
 
