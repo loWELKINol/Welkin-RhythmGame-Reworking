@@ -5478,7 +5478,7 @@ function renderExScreen(){
   const s=exSong();
   const isStill=s.id===STILL.id;
   /* Still 专属的「余韵」设计：选到 Still 时文字常驻半透明、曲绘预览也淡一点（见 CSS 的 .ex-solo.ex-still）。
-     此前是 12-26 改边框镀层误删 ap 后 ex-swap-out 卡住造成的；现在改成显式常驻 class，切到别的曲目立刻摘掉。 */
+     12-27 用户嫌太糊看不清，CSS 里已把文字提到 .60（去模糊）、预览提到 .88；仍是显式常驻 class，切到别的曲目立刻摘掉。 */
   if(exScreen)exScreen.classList.toggle('ex-still',isStill);
   const art=$('#exCover');
   setCoverArt(art,s.cover,'my.avif');
