@@ -1910,6 +1910,11 @@ body.perf-lite .sel-loading .sl2-grid{animation-duration:10s}
 .ex-solo .star-letter.on{opacity:.55;filter:drop-shadow(0 0 12px rgba(120,210,255,.7))}
 .ex-solo .star-letter.locked{opacity:.26;filter:grayscale(.5) brightness(.6)}
 .ex-solo .star-letter:not(.locked):hover{transform:none;opacity:.85;text-shadow:0 0 14px #fff}
+/* 2026-12-27 寄语入口常隐：按键不再是星标，只留右上角透明热区；
+   Still 达成 AP 后长按这里才开信（单击 / 没 AP / 别的曲目都不开，见 bindStillLetterHotspot）。
+   上面 .star-letter 的外观保留不用，别再把星标亮出来。 */
+.still-letter-hotspot{position:absolute;right:0;top:max(0px,env(safe-area-inset-top));width:clamp(64px,8vw,88px);height:clamp(56px,7vh,72px);padding:0;border:0;background:transparent;opacity:0;cursor:default;z-index:13;pointer-events:auto;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
+.still-letter-hotspot:focus{outline:none}
 
 /* ===== Still letter overlay: oil-painting flowing starry sky ===== */
 .letter-overlay{position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;background:#030a18;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s ease,visibility .6s;overflow:hidden}
@@ -2116,16 +2121,16 @@ html{--cover-wel:none;--cover-still:none}
 @keyframes exCutSweep{0%{opacity:0;transform:translateY(0)}8%{opacity:1}72%{opacity:.8}100%{opacity:0;transform:translateY(101vh)}}
 @keyframes exTitleIn{0%{opacity:0;transform:translateY(9px) scale(.985);filter:blur(5px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
 @keyframes exArtIn{0%{opacity:.1;transform:scale(1.16);filter:brightness(2.1) saturate(.35) contrast(1.2)}55%{opacity:1;filter:brightness(1.2) saturate(.9)}100%{opacity:1;transform:scale(1.01);filter:saturate(1.06) contrast(1.05) brightness(.98)}}
-/* ---------- Still 专属：文字常驻半透明 + 曲绘预览淡一点（12-26 夜） ----------
+/* ---------- Still 专属：文字常驻半透明 + 曲绘预览淡一点（12-26 夜 / 12-27 调淡） ----------
    选到 Still 时沿用切曲压暗的观感并常驻：标题区 / 底部数据 / 切换键保持
-   半透明 + 轻微模糊，曲绘预览降到 55% 让全息网格和底光透出来。
+   半透明 + 轻微模糊；曲绘预览由 55% 提到 70%（用户说太透明），仍留一点全息网格和底光透出来。
    切到别的曲目由 renderExScreen 摘掉 .ex-still；这是设计，不是切曲卡住。 */
 .ex-solo.ex-still .ex-head,
 .ex-solo.ex-still .ex-readout,
 .ex-solo.ex-still .ex-bus{opacity:.18;transform:translateY(5px);filter:blur(1px)}
-.ex-solo.ex-still .ex-frame .ex-art{opacity:.55}
+.ex-solo.ex-still .ex-frame .ex-art{opacity:.70}
 .ex-solo.ex-swap-in.ex-still .ex-frame .ex-art{animation:exArtInStill .52s ease-out both}
-@keyframes exArtInStill{0%{opacity:.1;transform:scale(1.16);filter:brightness(2.1) saturate(.35) contrast(1.2)}55%{opacity:.55;filter:brightness(1.2) saturate(.9)}100%{opacity:.55;transform:scale(1.01);filter:saturate(1.06) contrast(1.05) brightness(.98)}}
+@keyframes exArtInStill{0%{opacity:.1;transform:scale(1.16);filter:brightness(2.1) saturate(.35) contrast(1.2)}55%{opacity:.70;filter:brightness(1.2) saturate(.9)}100%{opacity:.70;transform:scale(1.01);filter:saturate(1.06) contrast(1.05) brightness(.98)}}
 /* ★ 寄语是 Still 专属，切到别的曲目时整颗收起来 */
 .ex-solo .star-letter.off{display:none}
 /* 长曲名：STILL 5 个字母一套字号，PRINCESS OF WINTER 18 个就顶出屏幕了。

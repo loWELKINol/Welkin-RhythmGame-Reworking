@@ -3962,6 +3962,7 @@ function preload(){
     :{label:'PHONE CHANNEL',w:.18,run:()=>waitAudioReady(getUITrack('phone'),10000)};
   const jobs=[
     {label:'SELECT CHANNEL',w:.26,run:()=>waitAudioReady(getUITrack('select'),14000)},
+    {label:'CHAPTER CHANNEL',w:.04,run:()=>waitAudioReady(getUITrack('select2'),14000)},
     lobbyJob,
     {label:'CONFIG CHANNEL',w:.08,run:()=>waitAudioReady(getUITrack('setting'),10000)},
     {label:'NEURAL FEED',w:.18,run:()=>waitAudioReady(getUITrack('im'),10000)},
@@ -5359,7 +5360,7 @@ function openPrologue(){
     renderPrologue();
     stopExRain();
     startPrologueRain();
-    playUIMusic('select',false);
+    playUIMusic(uiMusicSelectKey(),false);
     uiSound(1.05);
   });
 }
@@ -5403,7 +5404,7 @@ function closeSolo(){
   state='CHAPTER';
   chapterFocus=Math.max(0,CHAPTERS.findIndex(c=>c.id===(selectedChapter&&selectedChapter.id)));
   renderChapterSelect();
-  playUIMusic('select',false);
+  playUIMusic(uiMusicSelectKey(),false);
   uiSound(.9);
 }
 
@@ -5504,16 +5505,9 @@ function renderExScreen(){
   }
   const notes=$('#exNotes');if(notes)notes.textContent=s.notes||'—';
   const cnt=$('#exMetaCount');if(cnt)cnt.textContent=exMetaText();
-  /* ★ 寄语是 Still 专属（AP 之后能读的那封信），别的曲目先把它收起来。
-     ap 在 12-26 改边框镀层时被误删过：isStill 为真时才求值，于是只有切到 Still 会抛
-     ReferenceError，renderExScreen 走不到最后、ex-swap-out 摘不掉——文字就一直停在透明状态。 */
-  const ap=!!(getBestFor(s.id).ap);
-  const starBtn=$('#btnStillLetter');
-  if(starBtn){
-    starBtn.classList.toggle('off',!isStill);
-    starBtn.classList.toggle('on',isStill&&ap);
-    starBtn.classList.toggle('locked',!isStill||!ap);
-  }
+  /* ★ 寄语（12-27 起）：入口常隐，不再显示星标；Still 达成 AP 后长按右上角透明热区才开信。
+     可开条件由 bindStillLetterHotspot 的 canOpen() 实时判断（Still + AP + 当前在 EX 页），
+     这里不再按曲目切显示类，免得又把星标亮出来。 */
   if(art)art.setAttribute('aria-label',String(s.title||'cover')+' cover');
   renderExBus();
 }
@@ -5593,7 +5587,7 @@ function showExScreen(){
   /* EX 是单键进曲，进来这一下就开始预取当前曲的 mp3：
      慢网（尤其 my/winter/XBG 这三首 3MB 级的）能提前抢几秒带宽。 */
   try{prefetchSongAudio(exSong());}catch(e){}
-  playUIMusic('select',false);
+  playUIMusic(uiMusicSelectKey(),false);
   uiSound(1.1);
 }
 function openExChapter(){
@@ -5622,10 +5616,52 @@ function startExSession(){
 })();
 function openStillLetter(){
   const b=getBestFor(STILL.id);
+  /* 12-27：改成 Still AP 后长按右上角透明热区才开；这里再兜一次底，
+     没 AP / 不在 Still / 已经离开 EX 页都不给开。 */
   if(!(b&&b.ap)){uiSound(.5);return;}
+  if(!(exScreen&&exScreen.classList.contains('active'))){uiSound(.5);return;}
+  if(!exSong()||exSong().id!==STILL.id){uiSound(.5);return;}
   const ov=$('#letterOverlay');if(ov)ov.classList.add('active');
   uiSound(1.2);
 }
+/* 寄语入口（2026-12-27）：按键常隐（右上角透明热区）；只有在 Still 达成 AP 时，
+   长按热区才打开信，单击 / 没 AP / 别的曲目都点不开。 */
+const STILL_LETTER_HOLD_MS=650;
+(function bindStillLetterHotspot(){
+  const btn=$('#btnStillLetter');if(!btn)return;
+  let holdTimer=0,pressId=null,startX=0,startY=0;
+  const canOpen=()=>!!(exScreen&&exScreen.classList.contains('active')&&exSong()&&exSong().id===STILL.id&&getBestFor(STILL.id).ap);
+  const cancel=()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=0;}pressId=null;};
+  const release=e=>{if(pressId!==null&&e.pointerId===pressId)cancel();};
+  btn.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    cancel();
+    if(!canOpen())return;
+    pressId=e.pointerId;startX=e.clientX;startY=e.clientY;
+    try{e.preventDefault();}catch(_){}
+    try{btn.setPointerCapture(e.pointerId);}catch(_){}
+    holdTimer=setTimeout(()=>{
+      holdTimer=0;
+      if(pressId!==e.pointerId)return;
+      pressId=null;
+      if(!canOpen())return;
+      try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){}
+      openStillLetter();
+    },STILL_LETTER_HOLD_MS);
+  });
+  btn.addEventListener('pointermove',e=>{
+    if(pressId===null||e.pointerId!==pressId)return;
+    if(Math.abs(e.clientX-startX)>14||Math.abs(e.clientY-startY)>14)cancel();
+  });
+  btn.addEventListener('pointerup',release);
+  btn.addEventListener('pointercancel',release);
+  btn.addEventListener('lostpointercapture',release);
+  window.addEventListener('pointerup',release,{passive:true});
+  window.addEventListener('pointercancel',release,{passive:true});
+  btn.addEventListener('pointerleave',e=>{if(pressId!==null&&e.pointerId===pressId&&!btn.hasPointerCapture(e.pointerId))cancel();});
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+  btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();});
+})();
 function closeStillLetter(){
   const ov=$('#letterOverlay');if(ov)ov.classList.remove('active');
   uiSound(.9);
@@ -5677,7 +5713,7 @@ function openChapterSelect(){
     retireNavLayer(songSelectScreen);
     retireNavLayer(songScreen);
     renderChapterSelect();
-    playUIMusic('select',true);
+    playUIMusic(uiMusicSelectKey(),true);
     uiSound(1.15);
   });
 }
@@ -5703,7 +5739,7 @@ function openSongSelect(ch){
     /* 进章时回到最上面（终章那首收尾曲藏在魔王曲上方，得从顶部看起）；
        从曲目详情返回时不重置，保持刚才滚到的位置。 */
     const sm=$('#ssMap');if(sm)sm.scrollTop=0;
-    playUIMusic('select',false);
+    playUIMusic(uiMusicSelectKey(),false);
     uiSound(1.05);
   });
 }
@@ -5713,7 +5749,7 @@ function closeSongSelect(){
   showNavLayer(chapterScreen);
   state='CHAPTER';
   renderChapterSelect();
-  playUIMusic('select',false);
+  playUIMusic(uiMusicSelectKey(),false);
   uiSound(.9);
 }
 /* 卡片高度（占选歌画布的百分比）：终章画布拔高到 155%，所以卡片要按比例收一点，
@@ -6026,7 +6062,7 @@ function openSongDetail(song,source){
   prefetchSongAudio(song);
   /* 这张曲绘也顺手确认一遍在永久缓存里（通常选章闸门已经存过，这里是 0 消耗） */
   try{if(song&&song.cover)coverUrlFor(song.cover);}catch(e){}
-  playUIMusic('select',false);
+  playUIMusic(uiMusicSelectKey(),false);
   uiSound(1.1);
 }
 function closeSongDetail(){
@@ -6052,7 +6088,7 @@ function closeSongDetail(){
     state='SONGSELECT';
     renderSongSelect();
   }
-  playUIMusic('select',false);
+  playUIMusic(uiMusicSelectKey(),false);
   uiSound(.9);
 }
 function openSong(){openChapterSelect();}
@@ -6727,7 +6763,8 @@ function royalSfx(kind){
 /* ============================================================
    8b. independent UI music (phone / settings / iM)
    ============================================================ */
-const UI_TRACK_FILES={phone:'phone.mp3',setting:'setting.mp3',im:'iM.mp3',select:'Ui.mp3'};
+/* 2026-12-27：选章界面用 GameUi.mp3（select），进入章节后的选曲 / 曲目详情 / 序章 / EX 用 GameUi2.mp3（select2）。 */
+const UI_TRACK_FILES={phone:'phone.mp3',setting:'setting.mp3',im:'iM.mp3',select:'GameUi.mp3',select2:'GameUi2.mp3'};
 const uiTracks={};
 const uiPlayer=$('#uiMusic');
 uiPlayer.loop=true;uiPlayer.preload='auto';uiPlayer.volume=0;
@@ -6825,6 +6862,13 @@ function playUIMusic(key,restart=false){
   uiPlayer.oncanplay=()=>{if(uiCurrent===key&&uiPlayer.paused)start();};
   start();
 }
+/* 2026-12-27：选章界面（chapterScreen）播 GameUi.mp3，进入章节之后（选曲 / 曲目详情 / 序章 / EX）
+   播 GameUi2.mp3。切页有 560ms 交叉淡出，旧页这时还挂着 active + dataset.retiring=1，
+   所以按「有没有非 retiring 的章节内页面」判断，别让淡出中的旧页把歌选错。 */
+function uiMusicSelectKey(){
+  const inside=[songSelectScreen,songScreen,prologueScreen,exScreen].some(el=>el&&el.classList.contains('active')&&el.dataset.retiring!=='1');
+  return inside?'select2':'select';
+}
 function syncUIMusic(restart=false){
   if(storeAppEl&&storeAppEl.classList.contains('active')){stopAllUIMusic();playStoreMusic();return;}
   if(settingsApp.classList.contains('active'))return playUIMusic('setting',restart);
@@ -6843,7 +6887,7 @@ function syncUIMusic(restart=false){
     return playUIMusic('phone',restart);
   }
   stopLobbyBgm();
-  if((state==='CHAPTER'||state==='SONGSELECT'||state==='SONG')&&(chapterScreen.classList.contains('active')||songSelectScreen.classList.contains('active')||songScreen.classList.contains('active')||prologueScreen.classList.contains('active')||exScreen.classList.contains('active')))return playUIMusic('select',restart);
+  if((state==='CHAPTER'||state==='SONGSELECT'||state==='SONG')&&(chapterScreen.classList.contains('active')||songSelectScreen.classList.contains('active')||songScreen.classList.contains('active')||prologueScreen.classList.contains('active')||exScreen.classList.contains('active')))return playUIMusic(uiMusicSelectKey(),restart);
   playUIMusic(null);
 }
 function retryUIMusic(){
@@ -8362,7 +8406,7 @@ function cancelSongLoading(){
   state='SONG';
   navBaseOn();
   showNavLayer(songScreen);
-  playUIMusic('select',true);
+  playUIMusic(uiMusicSelectKey(),true);
   uiSound(.7);
 }
 /* 拆掉这一次加载留下的一切：监听器、下载、blob、<audio> 的 src */
